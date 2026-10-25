@@ -568,6 +568,12 @@ tbody td{
 }
 tbody tr:last-child td{border-bottom:0}
 th:last-child,td:last-child{padding-right:0}
+/* tela larga: 16px entre os rotulos de duas colunas vizinhas do
+   cabecalho; o ultimo continua sem. No celular, nada muda. */
+@media screen and (min-width:1000px){
+  thead th{padding-right:1.6em}
+  thead th:last-child{padding-right:0}
+}
 /* coluna dos termos: sem hifenizacao, e larga o bastante para
    "condição grave" caber numa linha (com a fonte do livro ou com a Georgia) */
 .tabela-glossario tbody td:first-child{
@@ -9271,6 +9277,75 @@ window.__estado = {
   quantasAncoras: function(){ return Object.keys(mapaAncora).length; },
   /* blocos partidos por frase, so porque eram maiores que uma pagina */
   cortesUltimoRecurso: function(){ return est ? est.ultimos.slice() : []; },
+  /* vao entre os rotulos de duas colunas vizinhas do cabecalho, medido
+     do fim do texto de um rotulo ao comeco do texto do seguinte */
+  vaosCabecalho: function(){
+    montaMedidor();
+    var r = { pecas:0, pares:0, apertados:0, minimo:null, estouram:0,
+              unicos:{}, exemplos:[], padding:null };
+    function caixaTexto(th){
+      var rg = document.createRange(); rg.selectNodeContents(th);
+      var rs = rg.getClientRects(), l = Infinity, d = -Infinity, ok = false;
+      for (var q = 0; q < rs.length; q++){
+        if (rs[q].width > 0){ ok = true; if (rs[q].left < l) l = rs[q].left; if (rs[q].right > d) d = rs[q].right; }
+      }
+      return ok ? { l:l, r:d } : null;
+    }
+    for (var i = 0; i < paginas.length; i++){
+      var its = paginas[i].itens, j;
+      var comTab = [];
+      for (j = 0; j < its.length; j++) if (its[j].no.querySelector && its[j].no.querySelector("table")) comTab.push(j);
+      if (!comTab.length) continue;
+      medCorpo.innerHTML = "";
+      for (j = 0; j < its.length; j++) medCorpo.appendChild(clonePagina(its[j].no));
+      for (var c = 0; c < comTab.length; c++){
+        var env = medCorpo.children[comTab[c]];
+        var tab = env.querySelector("table");
+        if (!tab || !tab.tHead) continue;
+        r.pecas++;
+        if (env.scrollWidth > env.clientWidth + 1) r.estouram++;
+        var ths = tab.tHead.rows[0].cells;
+        if (r.padding === null && ths.length > 1) r.padding = getComputedStyle(ths[0]).paddingRight;
+        for (var k = 0; k + 1 < ths.length; k++){
+          var a = caixaTexto(ths[k]), b = caixaTexto(ths[k + 1]);
+          if (!a || !b) continue;
+          var vao = b.l - a.r;
+          r.pares++;
+          if (r.minimo === null || vao < r.minimo) r.minimo = vao;
+          var chave = its[comTab[c]].origem + ":" + k;
+          if (r.unicos[chave] === undefined || vao < r.unicos[chave]) r.unicos[chave] = vao;
+          if (vao < 15.5){
+            r.apertados++;
+            if (r.exemplos.length < 10) r.exemplos.push("pag " + (i + 1) + ": " + ths[k].textContent + " | " +
+              ths[k + 1].textContent + " = " + Math.round(vao * 10) / 10 + "px");
+          }
+        }
+      }
+    }
+    medidor.innerHTML = "";
+    var vals = Object.keys(r.unicos).map(function(x){ return r.unicos[x]; });
+    r.paresUnicos = vals.length;
+    r.unicosApertados = vals.filter(function(v){ return v < 15.5; }).length;
+    r.unicosAte8 = vals.filter(function(v){ return v < 8; }).length;
+    r.minimo = r.minimo === null ? null : Math.round(r.minimo * 10) / 10;
+    delete r.unicos;
+    return r;
+  },
+  /* assinatura da paginacao: quantas paginas e o texto de cada uma */
+  assinatura: function(){
+    var s = paginas.length + "|", h = 0, i, k, t;
+    for (i = 0; i < paginas.length; i++){
+      t = paginas[i].tipo + ":" + textoPag[i] + "\n";
+      for (k = 0; k < t.length; k++){ h = ((h << 5) - h + t.charCodeAt(k)) | 0; }
+    }
+    return s + (h >>> 0).toString(16);
+  },
+  /* primeira pagina cujo texto contem s */
+  paginaComTexto: function(s){
+    for (var i = 0; i < textoPag.length; i++) if (textoPag[i].indexOf(s) >= 0) return i;
+    return -1;
+  },
+  irPagina: function(i){ vaPara(i, false); return atual; },
   /* quanto cada pagina enche (paginas comuns seguidas de outra comum) */
   preenchimento: function(){
     montaMedidor();
