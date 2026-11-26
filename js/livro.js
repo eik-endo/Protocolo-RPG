@@ -241,6 +241,8 @@
     var p = est.pag;
     if (est.cont) {
       if (est.faixa) est.faixa = null;
+      // o espaço que sobra embaixo: as marcas de papel só vão onde não há texto
+      p.setAttribute('data-sobra', String(Math.max(0, Math.floor(geo.ch - usado()))));
       respiro(p);
     }
     if (p.parentNode === estudio) estudio.removeChild(p);
@@ -866,7 +868,95 @@
       for (var k = 0; k < ids.length; k++) { var id = ids[k].getAttribute('data-id'); if (!(id in idPagina)) idPagina[id] = i; }
       textoPagina[i] = null;
     }
+    marcas(pags);
     return pags;
+  }
+
+  /* ================================================================== */
+  /* as marcas de papel                                                 */
+  /* ================================================================== */
+  var MARCAS = '../imagens/livro/marcas/';
+  var duplasMarcadas = {};
+  function img(classe, arquivo, estilo) {
+    var e = document.createElement('img');
+    e.className = 'marca-pagina ' + classe; e.src = MARCAS + arquivo; e.alt = ''; e.setAttribute('aria-hidden', 'true');
+    e.setAttribute('style', estilo);
+    return e;
+  }
+  function comum(p) { return p && !p.getAttribute('data-especial') && !p.classList.contains('branca') && !p.getAttribute('data-limpa'); }
+  function marcas(pags) {
+    var f = geo.f, i, k, p;
+    var ultimoCap10 = -1, primeiroAbertura = -1;
+    for (i = 0; i < pags.length; i++) {
+      p = pags[i];
+      if (p.getAttribute('data-capitulo') === '10' && comum(p)) ultimoCap10 = i;
+      if (primeiroAbertura < 0 && p.querySelector('[data-id="abertura"]')) primeiroAbertura = i;
+    }
+    var final = pags.length && pags[pags.length - 1].getAttribute('data-especial') === 'contracapa';
+    // os escorridos: nas páginas de combate, cada página com a sua metade
+    for (i = 0; i < pags.length; i++) {
+      p = pags[i];
+      if (!p.getAttribute('data-combate') || p.querySelector('.escorridos') || !comum(p)) continue;
+      var lado = p.classList.contains('esq') ? 'esq' : 'dir';
+      var d = document.createElement('div'); d.className = 'escorridos ' + lado; d.setAttribute('aria-hidden', 'true');
+      d.innerHTML = '<img src="' + MARCAS + 'escorridos.svg" alt="">';
+      p.appendChild(d);
+    }
+    // a mosca: na primeira página da Abertura e na última do capítulo 10
+    function mosca(p, alto, giro) {
+      if (!p || p.querySelector('.mosca')) return;
+      var mx = geo.mx, tam = Math.min(26, mx - 4);
+      var fora = p.classList.contains('esq') ? 'left' : 'right';
+      p.appendChild(img('mosca', 'mosca.svg', fora + ':' + Math.max(2, Math.round((mx - tam) / 2)) + 'px;top:' + alto + ';width:' + tam + 'px;height:' + tam + 'px;transform:rotate(' + giro + 'deg)'));
+    }
+    if (primeiroAbertura >= 0) mosca(pags[primeiroAbertura], '34%', 17);
+    if (final && ultimoCap10 >= 0) mosca(pags[ultimoCap10], '61%', -28);
+    // o bolor: no canto de baixo, do lado de fora, nas três últimas páginas duplas do capítulo 10
+    if (final && ultimoCap10 >= 0) {
+      var folhas10 = [];
+      for (i = ultimoCap10; i >= 0 && folhas10.length < 3; i--) {
+        if (pags[i].getAttribute('data-capitulo') !== '10' || !comum(pags[i])) continue;
+        var fk = folhaDe(i);
+        if (folhas10.indexOf(fk) < 0) folhas10.push(fk);
+      }
+      folhas10.forEach(function (fk) {
+        // a página de fora da dupla: a da direita, se existir
+        var dirI = geo.unica ? fk : fk * 2, alvo = pags[dirI] && comum(pags[dirI]) ? pags[dirI] : pags[geo.unica ? fk : fk * 2 - 1];
+        if (!alvo || alvo.querySelector('.bolor')) return;
+        var t = Math.round(110 * Math.max(f, 0.6)), fora2 = alvo.classList.contains('esq') ? 'left' : 'right';
+        alvo.appendChild(img('bolor', 'bolor.svg', fora2 + ':' + (-Math.round(t * 0.52)) + 'px;bottom:' + (-Math.round(t * 0.52)) + 'px;width:' + t + 'px;height:' + t + 'px'));
+      });
+    }
+    // as outras marcas: uma página dupla em cada seis, sempre na mesma, alternando café, digital e toner
+    var nFolhas = geo.unica ? pags.length : Math.ceil(pags.length / 2) + 1;
+    for (k = 1; k < nFolhas; k++) {
+      if (duplasMarcadas[k] || k % 6 !== 3) continue;
+      var ps = geo.unica ? [k] : [2 * k - 1, 2 * k];
+      if (ps[ps.length - 1] >= pags.length && !final) continue;           // a dupla ainda não chegou inteira
+      duplasMarcadas[k] = true;
+      var cand = ps.map(function (j) { return pags[j]; }).filter(comum);
+      if (!cand.length) continue;
+      if (cand.some(function (x) { return x.querySelector('.escorridos, .mosca, .bolor, .circulado'); })) continue;
+      cand.sort(function (a, b) { return (+b.getAttribute('data-sobra') || 0) - (+a.getAttribute('data-sobra') || 0); });
+      var alvoM = cand[0], sobra = +alvoM.getAttribute('data-sobra') || 0;
+      var tipo = ['cafe', 'digital', 'toner'][Math.floor(k / 6) % 3];
+      var lado2 = alvoM.classList.contains('esq') ? 'left' : 'right';
+      var baixo = geo.h - geo.mt - geo.ch;                       // a altura da margem de baixo
+      if (tipo === 'cafe' && sobra < 200 * f + 16) tipo = 'toner';
+      if (tipo === 'digital' && sobra < 190 * f + 16) tipo = 'toner';
+      if (tipo === 'cafe') {
+        var tc = Math.round(190 * f);
+        alvoM.appendChild(img('cafe', 'cafe.svg', lado2 + ':' + (geo.mx + Math.round(20 * f)) + 'px;bottom:' + (baixo + 8) + 'px;width:' + tc + 'px;height:' + tc + 'px;opacity:.3;mix-blend-mode:multiply'));
+      } else if (tipo === 'digital') {
+        var td = Math.round(150 * f);
+        alvoM.appendChild(img('digital', 'digital.svg', lado2 + ':' + Math.round(geo.mx * 0.4) + 'px;bottom:' + (baixo + 4) + 'px;width:' + td + 'px;height:' + Math.round(td * 220 / 170) + 'px;opacity:.16;transform:rotate(' + (lado2 === 'left' ? -24 : 20) + 'deg)'));
+      } else {
+        var tn = document.createElement('div'); tn.className = 'marca-pagina toner'; tn.setAttribute('aria-hidden', 'true');
+        var lt = Math.min(26, geo.mx - 6);
+        tn.style.cssText = lado2 + ':' + Math.max(2, Math.round((geo.mx - lt) / 2)) + 'px;width:' + lt + 'px';
+        alvoM.appendChild(tn);
+      }
+    }
   }
   function textoDa(i) {
     if (textoPagina[i] == null) {
@@ -1106,6 +1196,7 @@
   /* a montagem                                                         */
   /* ================================================================== */
   function monta(idAlvo, blocoAlvo) {
+    duplasMarcadas = {};
     geo = geometria();
     aplicaGeometria(livroEl, geo);
     if (!itens) itens = montaItens();

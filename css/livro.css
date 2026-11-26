@@ -284,3 +284,13 @@ li:has(> .selo.mini){display:list-item;overflow:hidden}
 /* página única: o pôster fica no meio da altura */
 .unica .pagina.especial .palco{top:calc((var(--ph) - 1080px * var(--f)) / 2)}
 .unica #mesa{bottom:46px}
+
+/* ============ as marcas de papel (nunca sobre o texto) ============ */
+.marca-pagina{position:absolute;pointer-events:none;z-index:4}
+.marca-pagina.toner{top:0;bottom:0;opacity:.045;background:linear-gradient(90deg,transparent,#000 40%,#000 60%,transparent)}
+.marca-pagina.bolor{opacity:.85}
+.escorridos{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:8}
+.escorridos img{position:absolute;top:0;width:calc(1640px * var(--f));height:calc(1080px * var(--f));max-width:none}
+.escorridos.esq img{left:0}
+.escorridos.dir img{left:calc(-820px * var(--f))}
+.unica .escorridos{display:none}

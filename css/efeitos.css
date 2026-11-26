@@ -1,5 +1,18 @@
-/* Livro de Regras · os efeitos. PONTO DE PARTIDA (12/11/2026): só a piscada do capítulo 4, que já foi testada.
-   O JavaScript põe a classe .pisca no SVG .olhos-que-piscam das duas metades da abertura, uma vez por visita. */
+/* Livro de Regras · o desenho dos seis efeitos. Cada um é curto e nunca esconde o texto.
+   Com menos movimento, o JavaScript não liga nenhum (e as regras abaixo também se calam). */
+
+/* 1. a luz do HPS cai: a página escurece (o texto continua legível) e o isqueiro acende perto do "Na mesa" */
+.efeito-escuro { position: absolute; inset: 0; z-index: 25; pointer-events: none; background: rgba(8, 7, 6, .5); animation: apaga 2.2s ease-in-out both; }
+@keyframes apaga { 0% { opacity: 0; } 14% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+.efeito-isqueiro { position: absolute; z-index: 26; width: 180px; height: 180px; margin: -90px 0 0 -90px; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 214, 140, .55) 0, rgba(255, 170, 60, .22) 30%, transparent 68%); mix-blend-mode: screen; animation: chama 2.2s ease-in-out both; }
+@keyframes chama { 0%, 22% { opacity: 0; transform: scale(.6); } 34% { opacity: 1; transform: scale(1); } 44% { opacity: .82; transform: scale(.96); } 56% { opacity: 1; transform: scale(1.03); } 80% { opacity: .9; } 100% { opacity: 0; } }
+
+/* 3. os escorridos descem do alto, uma vez */
+.escorridos.descendo img { animation: escorre 2.2s cubic-bezier(.4, .05, .4, 1) both; }
+@keyframes escorre { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* 4. a piscada do capítulo 4 (já testada) */
 .olhos-que-piscam .abre { transform-box: fill-box; transform-origin: 50% 58%; }
 .olhos-que-piscam.pisca .abre { animation: pisca .28s ease-in-out 1 both; }
 .olhos-que-piscam.pisca .olho-2 .abre { animation-delay: .45s; }
@@ -7,4 +20,17 @@
 .olhos-que-piscam.pisca .olho-4 .abre { animation-delay: 1.2s; }
 .olhos-que-piscam.pisca .olho-5 .abre { animation-delay: 1.7s; }
 @keyframes pisca { 0%, 100% { transform: scaleY(1); } 45%, 55% { transform: scaleY(.06); } }
-@media (prefers-reduced-motion: reduce) { .olhos-que-piscam.pisca .abre { animation: none; } }
+
+/* 5. o flash de câmera do capítulo 9 */
+.efeito-flash { position: absolute; inset: 0; z-index: 25; pointer-events: none; background: #fffdf6; animation: flash .9s ease-out both; }
+@keyframes flash { 0% { opacity: 0; } 6% { opacity: .95; } 100% { opacity: 0; } }
+
+/* 6. o nome que começa borrado e fica nítido */
+#folhas .nome-borrado.borrado { filter: blur(4px); }
+#folhas .nome-borrado.borrado.nitido { filter: blur(0); transition: filter 1.5s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .efeito-escuro, .efeito-isqueiro, .efeito-flash { display: none; }
+  .escorridos.descendo img, .olhos-que-piscam.pisca .abre { animation: none; }
+  #folhas .nome-borrado.borrado { filter: none; }
+}
