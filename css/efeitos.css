@@ -1,0 +1,10 @@
+/* Livro de Regras · os efeitos. PONTO DE PARTIDA (12/11/2026): só a piscada do capítulo 4, que já foi testada.
+   O JavaScript põe a classe .pisca no SVG .olhos-que-piscam das duas metades da abertura, uma vez por visita. */
+.olhos-que-piscam .abre { transform-box: fill-box; transform-origin: 50% 58%; }
+.olhos-que-piscam.pisca .abre { animation: pisca .28s ease-in-out 1 both; }
+.olhos-que-piscam.pisca .olho-2 .abre { animation-delay: .45s; }
+.olhos-que-piscam.pisca .olho-3 .abre { animation-delay: .9s; }
+.olhos-que-piscam.pisca .olho-4 .abre { animation-delay: 1.2s; }
+.olhos-que-piscam.pisca .olho-5 .abre { animation-delay: 1.7s; }
+@keyframes pisca { 0%, 100% { transform: scaleY(1); } 45%, 55% { transform: scaleY(.06); } }
+@media (prefers-reduced-motion: reduce) { .olhos-que-piscam.pisca .abre { animation: none; } }

@@ -1,0 +1,170 @@
+/* Livro de Regras · a virada da página (StPageFlip 2.0.7, em js/biblioteca/page-flip.js).
+   Partiu do ponto de partida testado de 12/11/2026: o filtro da borda, a folha que trava e a troca sem animação.
+   Acrescenta: o clique na faixa da borda, a capa e a contracapa mais lentas, a página de início, o som e o destroi.
+
+   Uso:
+     var v = Virada.cria(elementoDescartavel, { largura, altura, paginas, paginaUnica, inicio,
+                                                aoVirar: function (indice) {}, antesDeVirar: function (destino) {} });
+     v.frente(); v.tras(); v.vaPara(12); v.frenteTravando(500); v.som(false); v.destroi();
+   Com a capa (showCover), a página 0 fica sozinha à direita, e daí em diante as de índice ímpar ficam à esquerda.
+   O elemento passado é removido pelo destroi (é o que a biblioteca faz): passe um elemento só para ela. */
+(function (global) {
+  'use strict';
+
+  var FAIXA = 0.12;           // a faixa de fora de cada página onde o arrasto e o clique viram
+  var TEMPO = 650;            // a virada, em milissegundos
+  var TEMPO_CAPA = 1100;      // a capa e a contracapa, duras, viram mais devagar
+
+  function menosMovimento() {
+    return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function cria(el, op) {
+    var unica = !!op.paginaUnica;
+    var pf = new global.St.PageFlip(el, {
+      width: op.largura, height: op.altura, size: 'fixed',
+      showCover: true, usePortrait: unica, startPage: op.inicio || 0,
+      flippingTime: TEMPO, maxShadowOpacity: 0.5, drawShadow: true,
+      showPageCorners: !unica, mobileScrollSupport: false, useMouseEvents: true,
+      disableFlipByClick: true, clickEventForward: true, swipeDistance: 30
+    });
+    pf.loadFromHTML(op.paginas);
+    var ajustes = pf.getSettings();
+    var total = op.paginas.length;
+
+    /* em que página caiu o ponteiro: devolve 'esq', 'dir' ou null (fora da faixa) */
+    function faixaDo(e) {
+      var q = el.getBoundingClientRect();
+      var r = pf.getBoundsRect();
+      var x = e.clientX - q.left - r.left;
+      var borda = r.pageWidth * FAIXA;
+      if (x < borda && x >= -4) return 'esq';
+      if (x > r.width - borda && x <= r.width + 4) return 'dir';
+      return null;
+    }
+
+    /* O filtro da borda. Sem ele, apertar o mouse em qualquer ponto da página começa uma virada e impede
+       selecionar texto. Em fase de captura, o mousedown fora da faixa não chega à biblioteca; nem o de um link. */
+    var apertou = null;
+    el.addEventListener('mousedown', function (e) {
+      var alvo = e.target;
+      if (alvo.closest && alvo.closest('a, button, input')) { e.stopPropagation(); apertou = null; return; }
+      var lado = faixaDo(e);
+      if (!lado) { e.stopPropagation(); apertou = null; return; }
+      apertou = { x: e.clientX, y: e.clientY, lado: lado };
+    }, true);
+    /* o clique na faixa vira (a biblioteca não vira no clique: disableFlipByClick), e a seleção de texto não */
+    el.addEventListener('click', function (e) {
+      var a = apertou; apertou = null;
+      if (!a) return;
+      if (Math.abs(e.clientX - a.x) > 5 || Math.abs(e.clientY - a.y) > 5) return;
+      var sel = global.getSelection && global.getSelection();
+      if (sel && !sel.isCollapsed) return;
+      if (e.target.closest && e.target.closest('a, button, input')) return;
+      if (unica) { if (a.lado === 'dir') frente(); else tras(); return; }
+      if (a.lado === 'dir') frente(); else tras();
+    });
+
+    var somLigado = true, ctx = null, arrastando = false;
+    function tocaPapel() {
+      if (!somLigado || menosMovimento()) return;
+      try {
+        ctx = ctx || new (global.AudioContext || global.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume();
+        var dur = 0.18, n = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < n; i++) { var t = i / n; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * t) * (1 - t); }
+        var src = ctx.createBufferSource(); src.buffer = buf;
+        var filtro = ctx.createBiquadFilter(); filtro.type = 'bandpass'; filtro.frequency.value = 3200; filtro.Q.value = 0.7;
+        var ganho = ctx.createGain(); ganho.gain.value = 0.06;
+        src.connect(filtro); filtro.connect(ganho); ganho.connect(ctx.destination); src.start();
+      } catch (erro) { /* sem áudio, o livro segue igual */ }
+    }
+
+    pf.on('flip', function (e) { ajustes.flippingTime = TEMPO; if (op.aoVirar) op.aoVirar(e.data); });
+    pf.on('changeState', function (e) {
+      if (e.data === 'user_fold' || e.data === 'fold_corner') arrastando = true;
+      if (e.data === 'flipping') tocaPapel();
+      if (e.data === 'read') { arrastando = false; ajustes.flippingTime = TEMPO; }
+    });
+
+    function atual() { return pf.getCurrentPageIndex(); }
+    function totalAgora() { return pf.getPageCount(); }
+    /* a capa e a contracapa: a folha dura que vira é a primeira ou a última */
+    function tempoPara(paraFrente) {
+      var i = atual();
+      var capa = paraFrente ? i === 0 || (!unica && i >= total - 3 && total % 2 === 0 && destinoFrente() === total - 1)
+                            : i === total - 1 || (!unica && i <= 2);
+      ajustes.flippingTime = capa ? TEMPO_CAPA : TEMPO;
+    }
+    function destinoFrente() {
+      var i = atual();
+      if (unica) return Math.min(total - 1, i + 1);
+      if (i === 0) return 1;
+      var e = i % 2 === 1 ? i : i - 1;
+      return Math.min(total - 1, e + 2);
+    }
+    function destinoTras() {
+      var i = atual();
+      if (unica) return Math.max(0, i - 1);
+      var e = i % 2 === 1 ? i : i - 1;
+      return Math.max(0, e - 2);
+    }
+
+    function frente() {
+      if (pf.getState && pf.getState() !== 'read') return;
+      if (destinoFrente() === atual()) return;
+      if (menosMovimento()) { pf.turnToNextPage(); return; }
+      var trava = op.antesDeVirar && op.antesDeVirar(destinoFrente());
+      if (trava && trava.espera && !unica) { frenteTravando(trava.espera); return; }
+      tempoPara(true);
+      pf.flipNext();
+    }
+    function tras() {
+      if (pf.getState && pf.getState() !== 'read') return;
+      if (atual() === 0) return;
+      if (menosMovimento()) { pf.turnToPrevPage(); return; }
+      tempoPara(false);
+      pf.flipPrev();
+    }
+
+    /* A folha que trava: começa a virar para a frente, para no meio por "espera" milissegundos e termina.
+       Devolve uma Promise que resolve quando a virada acaba. Só no livro aberto, e só com movimento. */
+    function frenteTravando(espera) {
+      if (menosMovimento() || pf.getOrientation() !== 'landscape') { pf.flipNext(); return Promise.resolve(); }
+      var q = el.getBoundingClientRect(), r = pf.getBoundsRect();
+      var X = function (f) { return q.left + r.left + r.pageWidth * f; };
+      var y = q.top + r.top + r.height * 0.8;
+      var quadro = function () { return new Promise(function (ok) { global.requestAnimationFrame(ok); }); };
+      var anda = function (de, ate, passos) {
+        var p = Promise.resolve();
+        for (var i = 1; i <= passos; i++) (function (i) {
+          p = p.then(function () { pf.userMove({ x: X(de + (ate - de) * i / passos), y: y - 10 }, false); return quadro(); });
+        })(i);
+        return p;
+      };
+      pf.startUserTouch({ x: X(1.99), y: y });
+      tocaPapel();
+      return anda(1.99, 1.05, 18)
+        .then(function () { return new Promise(function (ok) { global.setTimeout(ok, espera || 500); }); })
+        .then(function () { return anda(1.05, 0.3, 14); })
+        .then(function () { pf.userStop({ x: X(0.3), y: y - 10 }); return new Promise(function (ok) { global.setTimeout(ok, TEMPO + 100); }); });
+    }
+
+    return {
+      biblioteca: pf,
+      frente: frente,
+      tras: tras,
+      frenteTravando: frenteTravando,
+      vaPara: function (indice) { pf.turnToPage(Math.max(0, Math.min(total - 1, indice))); },   // sem animação: links, sumário, abas, busca
+      troca: function (paginas) { var i = pf.getCurrentPageIndex(); pf.updateFromHtml(paginas); total = paginas.length; if (pf.getCurrentPageIndex() !== i) pf.turnToPage(i); },
+      pagina: function () { return pf.getCurrentPageIndex(); },
+      total: function () { return pf.getPageCount(); },
+      arrastando: function () { return arrastando; },
+      ocupada: function () { return pf.getState() !== 'read'; },
+      som: function (ligado) { if (typeof ligado === 'boolean') somLigado = ligado; return somLigado; },
+      destroi: function () { try { pf.destroy(); } catch (e) { if (el.parentNode) el.parentNode.removeChild(el); } }
+    };
+  }
+
+  global.Virada = { cria: cria, FAIXA: FAIXA, TEMPO: TEMPO };
+})(window);

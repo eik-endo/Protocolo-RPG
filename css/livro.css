@@ -1,0 +1,284 @@
+/* Livro de Regras · o livro aberto e as páginas comuns (12/11/2026, refeito na passada da cara nova).
+   Partiu do CSS das amostras aprovadas (modelo/modelo.css). As medidas da amostra são as da página de 820 x 1080;
+   aqui elas acompanham a página por --f (a altura da página dividida por 1080), que o livro.js põe em #livro.
+   A letra do texto não encolhe: em página menor cabe menos texto, e o livro tem mais páginas. */
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--mesa)}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--f-texto);color:var(--tinta);-webkit-font-smoothing:antialiased;min-height:100vh;
+  background:radial-gradient(ellipse 65% 60% at 50% 40%,rgba(255,214,150,.12),transparent 72%),var(--mesa);background-attachment:fixed}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--fita);outline-offset:2px}
+
+/* ============ o livro aberto ============ */
+#mesa{position:fixed;left:0;right:0;top:0;bottom:46px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#livro{position:relative;--f:1;--pw:820px;--ph:1080px}
+#bloco{position:relative;width:calc(var(--pw) * 2);height:var(--ph);filter:drop-shadow(0 26px 40px rgba(0,0,0,.65))}
+.unica #bloco{width:var(--pw)}
+#folhas{position:absolute;inset:0}
+/* a StPageFlip posiciona as folhas; o tamanho de cada uma vem dela */
+.stf__parent{position:relative}
+
+/* a lombada, a grossura e as abas: peças do livro, paradas, fora das folhas que viram */
+.lombada{position:absolute;top:0;bottom:0;left:50%;width:calc(110px * var(--f));transform:translateX(-50%);z-index:30;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.14) 36%,rgba(0,0,0,.4) 50%,rgba(0,0,0,.14) 64%,rgba(0,0,0,0) 100%)}
+.borda-esq,.borda-dir{position:absolute;top:5px;bottom:5px;z-index:1;pointer-events:none;
+  background:repeating-linear-gradient(90deg,#dcd6c7 0 1px,#b3ac9c 1px 2px);transition:width .3s ease}
+.borda-esq{right:100%}
+.borda-dir{left:100%}
+.fechado-capa .borda-esq,.fechado-capa .lombada{display:none}
+.fechado-fim .borda-dir,.fechado-fim .lombada{display:none}
+.unica .lombada,.unica .borda-esq{display:none}
+
+.abas{position:absolute;top:calc(80px * var(--f));left:calc(100% + var(--grossura-dir, 18px));display:flex;flex-direction:column;gap:calc(6px * var(--f));z-index:31}
+.abas a{display:flex;align-items:center;justify-content:center;width:max(30px,calc(44px * var(--f)));height:max(38px,calc(58px * var(--f)));padding-left:4px;
+  font:400 max(15px,calc(19px * var(--f)))/1 var(--f-titulo);color:#d9d2c2;background:#2b2824;border:1.5px solid #111;border-left:none;text-decoration:none;transition:width .15s,margin .15s}
+.abas a:hover{color:var(--fita)}
+.abas a.atual{background:var(--fita);color:var(--tinta);border-color:var(--tinta);width:max(36px,calc(52px * var(--f)));margin-left:calc(-8px * var(--f))}
+.fechado-capa .abas,.fechado-fim .abas{display:none}
+.unica .abas{display:none}
+
+/* os botões ‹ e › */
+.virar{position:absolute;top:50%;transform:translateY(-50%);z-index:32;width:34px;height:64px;font:400 34px/1 var(--f-texto);color:#8a8274;opacity:.7}
+.virar:hover{color:var(--fita);opacity:1}
+.virar:disabled{opacity:0;pointer-events:none}
+#ant{right:calc(100% + var(--grossura-esq, 8px) + 10px)}
+#prox{left:calc(100% + var(--grossura-dir, 18px) + 10px + max(30px, calc(52px * var(--f))))}
+.unica #ant{right:auto;left:2px;top:auto;bottom:4px;transform:none}
+.unica #prox{left:auto;right:2px;top:auto;bottom:4px;transform:none}
+
+/* ============ a página ============ */
+.pagina{position:relative;width:var(--pw);height:var(--ph);background:var(--papel);overflow:hidden}
+.pagina::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--grao);opacity:.26;mix-blend-mode:multiply;z-index:20}
+.pagina.escura{background:var(--preto);color:var(--branco)}
+.pagina.escura::after{background-image:var(--grao-claro);opacity:.12;mix-blend-mode:screen}
+.pagina.amarela{background:var(--fita)}
+.pagina.amarela::after{opacity:.34}
+.pagina.comum::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 80% 75% at 50% 48%,transparent 62%,rgba(60,40,20,.12) 100%)}
+.pagina.esq.comum{box-shadow:inset -14px 0 22px -18px rgba(0,0,0,.45)}
+.pagina.dir.comum{box-shadow:inset 14px 0 22px -18px rgba(0,0,0,.45)}
+
+.cabeca{position:absolute;top:calc(30px * var(--f));left:var(--mx);right:var(--mx);height:max(20px,calc(26px * var(--f)));z-index:2;
+  background:var(--tinta);color:var(--papel);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px;
+  font:700 10.5px var(--f-rotulo);letter-spacing:.2em;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.cabeca .quadro{flex:0 0 auto;width:10px;height:10px;background:var(--fita)}
+.cabeca .nome{overflow:hidden;text-overflow:ellipsis}
+.pe{position:absolute;bottom:calc(22px * var(--f));font-family:var(--f-titulo);font-size:max(18px,calc(22px * var(--f)));line-height:1;z-index:2}
+.esq .pe{left:var(--mx)}
+.dir .pe{right:var(--mx)}
+
+.conteudo{position:absolute;top:var(--mt);left:var(--mx);right:var(--mx);height:var(--ch);z-index:1}
+.branca .conteudo{display:none}
+
+/* ============ o texto ============ */
+.texto,.conteudo{font-size:15px;line-height:1.42;hyphens:auto;-webkit-hyphens:auto}
+.conteudo p,.conteudo li{text-align:justify}
+.unica .conteudo p,.unica .conteudo li{text-align:left}
+.conteudo .corta-fim{text-align-last:justify}
+.unica .conteudo .corta-fim{text-align-last:auto}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+a:hover{background:linear-gradient(transparent 10%,rgba(242,195,0,.92) 10%,rgba(242,195,0,.92) 90%,transparent 90%);text-decoration-color:var(--tinta)}
+
+.faixa{position:relative}
+.colunas{column-count:2;column-gap:26px;column-rule:1px solid var(--filete);column-fill:balance;orphans:2;widows:2}
+.colunas.enchendo{column-fill:auto}
+.uma-coluna .colunas{column-count:1;column-rule:none}
+
+.conteudo p{margin:0 0 7px;orphans:2;widows:2}
+.conteudo ul,.conteudo ol{margin:3px 0 8px;padding-left:17px}
+.conteudo li{margin:0 0 3px;orphans:2;widows:2}
+.conteudo li>ul,.conteudo li>ol{margin:3px 0 2px}
+.conteudo ul ul{list-style-type:circle}
+.conteudo li.continua{list-style:none}
+.conteudo ol.continua-ol{counter-reset:none}
+.conteudo strong{font-weight:600}
+.conteudo>*:first-child,.faixa:first-child>.colunas>*:first-child{margin-top:0}
+
+/* títulos: a matéria */
+.conteudo h3{font:400 30px/1.02 var(--f-titulo);font-size:max(24px,calc(30px * var(--f)));text-transform:uppercase;margin:14px 0 9px;letter-spacing:.005em;break-after:avoid}
+.conteudo h4{font:400 21px/1.05 var(--f-titulo);text-transform:uppercase;border-top:2px solid var(--tinta);padding-top:6px;margin:12px 0 7px;break-after:avoid;hyphens:manual}
+.conteudo h5{font:700 12px/1.3 var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;margin:10px 0 5px;break-after:avoid}
+.conteudo p.titulo-p{break-after:avoid;text-align:left}
+.conteudo .faixa+h3,.conteudo .tabela+h3{margin-top:18px}
+
+/* a regra numerada */
+.conteudo h3.regra-titulo{display:flex;align-items:flex-end;gap:12px;margin:16px 0 9px}
+.conteudo>h3.regra-titulo:first-child{margin-top:4px}
+.regra-titulo .regra-num{font-family:var(--f-titulo);font-size:max(42px,calc(52px * var(--f)));line-height:.84;background:var(--fita);padding:5px 10px 0;border:2px solid var(--tinta)}
+.regra-titulo .regra-nome{font-family:var(--f-titulo);font-size:max(24px,calc(30px * var(--f)));line-height:1;text-transform:uppercase;padding-bottom:1px}
+p.regra{position:relative;background:var(--papel-claro);border:2px solid var(--tinta);padding:11px 14px 10px;font-size:15.5px;line-height:1.42;margin:9px 0 11px!important;text-align:left!important}
+p.regra::before{content:"";position:absolute;left:-2px;right:-2px;top:-9px;height:8px;background:var(--listras);border:2px solid var(--tinta);border-bottom:none}
+
+/* epígrafes e manchetes */
+.conteudo p.epigrafe{font-style:italic;color:var(--tinta-2);font-size:16px;line-height:1.38;margin:-2px 0 12px;text-align:left}
+.conteudo p.origem{font:400 11px/1.4 var(--f-rotulo);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-2);text-align:left;margin:-2px 0 8px}
+.conteudo p.origem em{font-style:normal}
+h2.manchete{position:relative;font:400 max(56px,calc(76px * var(--f)))/.92 var(--f-titulo);text-transform:uppercase;letter-spacing:.005em;padding-top:22px;margin:0 0 6px}
+h2.manchete::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:var(--tinta)}
+h2.manchete::after{content:"";display:block;height:3px;border-top:3px solid var(--tinta);border-bottom:1px solid var(--tinta);margin-top:10px;height:8px}
+h2.manchete .cap-nome{display:block}
+
+/* rótulos que abrem parágrafo */
+.rotulo{font:700 10.5px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase}
+p.rotulo-linha{margin:10px 0 5px;break-after:avoid}
+p.exemplo-inicio>.rotulo:first-child{display:inline-block;background:var(--tinta);color:var(--papel);padding:2px 7px 1px;margin-right:4px;vertical-align:1px;line-height:1.3}
+.exemplo{border-left:2px solid var(--tinta);padding-left:11px}
+ul.exemplo,ol.exemplo{padding-left:28px}
+.exemplo.exemplo-inicio{margin-top:6px}
+p.exemplo{margin-bottom:7px}
+
+/* o "Para lembrar" */
+p.lembrar{break-inside:avoid;border-top:1.5px solid var(--tinta);border-bottom:1.5px solid var(--tinta);padding:6px 0;margin:9px 0 10px;text-align:left!important;hyphens:manual}
+p.lembrar>.rotulo{display:block;margin-bottom:2px}
+p.lembrar .frase{font-style:italic;font-weight:600;font-size:17px;line-height:1.32}
+.marca,mark.busca{background:linear-gradient(transparent 10%,rgba(242,195,0,.92) 10%,rgba(242,195,0,.92) 90%,transparent 90%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 .18em;color:inherit}
+mark.busca{padding:0 .05em}
+
+/* tabelas, como de jornal */
+div.tabela{margin:10px 0 12px;overflow-x:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;border-top:4px solid var(--tinta);position:relative}
+th{font:700 10.5px/1.3 var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;text-align:left;border-bottom:1.5px solid var(--tinta);padding:6px 8px 4px;hyphens:manual;vertical-align:bottom}
+td{border-bottom:1px solid var(--filete);padding:4px 8px;font-size:14.5px;line-height:1.32;vertical-align:baseline;text-align:left;hyphens:auto}
+td:first-child,th:first-child{padding-left:2px}
+.col-numeros td:first-child{font-family:var(--f-titulo);font-size:19px;line-height:1.1;width:60px;white-space:nowrap}
+.tabela-glossario td:first-child{font-weight:600;white-space:nowrap;hyphens:manual;width:1%}
+.tabela-glossario td:last-child{white-space:nowrap;font-family:var(--f-rotulo);font-size:12px}
+@media (min-width:1000px){ th{padding-right:16px} th:last-child{padding-right:0} }
+tr.repete th{color:var(--tinta-2)}
+
+/* o círculo de caneta */
+.circulado{position:relative;display:inline-block}
+.circulado .caneta{position:absolute;left:-14px;top:-9px;width:54px;height:40px;pointer-events:none}
+
+/* a caixa do Sintonizador */
+.caixa-sintonizador{position:relative;background:var(--papel-claro);border:2px solid var(--tinta);padding:13px 16px 6px;margin:18px 0 14px}
+.caixa-sintonizador::before{content:"";position:absolute;left:-2px;right:-2px;top:-9px;height:8px;background:var(--listras);border:2px solid var(--tinta);border-bottom:none}
+.caixa-sintonizador>p:first-child strong{font:400 21px/1.05 var(--f-titulo);text-transform:uppercase}
+.caixa-sintonizador.continua-caixa::before{display:none}
+
+/* os selos dos Riscos */
+.selo{display:block;background:#f3efe4;box-shadow:0 5px 10px rgba(0,0,0,.3);position:relative}
+.selo img{display:block;width:100%;height:100%;object-fit:cover;background:#111}
+.selo::after{content:"";position:absolute;inset:6px;background:radial-gradient(circle,rgba(235,230,218,.95) 0 1.15px,transparent 1.75px) 0 0/5px 5px;mix-blend-mode:screen;opacity:.35;pointer-events:none}
+.selo.mini{float:right;width:126px;height:126px;padding:6px;margin:2px 0 8px 14px;transform:rotate(2deg)}
+.selo.mini::after{inset:6px}
+.estreita .selo.mini{width:96px;height:96px;padding:5px}
+.selos-fila{display:flex;justify-content:space-between;gap:10px;margin:12px 0 4px}
+.selo.pequeno{width:84px;height:84px;padding:5px}
+.selo.pequeno:nth-child(odd){transform:rotate(-2deg)}
+.selo.pequeno:nth-child(even){transform:rotate(1.6deg)}
+
+/* o sumário */
+.sum-parte{font:700 12px var(--f-rotulo);letter-spacing:.18em;text-transform:uppercase;border-top:1.5px solid var(--tinta);padding-top:6px;margin:12px 0 6px;break-after:avoid;text-align:left}
+.sum-cap{display:flex;align-items:baseline;gap:9px;font:400 19px/1.1 var(--f-titulo);text-transform:uppercase;margin:7px 0 3px;break-after:avoid;text-align:left}
+.sum-cap a{text-decoration:none}
+.sum-cap a:hover{text-decoration:underline}
+.sum-num{flex:0 0 auto;display:inline-block;min-width:28px;text-align:center;font-size:19px;line-height:.9;background:var(--fita);border:1.5px solid var(--tinta);padding:3px 4px 0}
+.sum-num:empty{background:transparent;border-color:transparent}
+.sum-regras{font-size:13px;line-height:1.38;margin:0 0 6px 37px;text-align:left;hyphens:manual}
+.sr-num{font-family:var(--f-titulo)}
+.sum-sub{font-size:13px;line-height:1.38;margin:0 0 6px 37px}
+.sum-sub a{display:block}
+
+/* páginas em branco e fotos de respiro */
+.foto-respiro{position:absolute;left:8%;right:8%;bottom:4%;transform:rotate(-1.4deg);background:#111;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.foto-respiro img{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.1)}
+.foto-respiro .reticula{opacity:.4}
+.fita-adesiva{position:absolute;width:110px;height:30px;background:rgba(236,226,190,.62);box-shadow:0 1px 2px rgba(0,0,0,.2);z-index:5}
+.reticula{position:absolute;inset:0;background:radial-gradient(circle,rgba(235,230,218,.95) 0 1.15px,transparent 1.75px) 0 0/5px 5px;mix-blend-mode:screen;opacity:.5;pointer-events:none}
+.carimbo{display:inline-block;font-family:var(--f-carimbo);color:var(--carimbo);border:3px solid var(--carimbo);padding:.18em .55em .1em;letter-spacing:.14em;text-transform:uppercase;-webkit-mask-image:var(--gasto);mask-image:var(--gasto)}
+.tag{display:inline-block;background:var(--tinta);color:var(--papel);padding:2px 7px 1px;margin-right:7px;font:700 10.5px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;vertical-align:1px}
+
+/* ============ a barra de baixo ============ */
+#barra{position:fixed;left:0;right:0;bottom:0;height:46px;z-index:50;background:var(--preto);border-top:1px solid #2a2622;color:#cfc8b8;
+  display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:700 12px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase}
+#barra button{padding:8px 12px;border:1px solid #3a352f;letter-spacing:.16em;text-transform:uppercase;font:700 12px var(--f-rotulo)}
+#barra button:hover{border-color:var(--fita);color:var(--fita)}
+#bt-som[aria-pressed="false"]{text-decoration:line-through;color:#7d766a}
+#folio-barra{position:absolute;left:50%;transform:translateX(-50%);font-weight:400;letter-spacing:.12em}
+.barra-dir{display:flex;gap:8px}
+
+/* ============ o painel do sumário e da busca ============ */
+#painel{position:fixed;inset:0;z-index:60;background:rgba(10,9,8,.72);display:flex;justify-content:center;align-items:flex-start;padding:24px 16px 70px;overflow:auto}
+.painel-caixa{position:relative;width:min(760px,100%);background:var(--papel);color:var(--tinta);padding:22px 26px 26px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.painel-caixa::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--grao);opacity:.2;mix-blend-mode:multiply}
+.painel-topo{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:4px solid var(--tinta);padding-bottom:12px;margin-bottom:14px}
+#busca{flex:1 1 220px;min-width:0;font:400 16px var(--f-texto);padding:8px 10px;background:var(--papel-claro);border:2px solid var(--tinta);color:var(--tinta)}
+.painel-topo button{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;padding:9px 12px;border:2px solid var(--tinta)}
+.painel-topo button:hover{background:var(--fita)}
+#resultados{list-style:none;margin:0 0 12px}
+#resultados li{border-bottom:1px solid var(--filete)}
+#resultados a{display:flex;gap:12px;padding:7px 2px;text-decoration:none;font-size:14.5px;line-height:1.35}
+#resultados a:hover{background:rgba(242,195,0,.35)}
+#resultados .pg{flex:0 0 auto;min-width:36px;font-family:var(--f-titulo);font-size:17px}
+#resultados mark{background:rgba(242,195,0,.92);color:inherit;padding:0 .1em}
+#painel-sumario .sumario{columns:2 260px;column-gap:26px;column-rule:1px solid var(--filete)}
+#painel-sumario .sum-sub{font-size:13.5px;margin-left:37px}
+#painel-sumario .sum-sub a{display:block;padding:1px 0}
+#painel-sumario .sum-sub .n4{padding-left:1em}
+#painel-sumario .sum-sub .n5{padding-left:2em;font-size:12.5px}
+#painel-sumario .sum-regras{margin-left:37px}
+
+/* ============ ler corrido (e o livro sem JavaScript) ============ */
+#corrido{display:block;padding:40px 16px 90px}
+.corrido-caixa{position:relative;max-width:672px;margin:0 auto;background:var(--papel);padding:46px 16px 40px;font-size:15px;line-height:1.42;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.corrido-caixa::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--grao);opacity:.2;mix-blend-mode:multiply}
+.corrido-caixa>*{max-width:640px;margin-left:auto;margin-right:auto}
+.corrido-caixa p,.corrido-caixa li{margin-bottom:7px}
+.corrido-caixa ul,.corrido-caixa ol{padding-left:20px;margin:3px 0 8px}
+.corrido-caixa h3{font:400 28px/1.05 var(--f-titulo);text-transform:uppercase;margin:28px 0 10px}
+.corrido-caixa h3.regra-titulo{display:flex;align-items:flex-end;gap:12px}
+.corrido-caixa h4{font:400 21px/1.05 var(--f-titulo);text-transform:uppercase;border-top:2px solid var(--tinta);padding-top:6px;margin:20px 0 8px}
+.corrido-caixa h5{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;margin:14px 0 6px}
+.corrido-caixa p.epigrafe{font-style:italic;color:var(--tinta-2);font-size:16px}
+.corrido-caixa p.origem{font:400 11px var(--f-rotulo);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-2)}
+.corrido-caixa p.origem em{font-style:normal}
+.corrido-caixa h2.manchete{margin-top:40px}
+.corrido-caixa .sumario{columns:2 240px;column-gap:26px;column-rule:1px solid var(--filete)}
+.corrido-caixa .selo.mini{width:96px;height:96px;padding:5px}
+/* as páginas especiais viram faixas */
+.corrido-caixa section.especial{position:relative;width:100%;max-width:640px;overflow:hidden;margin:46px auto 30px;--f:.5926}
+.corrido-caixa section.especial .palco{position:relative}
+.corrido-caixa section.capa,.corrido-caixa section.folha-parte{height:calc(1080px * .5926 * .6)}
+.corrido-caixa section.capa .palco{transform:scale(.78);transform-origin:0 0}
+.corrido-caixa section.capa{height:300px}
+.corrido-caixa section.capa h1{font-size:120px;top:80px}
+.corrido-caixa section.capa .riscos{display:none}
+.corrido-caixa section.folha-parte{height:260px}
+.corrido-caixa section.folha-parte .palco{transform:scale(.78);transform-origin:0 0}
+.corrido-caixa section.folha-parte p.parte{font-size:150px!important;bottom:auto!important;top:150px;line-height:.9!important;white-space:nowrap}
+.corrido-caixa section.folha-parte p.parte br{display:none}
+.corrido-caixa section.folha-parte .digital{display:none}
+.corrido-caixa section.contracapa{display:none}
+.corrido-caixa section.abertura.esq{display:none}
+.corrido-caixa section.abertura.dir{height:420px;background:var(--preto)}
+.corrido-caixa section.abertura.dir .palco{position:absolute;transform:none;width:640px;height:420px}
+.corrido-caixa section.abertura.dir .arte{width:640px;height:420px}
+.corrido-caixa section.abertura.dir .arte .fundo{object-fit:cover}
+.corrido-caixa section.abertura.dir .arte .olhos-que-piscam{display:none}
+.corrido-caixa section.abertura.dir .papel,.corrido-caixa section.abertura.dir .fotos,.corrido-caixa section.abertura.dir .fita-adesiva{display:none}
+.corrido-caixa section.abertura.dir .recorte,.corrido-caixa section.abertura.dir .recorte-wrap{left:auto!important;right:-40px!important;top:30px!important;transform:scale(.56) rotate(var(--giro,0deg))!important;transform-origin:100% 0!important}
+.corrido-caixa section.abertura.dir .recorte-wrap .fita-adesiva{display:none}
+
+/* ============ página única (menos de 1000px de largura) ============ */
+.unica .conteudo p.epigrafe{font-size:15px}
+
+/* o modo de páginas esconde o texto de origem; o modo corrido esconde a mesa */
+.com-js:not(.modo-corrido) #corrido{display:none}
+.modo-corrido #mesa{display:none!important}
+/* o estúdio onde as páginas são medidas: isolado, para cada medida não refazer o resto do documento */
+#estudio{contain:layout style paint;width:var(--pw);height:var(--ph)}
+#estudio .pagina{contain:layout style paint}
+#estudio .pagina::after,#estudio .pagina::before{display:none}
+/* um título anda com o primeiro bloco dele: o invólucro não se parte entre colunas */
+.junto{break-inside:avoid}
+.junto.solto{break-inside:auto}
+/* o selo flutua dentro do item, e o item cresce até ele */
+li:has(> .selo.mini),p:has(> .selo.mini){display:flow-root}
+li:has(> .selo.mini){display:list-item;overflow:hidden}
+/* página única: o pôster fica no meio da altura */
+.unica .pagina.especial .palco{top:calc((var(--ph) - 1080px * var(--f)) / 2)}
+.unica #mesa{bottom:46px}
