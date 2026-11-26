@@ -173,7 +173,7 @@ tr.repete th{color:var(--tinta-2)}
 
 /* o sumário */
 .sum-parte{font:700 12px var(--f-rotulo);letter-spacing:.18em;text-transform:uppercase;border-top:1.5px solid var(--tinta);padding-top:6px;margin:12px 0 6px;break-after:avoid;text-align:left}
-.sum-cap{display:flex;align-items:baseline;gap:9px;font:400 19px/1.1 var(--f-titulo);text-transform:uppercase;margin:7px 0 3px;break-after:avoid;text-align:left}
+.sum-cap{break-inside:avoid;display:flex;align-items:baseline;gap:9px;font:400 19px/1.1 var(--f-titulo);text-transform:uppercase;margin:7px 0 3px;break-after:avoid;text-align:left}
 .sum-cap a{text-decoration:none}
 .sum-cap a:hover{text-decoration:underline}
 .sum-num{flex:0 0 auto;display:inline-block;min-width:28px;text-align:center;font-size:19px;line-height:.9;background:var(--fita);border:1.5px solid var(--tinta);padding:3px 4px 0}
@@ -224,7 +224,7 @@ tr.repete th{color:var(--tinta-2)}
 
 /* ============ ler corrido (e o livro sem JavaScript) ============ */
 #corrido{display:block;padding:40px 16px 90px}
-.corrido-caixa{position:relative;max-width:672px;margin:0 auto;background:var(--papel);padding:46px 16px 40px;font-size:15px;line-height:1.42;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.corrido-caixa{--f:1;position:relative;max-width:672px;margin:0 auto;background:var(--papel);padding:46px 16px 40px;font-size:15px;line-height:1.42;box-shadow:0 20px 50px rgba(0,0,0,.6)}
 .corrido-caixa::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--grao);opacity:.2;mix-blend-mode:multiply}
 .corrido-caixa>*{max-width:640px;margin-left:auto;margin-right:auto}
 .corrido-caixa p,.corrido-caixa li{margin-bottom:7px}
@@ -244,13 +244,15 @@ tr.repete th{color:var(--tinta-2)}
 .corrido-caixa section.especial .palco{position:relative}
 .corrido-caixa section.capa,.corrido-caixa section.folha-parte{height:calc(1080px * .5926 * .6)}
 .corrido-caixa section.capa .palco{transform:scale(.78);transform-origin:0 0}
-.corrido-caixa section.capa{height:300px}
-.corrido-caixa section.capa h1{font-size:120px;top:80px}
+.corrido-caixa section.capa{height:330px}
+.corrido-caixa section.capa h1{font-size:104px;top:120px;line-height:.92}
+.corrido-caixa section.capa .tagtopo{top:36px}
+.corrido-caixa section.capa .filete{top:84px}
 .corrido-caixa section.capa .riscos{display:none}
 .corrido-caixa section.folha-parte{height:260px}
 .corrido-caixa section.folha-parte .palco{transform:scale(.78);transform-origin:0 0}
-.corrido-caixa section.folha-parte p.parte{font-size:150px!important;bottom:auto!important;top:150px;line-height:.9!important;white-space:nowrap}
-.corrido-caixa section.folha-parte p.parte br{display:none}
+.corrido-caixa section.folha-parte p.parte{font-size:118px!important;bottom:auto!important;top:150px;line-height:.9!important;white-space:nowrap}
+.corrido-caixa section.folha-parte.parte-2-pg p.parte{top:150px;font-size:80px!important}
 .corrido-caixa section.folha-parte .digital{display:none}
 .corrido-caixa section.contracapa{display:none}
 .corrido-caixa section.abertura.esq{display:none}
@@ -260,7 +262,7 @@ tr.repete th{color:var(--tinta-2)}
 .corrido-caixa section.abertura.dir .arte .fundo{object-fit:cover}
 .corrido-caixa section.abertura.dir .arte .olhos-que-piscam{display:none}
 .corrido-caixa section.abertura.dir .papel,.corrido-caixa section.abertura.dir .fotos,.corrido-caixa section.abertura.dir .fita-adesiva{display:none}
-.corrido-caixa section.abertura.dir .recorte,.corrido-caixa section.abertura.dir .recorte-wrap{left:auto!important;right:-40px!important;top:30px!important;transform:scale(.56) rotate(var(--giro,0deg))!important;transform-origin:100% 0!important}
+.corrido-caixa section.abertura.dir .recorte,.corrido-caixa section.abertura.dir .recorte-wrap{left:auto!important;right:14px!important;top:24px!important;transform:scale(.5)!important;transform-origin:100% 0!important}
 .corrido-caixa section.abertura.dir .recorte-wrap .fita-adesiva{display:none}
 
 /* ============ página única (menos de 1000px de largura) ============ */

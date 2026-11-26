@@ -65,6 +65,24 @@
       if (a.lado === 'dir') frente(); else tras();
     });
 
+    /* Na página única, o deslizar do dedo é tratado aqui: a biblioteca, nesse modo, lê o lado do toque
+       como se a página estivesse na metade direita do bloco, e vira para trás quando devia ir para a frente. */
+    if (unica) {
+      var toque = null;
+      el.addEventListener('touchstart', function (e) {
+        e.stopPropagation();
+        var t = e.changedTouches[0]; toque = { x: t.clientX, y: t.clientY, t: Date.now() };
+      }, true);
+      el.addEventListener('touchmove', function (e) { e.stopPropagation(); }, true);
+      el.addEventListener('touchend', function (e) {
+        e.stopPropagation();
+        if (!toque) return;
+        var t = e.changedTouches[0], dx = t.clientX - toque.x, dy = t.clientY - toque.y;
+        toque = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) { if (dx < 0) frente(); else tras(); }
+      }, true);
+    }
+
     var somLigado = true, ctx = null, arrastando = false;
     function tocaPapel() {
       if (!somLigado || menosMovimento()) return;
@@ -88,6 +106,8 @@
     });
 
     function atual() { return pf.getCurrentPageIndex(); }
+    /* a troca sem animação nem sempre avisa: avisa aqui (aoVirar pode ser chamado duas vezes) */
+    function avisa() { if (op.aoVirar) global.setTimeout(function () { op.aoVirar(atual()); }, 0); }
     function totalAgora() { return pf.getPageCount(); }
     /* a capa e a contracapa: a folha dura que vira é a primeira ou a última */
     function tempoPara(paraFrente) {
@@ -113,7 +133,7 @@
     function frente() {
       if (pf.getState && pf.getState() !== 'read') return;
       if (destinoFrente() === atual()) return;
-      if (menosMovimento()) { pf.turnToNextPage(); return; }
+      if (menosMovimento()) { pf.turnToNextPage(); avisa(); return; }
       var trava = op.antesDeVirar && op.antesDeVirar(destinoFrente());
       if (trava && trava.espera && !unica) { frenteTravando(trava.espera); return; }
       tempoPara(true);
@@ -122,7 +142,8 @@
     function tras() {
       if (pf.getState && pf.getState() !== 'read') return;
       if (atual() === 0) return;
-      if (menosMovimento()) { pf.turnToPrevPage(); return; }
+      // na página única, a biblioteca não vira para trás com animação (flipPrev não faz nada): troca direto
+      if (menosMovimento() || unica) { pf.turnToPrevPage(); if (unica && !menosMovimento()) tocaPapel(); avisa(); return; }
       tempoPara(false);
       pf.flipPrev();
     }

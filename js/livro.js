@@ -960,7 +960,9 @@
   }
 
   function ancoraDe(i) {
-    // o id mais próximo: o primeiro da página, ou o último de antes
+    // o id mais próximo: o primeiro das páginas à vista, ou o último de antes
+    var vis = paginasVisiveis();
+    if (vis.indexOf(i) >= 0) for (var v = 0; v < vis.length; v++) { var e = paginas[vis[v]].querySelector('[data-id]'); if (e) return e.getAttribute('data-id'); }
     for (var k = i; k >= 0; k--) {
       var p = paginas[k];
       var ids = p.querySelectorAll('[data-id]');
@@ -968,9 +970,11 @@
     }
     return 'capa';
   }
+  var ultimoAlvo = null;
   function salvaLugar() {
     var vis = paginasVisiveis();
-    var id = ancoraDe(vis[vis.length - 1] === vis[0] ? vis[0] : vis[0]);
+    var id = ancoraDe(vis[0]);
+    if (ultimoAlvo && vis.indexOf(idPagina[ultimoAlvo]) >= 0) id = ultimoAlvo; else ultimoAlvo = null;
     var b = primeiroBloco(vis[0]);
     grava({ ancora: id, bloco: b, modo: 'paginas' });
     if (history.replaceState) guarda(function () { history.replaceState(null, '', '#' + id); });
@@ -1023,6 +1027,7 @@
   }
   function saltaPara(id, guardaVolta) {
     if (!(id in idPagina)) return false;
+    ultimoAlvo = id;
     vaPara(idPagina[id], guardaVolta);
     return true;
   }
@@ -1284,7 +1289,9 @@
       modoCorrido();
       return;
     }
-    monta(alvo, hash ? null : salvo.bloco);
+    // o endereço que o próprio livro gravou vale o bloco guardado, que é mais exato
+    var doLivro = !hash || hash === salvo.ancora;
+    monta(alvo, doLivro ? salvo.bloco : null);
   }
   // as letras primeiro: a medida depende delas
   var letras = ['15px Newsreader', 'italic 15px Newsreader', '600 15px Newsreader', 'italic 600 15px Newsreader', '30px Anton', '700 10.5px "Courier Prime"', '10.5px "Courier Prime"'];
