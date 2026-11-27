@@ -25,7 +25,7 @@
       width: op.largura, height: op.altura, size: 'fixed',
       showCover: true, usePortrait: unica, startPage: op.inicio || 0,
       flippingTime: TEMPO, maxShadowOpacity: 0.5, drawShadow: true,
-      showPageCorners: !unica, mobileScrollSupport: false, useMouseEvents: true,
+      showPageCorners: !unica && !menosMovimento(), mobileScrollSupport: false, useMouseEvents: true,
       disableFlipByClick: true, clickEventForward: true, swipeDistance: 30
     });
     pf.loadFromHTML(op.paginas);
@@ -44,19 +44,41 @@
     }
 
     /* O filtro da borda. Sem ele, apertar o mouse em qualquer ponto da página começa uma virada e impede
-       selecionar texto. Em fase de captura, o mousedown fora da faixa não chega à biblioteca; nem o de um link. */
-    var apertou = null;
+       selecionar texto. O mousedown nunca chega direto à biblioteca (fase de captura): fora da faixa, e num link,
+       ele é só do texto; na faixa, ele espera. Se o mouse andar, é um arrasto, e o mousedown é repassado à
+       biblioteca no ponto onde começou, para a folha seguir o mouse. Se não andar, é um clique, e quem vira é
+       frente() ou tras(): assim o clique no canto também respeita o menos movimento, a capa lenta e o efeito 2. */
+    var apertou = null, repassando = false, travando = false;
     el.addEventListener('mousedown', function (e) {
+      if (repassando) return;                                    // o mousedown repassado vai para a biblioteca
+      e.stopPropagation();
+      apertou = null;
+      if (travando || e.button !== 0) return;
       var alvo = e.target;
-      if (alvo.closest && alvo.closest('a, button, input')) { e.stopPropagation(); apertou = null; return; }
+      if (alvo.closest && alvo.closest('a, button, input')) return;
       var lado = faixaDo(e);
-      if (!lado) { e.stopPropagation(); apertou = null; return; }
-      apertou = { x: e.clientX, y: e.clientY, lado: lado };
+      if (!lado) return;
+      apertou = { x: e.clientX, y: e.clientY, lado: lado, alvo: alvo, arrasto: false };
+      e.preventDefault();                                        // na faixa, o arrasto vira a folha, não seleciona
     }, true);
-    /* o clique na faixa vira (a biblioteca não vira no clique: disableFlipByClick), e a seleção de texto não */
+    function aoMover(e) {
+      if (travando) { e.stopPropagation(); return; }             // a folha que trava não segue o mouse
+      var a = apertou;
+      if (!a || a.arrasto || !(e.buttons & 1)) return;
+      if (Math.abs(e.clientX - a.x) < 6 && Math.abs(e.clientY - a.y) < 6) return;
+      if (pf.getState && ['read', 'fold_corner'].indexOf(pf.getState()) < 0) { apertou = null; return; }
+      a.arrasto = true;
+      repassando = true;
+      try { a.alvo.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX: a.x, clientY: a.y, button: 0, buttons: 1 })); }
+      finally { repassando = false; }
+    }
+    function aoSoltar(e) { if (travando) e.stopPropagation(); }
+    global.addEventListener('mousemove', aoMover, true);
+    global.addEventListener('mouseup', aoSoltar, true);
+    /* o clique na faixa vira (a biblioteca não vira no clique), e a seleção de texto não */
     el.addEventListener('click', function (e) {
       var a = apertou; apertou = null;
-      if (!a) return;
+      if (!a || a.arrasto || travando) return;
       if (Math.abs(e.clientX - a.x) > 5 || Math.abs(e.clientY - a.y) > 5) return;
       var sel = global.getSelection && global.getSelection();
       if (sel && !sel.isCollapsed) return;
@@ -130,8 +152,9 @@
       return Math.max(0, e - 2);
     }
 
+    function livre() { return !travando && (!pf.getState || ['read', 'fold_corner'].indexOf(pf.getState()) >= 0); }
     function frente() {
-      if (pf.getState && pf.getState() !== 'read') return;
+      if (!livre()) return;
       if (destinoFrente() === atual()) return;
       if (menosMovimento()) { pf.turnToNextPage(); avisa(); return; }
       var trava = op.antesDeVirar && op.antesDeVirar(destinoFrente());
@@ -140,10 +163,11 @@
       pf.flipNext();
     }
     function tras() {
-      if (pf.getState && pf.getState() !== 'read') return;
+      if (!livre()) return;
       if (atual() === 0) return;
-      // na página única, a biblioteca não vira para trás com animação (flipPrev não faz nada): troca direto
-      if (menosMovimento() || unica) { pf.turnToPrevPage(); if (unica && !menosMovimento()) tocaPapel(); avisa(); return; }
+      // na página única, a biblioteca não vira para trás com animação (flipPrev não faz nada): troca direto,
+      // e sem som, que é só da virada animada
+      if (menosMovimento() || unica) { pf.turnToPrevPage(); avisa(); return; }
       tempoPara(false);
       pf.flipPrev();
     }
@@ -163,12 +187,15 @@
         })(i);
         return p;
       };
+      // enquanto trava, nada do mouse nem das teclas chega à folha (um clique no meio a deixava presa)
+      travando = true; apertou = null;
       pf.startUserTouch({ x: X(1.99), y: y });
       tocaPapel();
       return anda(1.99, 1.05, 18)
         .then(function () { return new Promise(function (ok) { global.setTimeout(ok, espera || 500); }); })
         .then(function () { return anda(1.05, 0.3, 14); })
-        .then(function () { pf.userStop({ x: X(0.3), y: y - 10 }); return new Promise(function (ok) { global.setTimeout(ok, TEMPO + 100); }); });
+        .then(function () { pf.userStop({ x: X(0.3), y: y - 10 }); return new Promise(function (ok) { global.setTimeout(ok, TEMPO + 100); }); })
+        .then(function () { travando = false; }, function () { travando = false; });
     }
 
     return {
@@ -181,9 +208,11 @@
       pagina: function () { return pf.getCurrentPageIndex(); },
       total: function () { return pf.getPageCount(); },
       arrastando: function () { return arrastando; },
-      ocupada: function () { return pf.getState() !== 'read'; },
+      ocupada: function () { return travando || ['read', 'fold_corner'].indexOf(pf.getState()) < 0; },
       som: function (ligado) { if (typeof ligado === 'boolean') somLigado = ligado; return somLigado; },
-      destroi: function () { try { pf.destroy(); } catch (e) { if (el.parentNode) el.parentNode.removeChild(el); } }
+      destroi: function () {
+        global.removeEventListener('mousemove', aoMover, true); global.removeEventListener('mouseup', aoSoltar, true);
+        try { pf.destroy(); } catch (e) { if (el.parentNode) el.parentNode.removeChild(el); } }
     };
   }
 

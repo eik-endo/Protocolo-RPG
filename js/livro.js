@@ -58,7 +58,8 @@
       f = h / 1080;
     }
     var mx = Math.max(28, Math.round(56 * f));
-    if (unica) mx = Math.max(18, Math.min(mx, Math.round(w * 0.06)));
+    if (unica) mx = Math.max(28, Math.min(mx, Math.round(w * 0.06)));   // os lados nunca abaixo de 28px
+    if (unica && w - 2 * mx > 640) mx = Math.floor((w - 640) / 2);      // a página única larga: o texto em uns 640px, como no corrido
     var tarja = Math.max(20, Math.round(26 * f));
     var mt = Math.max(Math.round(76 * f), Math.round(30 * f) + tarja + 14);
     var mb = Math.max(Math.round(62 * f), 44);
@@ -77,7 +78,7 @@
     s.setProperty('--ch', g.ch + 'px');
     alvo.classList.toggle('unica', g.unica);
     alvo.classList.toggle('uma-coluna', !g.colunas);
-    alvo.classList.toggle('estreita', g.cw / (g.colunas ? 2 : 1) < 300);
+    alvo.classList.toggle('estreita', g.cw / (g.colunas ? 2 : 1) < 360);   // coluna estreita: o selo encolhe para 96px
   }
 
   /* ================================================================== */
@@ -86,6 +87,9 @@
   function ehTituloP(el) {
     if (el.tagName !== 'P') return false;
     if (el.classList.contains('rotulo-linha') || el.classList.contains('sum-parte') || el.classList.contains('sum-cap')) return true;
+    // o parágrafo que é só o rótulo ("Na mesa.") também conta como título
+    var rot = el.querySelector(':scope > .rotulo');
+    if (rot && el.textContent.trim() === rot.textContent.trim()) return true;
     if (el.className && !/^\s*$/.test(el.className)) return false;
     var els = el.children;
     if (els.length !== 1 || els[0].tagName !== 'STRONG') return false;
@@ -216,6 +220,22 @@
     if (c.tagName === 'P' && ehTituloP(el)) c.classList.add('titulo-p');
     return c;
   }
+  /* As imagens só carregam perto da vista. Com o JavaScript, o src de cada imagem do texto de origem vai para
+     data-src antes de qualquer cópia (clonar uma imagem com src já começa a carregar, mesmo fora do documento).
+     Nas páginas, o src volta quando a página chega perto da vista (preCarrega); no corrido, volta com o
+     loading="lazy" do HTML. Sem isso, medir as páginas puxava a arte de todos os capítulos na primeira carga.
+     As medidas não dependem da imagem: selos, papéis e artes têm o tamanho no CSS. */
+  function adiaImagens(c) {
+    var l = c.querySelectorAll('img[src]');
+    for (var i = 0; i < l.length; i++) { l[i].setAttribute('data-src', l[i].getAttribute('src')); l[i].removeAttribute('src'); }
+  }
+  function soltaImagens(p, preguica) {
+    var l = p.querySelectorAll('img[data-src]');
+    for (var i = 0; i < l.length; i++) {
+      if (!preguica) l[i].removeAttribute('loading');
+      l[i].setAttribute('src', l[i].getAttribute('data-src')); l[i].removeAttribute('data-src');
+    }
+  }
 
   function novaPagina(classe) {
     fechaPagina();
@@ -241,13 +261,71 @@
     var p = est.pag;
     if (est.cont) {
       if (est.faixa) est.faixa = null;
+      arrumaColunas();
       // o espaço que sobra embaixo: as marcas de papel só vão onde não há texto
       p.setAttribute('data-sobra', String(Math.max(0, Math.floor(geo.ch - usado()))));
       respiro(p);
-    }
+    } else if (p.getAttribute('data-branca')) respiro(p);
     if (p.parentNode === estudio) estudio.removeChild(p);
     est.pags.push(p);
     est.pag = null; est.cont = null; est.faixa = null;
+  }
+  /* Entre as duas colunas, quem parte o parágrafo é o navegador, e o equilíbrio das colunas às vezes deixa
+     uma linha só de um lado. O parágrafo ou item assim vai inteiro (break-inside:avoid), se a página continuar
+     cabendo e nenhum título ficar no pé da coluna. Repete até assentar: mudar um bloco muda o equilíbrio dos outros. */
+  function linhasPorColuna(el, esq, larguraCol) {
+    var linhas = {}, w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n;
+    var r = faixaRange || (faixaRange = document.createRange());
+    while ((n = w.nextNode())) {
+      if (blocoDe(n) !== el || n.parentNode.closest('.selo')) continue;
+      var v = n.nodeValue, re = /\S+/g, m;
+      while ((m = re.exec(v))) {
+        r.setStart(n, m.index); r.setEnd(n, m.index + 1);
+        var q = r.getClientRects()[0]; if (!q) continue;
+        var c = Math.floor((q.left - esq + 13) / (larguraCol + 26));
+        linhas[c + ':' + Math.round(q.top)] = c;
+      }
+    }
+    soltaRange();
+    var porCol = {};
+    for (var k in linhas) porCol[linhas[k]] = (porCol[linhas[k]] || 0) + 1;
+    return porCol;
+  }
+  function partidoRuim(el, esq, larguraCol) {
+    var pc = linhasPorColuna(el, esq, larguraCol), ks = Object.keys(pc);
+    return ks.length > 1 && ks.some(function (k) { return pc[k] < 2; });
+  }
+  /* Acerta a faixa: todo parágrafo partido com uma linha só de um lado ganha break-inside:avoid.
+     Devolve a lista do que mudou (para desfazer), ou null se não assentou: aí quem pôs o bloco
+     o tira, e o bloco é cortado em outro ponto ou vai para a página seguinte. */
+  function assentaColuna(col) {
+    var mudados = [];
+    if (!geo.colunas || !col) return mudados;
+    var esq = col.getBoundingClientRect().left, larguraCol = (geo.cw - 26) / 2;
+    for (var volta = 0; volta < 5; volta++) {
+      var ruins = [], els = col.querySelectorAll('p, li');
+      for (var j = 0; j < els.length; j++) {
+        var el = els[j];
+        if (el.getClientRects().length < 2) continue;
+        if (partidoRuim(el, esq, larguraCol)) ruins.push(el);
+      }
+      if (!ruins.length) return mudados;
+      var novos = ruins.filter(function (e) { return e.style.breakInside !== 'avoid'; });
+      if (!novos.length) break;
+      novos.forEach(function (e) { e.style.breakInside = 'avoid'; mudados.push(e); });
+    }
+    desfazAssento(mudados);
+    return null;
+  }
+  function desfazAssento(l) { if (l) l.forEach(function (e) { e.style.breakInside = ''; }); }
+  /* no fim da página, uma última passada (o corte entre páginas pode ter mudado as colunas de cima) */
+  function arrumaColunas() {
+    if (!geo.colunas || !est.cont) return;
+    var cols = est.cont.querySelectorAll('.colunas');
+    for (var i = 0; i < cols.length; i++) {
+      var m = assentaColuna(cols[i]);
+      if (m && !(cabe() && cols[i].scrollWidth <= cols[i].clientWidth + 1 && !tituloSozinho(cols[i]))) desfazAssento(m);
+    }
   }
   function limpaFaixas() {
     if (!est.cont) return;
@@ -308,7 +386,11 @@
     }
     var alvo = destinoColuna();
     alvo.appendChild(no);
-    if (cabe()) return true;
+    if (cabe()) {
+      var m = assentaColuna(est.faixa);
+      if (m && cabe()) return true;
+      desfazAssento(m);
+    }
     alvo.removeChild(no);
     tiraJuntoVazio();
     tiraFaixaVazia();
@@ -390,9 +472,14 @@
     var k = -1;
     for (i = 0; i < linhas.length; i++) if (ps[linhas[i]].x >= lim || ps[linhas[i]].c >= nCol) { k = i; break; }
     if (k === -1) {
-      if (col.scrollWidth <= col.clientWidth + 1) { soltaRange(); return [no, null]; }
+      // cabe inteiro com a faixa enchendo: fica, e a página acaba aqui (se não ficar uma linha só num lado)
+      if (col.scrollWidth <= col.clientWidth + 1) {
+        var ass = assentaColuna(col);
+        if (ass && col.scrollWidth <= col.clientWidth + 1 && !tituloSozinho(col)) { soltaRange(); return [no, null]; }
+        desfazAssento(ass);
+      }
       desfaz(); return null;
-    }        // cabe inteiro com a faixa enchendo: fica, e a página acaba aqui
+    }
     if (k <= 0) { desfaz(); return null; }
     function linhasDoBloco(b) { var l = []; for (var j = 0; j < linhas.length; j++) if (ps[linhas[j]].b === b) l.push(j); return l; }
     var tentativas = 0;
@@ -414,6 +501,7 @@
       // confere que o primeiro pedaço cabe de verdade nas duas colunas (a última linha pode mudar ao cortar)
       no.parentNode.replaceChild(partes[0], no);
       var ok = col.scrollWidth <= col.clientWidth + 1 && !tituloSozinho(col);
+      if (ok) { var ass = assentaColuna(col); ok = !!ass && col.scrollWidth <= col.clientWidth + 1 && !tituloSozinho(col); if (!ok) desfazAssento(ass); }
       partes[0].parentNode.replaceChild(no, partes[0]);
       if (ok) return partes;   // a faixa fica enchendo, e o invólucro solto, até o fim da página
       k--;
@@ -695,6 +783,7 @@
     fechaPagina();
     var p = novaPagina('branca');
     p.setAttribute('data-branca', '1');
+    if (est.limpa) p.setAttribute('data-limpa', '1');
     fechaPagina();
   }
   function poeEspecial(it) {
@@ -703,7 +792,8 @@
     if (!geo.unica) {
       if (it.sub === 'parte' && i % 2 === 1) { branca(); }
       if (it.sub === 'abertura-esq' && i % 2 === 0) { branca(); }
-      if (it.sub === 'contracapa' && i % 2 === 0) { branca(); }
+      // a página em branco antes da contracapa vem depois das Tabelas de consulta: fica limpa, sem foto
+      if (it.sub === 'contracapa' && i % 2 === 0) { est.limpa = true; branca(); }
     }
     var p = copia(e);
     p.classList.remove('esq', 'dir');
@@ -745,6 +835,7 @@
 
   function paginar(pronto, parcial) {
     est = { pags: [], pag: null, cont: null, faixa: null, cap: '', num: 0, limpa: false };
+    fotoProxima = 0;   // cada paginação reparte as fotos do começo, na ordem do livro
     criaEstudio();
     var i = 0, versao = ++versaoPaginacao;
     function passo() {
@@ -837,7 +928,9 @@
     fig.className = 'foto-respiro';
     fig.setAttribute('aria-hidden', 'true');
     fig.style.height = Math.round(sobra * 0.78) + 'px';
-    fig.innerHTML = '<img src="' + FOTOS_DE_RESPIRO[fotoProxima++] + '" alt="" loading="lazy"><div class="reticula"></div>' +
+    // assenta no pé da área do texto, acima do número da página
+    fig.style.bottom = (geo.h - geo.mt - geo.ch + Math.round(6 * geo.f)) + 'px';
+    fig.innerHTML = '<img data-src="' + FOTOS_DE_RESPIRO[fotoProxima++] + '" alt=""><div class="reticula"></div>' +
       '<div class="fita-adesiva" style="left:-20px;top:-10px;transform:rotate(-24deg)"></div><div class="fita-adesiva" style="right:-22px;top:-8px;transform:rotate(22deg)"></div>';
     p.appendChild(fig);
   }
@@ -867,6 +960,7 @@
       var ids = p.querySelectorAll('[data-id]');
       for (var k = 0; k < ids.length; k++) { var id = ids[k].getAttribute('data-id'); if (!(id in idPagina)) idPagina[id] = i; }
       textoPagina[i] = null;
+      textoTodo = null;
     }
     marcas(pags);
     return pags;
@@ -879,7 +973,7 @@
   var duplasMarcadas = {};
   function img(classe, arquivo, estilo) {
     var e = document.createElement('img');
-    e.className = 'marca-pagina ' + classe; e.src = MARCAS + arquivo; e.alt = ''; e.setAttribute('aria-hidden', 'true');
+    e.className = 'marca-pagina ' + classe; e.setAttribute('data-src', MARCAS + arquivo); e.alt = ''; e.setAttribute('aria-hidden', 'true');
     e.setAttribute('style', estilo);
     return e;
   }
@@ -899,7 +993,7 @@
       if (!p.getAttribute('data-combate') || p.querySelector('.escorridos') || !comum(p)) continue;
       var lado = p.classList.contains('esq') ? 'esq' : 'dir';
       var d = document.createElement('div'); d.className = 'escorridos ' + lado; d.setAttribute('aria-hidden', 'true');
-      d.innerHTML = '<img src="' + MARCAS + 'escorridos.svg" alt="">';
+      d.innerHTML = '<img data-src="' + MARCAS + 'escorridos.svg" alt="">';
       p.appendChild(d);
     }
     // a mosca: na primeira página da Abertura e na última do capítulo 10
@@ -928,22 +1022,36 @@
       });
     }
     // as outras marcas: uma página dupla em cada seis, sempre na mesma, alternando café, digital e toner
+    // Cada sexta dupla (k % 6 === 3) ganha a marca da vez: café, digital e toner, nessa ordem. Café e digital
+    // precisam de um espaço vazio no pé da página; se a dupla da vez não tem, a marca vai para a primeira dupla
+    // seguinte, até a próxima da vez, que tem o espaço. Só se nenhuma tiver, fica o toner, que vai na margem.
+    // O capítulo 10 espera o fim da paginação: o bolor e a mosca das últimas duplas entram antes.
     var nFolhas = geo.unica ? pags.length : Math.ceil(pags.length / 2) + 1;
+    function paginasDaDupla(kk) { return geo.unica ? [kk] : [2 * kk - 1, 2 * kk]; }
+    function chegou(kk) { var l = paginasDaDupla(kk); return final || l[l.length - 1] < pags.length; }
+    function candidatas(kk) {
+      var c = paginasDaDupla(kk).map(function (j) { return pags[j]; }).filter(comum);
+      if (!c.length || c.some(function (x) { return x.querySelector('.escorridos, .mosca, .bolor, .circulado, .marca-pagina'); })) return [];
+      return c.sort(function (a, b) { return (+b.getAttribute('data-sobra') || 0) - (+a.getAttribute('data-sobra') || 0); });
+    }
+    function espaco(t) { return t === 'cafe' ? 200 * f + 16 : t === 'digital' ? 190 * f + 16 : 0; }
     for (k = 1; k < nFolhas; k++) {
       if (duplasMarcadas[k] || k % 6 !== 3) continue;
-      var ps = geo.unica ? [k] : [2 * k - 1, 2 * k];
-      if (ps[ps.length - 1] >= pags.length && !final) continue;           // a dupla ainda não chegou inteira
+      var ate6 = Math.min(nFolhas - 1, k + 5);
+      if (!chegou(ate6)) continue;                                    // as duplas da vez ainda não chegaram inteiras
+      var tem10 = false;
+      for (var kk = k; kk <= ate6; kk++) paginasDaDupla(kk).forEach(function (j) { if (pags[j] && pags[j].getAttribute('data-capitulo') === '10') tem10 = true; });
+      if (tem10 && !final) continue;
       duplasMarcadas[k] = true;
-      var cand = ps.map(function (j) { return pags[j]; }).filter(comum);
-      if (!cand.length) continue;
-      if (cand.some(function (x) { return x.querySelector('.escorridos, .mosca, .bolor, .circulado'); })) continue;
-      cand.sort(function (a, b) { return (+b.getAttribute('data-sobra') || 0) - (+a.getAttribute('data-sobra') || 0); });
-      var alvoM = cand[0], sobra = +alvoM.getAttribute('data-sobra') || 0;
       var tipo = ['cafe', 'digital', 'toner'][Math.floor(k / 6) % 3];
+      var alvoM = null;
+      for (kk = k; kk <= ate6 && !alvoM; kk++) {
+        var cs = candidatas(kk);
+        if (cs.length && (+cs[0].getAttribute('data-sobra') || 0) >= espaco(tipo)) alvoM = cs[0];
+      }
+      if (!alvoM) { var c0 = candidatas(k); if (!c0.length) continue; alvoM = c0[0]; tipo = 'toner'; }
       var lado2 = alvoM.classList.contains('esq') ? 'left' : 'right';
       var baixo = geo.h - geo.mt - geo.ch;                       // a altura da margem de baixo
-      if (tipo === 'cafe' && sobra < 200 * f + 16) tipo = 'toner';
-      if (tipo === 'digital' && sobra < 190 * f + 16) tipo = 'toner';
       if (tipo === 'cafe') {
         var tc = Math.round(190 * f);
         alvoM.appendChild(img('cafe', 'cafe.svg', lado2 + ':' + (geo.mx + Math.round(20 * f)) + 'px;bottom:' + (baixo + 8) + 'px;width:' + tc + 'px;height:' + tc + 'px;opacity:.3;mix-blend-mode:multiply'));
@@ -958,15 +1066,43 @@
       }
     }
   }
+  /* o texto de um trecho, com um espaço entre blocos: sem isso, "Abertura</p><p>I · Jogar" virava "AberturaI"
+     no textContent, e a busca não achava o que está em dois blocos vizinhos */
+  var SEP_TEXTO = 'p, li, td, th, h1, h2, h3, h4, h5, h6, div, tr, .sum-num, .sr-num, .sum-sub a, .sum-regras a, .regra-num';
+  function textoDe(raiz) {
+    var w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, null), n, out = '', ant = null;
+    while ((n = w.nextNode())) {
+      if (n.parentNode.closest('tr.repete')) continue;   // o cabeçalho repetido da tabela partida não é texto novo
+      var dono = n.parentNode.closest(SEP_TEXTO);
+      if (ant && dono !== ant) out += ' ';
+      out += n.nodeValue; ant = dono;
+    }
+    return out;
+  }
   function textoDa(i) {
     if (textoPagina[i] == null) {
       var p = paginas[i], t = '';
       var c = p.querySelector('.conteudo');
-      if (c) t = c.textContent;
-      else { var h = p.querySelectorAll('h1, h2, p.parte, .epigrafe'); for (var k = 0; k < h.length; k++) t += ' ' + h[k].textContent; }
+      if (c) t = textoDe(c);
+      else { var h = p.querySelectorAll('h1, h2, p.parte, .epigrafe'); for (var k = 0; k < h.length; k++) t += ' ' + textoDe(h[k]); }
       textoPagina[i] = t.replace(/\s+/g, ' ');
     }
     return textoPagina[i];
+  }
+  /* o texto do livro inteiro, de uma vez, com o começo de cada página: a busca acha também
+     o que atravessa a virada de página (o parágrafo partido entre duas páginas) */
+  var textoTodo = null;
+  function livroTodo() {
+    if (textoTodo && textoTodo.n === paginas.length) return textoTodo;
+    var t = '', ini = [];
+    for (var i = 0; i < paginas.length; i++) { ini.push(t.length); t += textoDa(i) + ' '; }
+    textoTodo = { n: paginas.length, t: t, d: dobra(t), ini: ini };
+    return textoTodo;
+  }
+  function paginaDaPosicao(tt, k) {
+    var lo = 0, hi = tt.ini.length - 1;
+    while (lo < hi) { var m = (lo + hi + 1) >> 1; if (tt.ini[m] <= k) lo = m; else hi = m - 1; }
+    return lo;
   }
 
   /* ================================================================== */
@@ -974,8 +1110,8 @@
   /* ================================================================== */
   var virada = null;
   var atual = 0;
-  var pilhaVoltar = [];
-  var termoMarca = '';
+  var pilhaVoltar = [], pilhaCorrido = [];
+  var termoMarca = '', paginaBusca = -1;
   var ouvintes = [];
   var grossuraEsq, grossuraDir, lombada, abas;
 
@@ -1033,16 +1169,15 @@
   function preCarrega() {
     // as imagens da página dupla seguinte e da anterior, para a arte não piscar na virada
     var vis = paginasVisiveis(), de = Math.max(0, vis[0] - 2), ate = Math.min(paginas.length - 1, vis[vis.length - 1] + 2);
-    for (var i = de; i <= ate; i++) {
-      var imgs = paginas[i].querySelectorAll('img[loading="lazy"]');
-      for (var k = 0; k < imgs.length; k++) { imgs[k].loading = 'eager'; imgs[k].removeAttribute('loading'); }
-    }
+    for (var i = de; i <= ate; i++) soltaImagens(paginas[i]);
   }
 
   function aoMostrar() {
     atual = virada.pagina();
     atualizaPecas();
     preCarrega();
+    // o grifo da busca fica na página dupla do resultado; virando para outra, ele sai
+    if (termoMarca && paginaBusca >= 0 && paginasVisiveis().indexOf(paginaBusca) < 0) { termoMarca = ''; paginaBusca = -1; tiraGrifo(); }
     if (termoMarca) { marcaNasVisiveis(termoMarca); }
     salvaLugar();
     var vis = paginasVisiveis().map(function (i) { return paginas[i]; });
@@ -1053,6 +1188,10 @@
     // o id mais próximo: o primeiro das páginas à vista, ou o último de antes
     var vis = paginasVisiveis();
     if (vis.indexOf(i) >= 0) for (var v = 0; v < vis.length; v++) { var e = paginas[vis[v]].querySelector('[data-id]'); if (e) return e.getAttribute('data-id'); }
+    // a metade esquerda de uma abertura (sozinha, na página única) é do capítulo da metade direita
+    if (paginas[i] && paginas[i].getAttribute('data-especial') === 'abertura-esq' && paginas[i + 1]) {
+      var d = paginas[i + 1].querySelector('[data-id]'); if (d) return d.getAttribute('data-id');
+    }
     for (var k = i; k >= 0; k--) {
       var p = paginas[k];
       var ids = p.querySelectorAll('[data-id]');
@@ -1062,33 +1201,70 @@
   }
   var ultimoAlvo = null;
   function salvaLugar() {
+    if (modo !== 'paginas') return;          // no corrido, quem guarda o lugar é a rolagem (guardaCorrido)
     var vis = paginasVisiveis();
     var id = ancoraDe(vis[0]);
     if (ultimoAlvo && vis.indexOf(idPagina[ultimoAlvo]) >= 0) id = ultimoAlvo; else ultimoAlvo = null;
-    var b = primeiroBloco(vis[0]);
-    grava({ ancora: id, bloco: b, modo: 'paginas' });
+    var l = lugarVisivel();
+    grava({ ancora: id, bloco: l ? l.b : null, palavra: l ? l.n : 0 });
     if (history.replaceState) guarda(function () { history.replaceState(null, '', '#' + id); });
   }
-  function primeiroBloco(i) {
-    var p = paginas[i];
-    var e = p && p.querySelector('[data-b]');
-    return e ? e.getAttribute('data-b') : null;
+  /* O lugar de uma página: o primeiro bloco dela e quantas palavras desse bloco ficaram nas páginas de antes.
+     Quando a página começa com o resto de um bloco partido (um parágrafo, uma lista, a tabela do glossário),
+     só o bloco levaria de volta à página onde ele começou; com as palavras, volta ao mesmo trecho. */
+  function palavrasDe(e) {
+    var n = (e.textContent.match(/\S+/g) || []).length;
+    var r = e.querySelector('tr.repete');
+    if (r) n -= (r.textContent.match(/\S+/g) || []).length;
+    return n;
   }
-  function paginaDoBloco(b) {
-    if (b == null) return -1;
-    for (var i = 0; i < paginas.length; i++) if (paginas[i].querySelector('[data-b="' + b + '"]')) return i;
-    return -1;
+  /* os pedaços do bloco b numa página (a página especial é ela mesma o bloco) */
+  function pedacosDe(p, b) {
+    var sel = '[data-b="' + b + '"]';
+    return p.matches(sel) ? [p] : [].slice.call(p.querySelectorAll(sel));
+  }
+  function palavrasDoBloco(p, b) {
+    var l = pedacosDe(p, b), n = 0;
+    for (var i = 0; i < l.length; i++) n += palavrasDe(l[i]);
+    return n;
+  }
+  function lugarDe(i) {
+    var p = paginas[i];
+    var e = p && (p.matches('[data-b]') ? p : p.querySelector('[data-b]'));
+    if (!e) return null;
+    var b = e.getAttribute('data-b'), n = 0;
+    for (var k = 0; k < i; k++) n += palavrasDoBloco(paginas[k], b);
+    return { b: b, n: n };
+  }
+  /* o lugar da página dupla à vista (a página em branco não tem bloco: vale a outra) */
+  function lugarVisivel() {
+    var vis = paginasVisiveis();
+    for (var v = 0; v < vis.length; v++) { var l = lugarDe(vis[v]); if (l) return l; }
+    return null;
+  }
+  /* a página que tem a palavra n do bloco b; -1 se o bloco ainda não chegou */
+  function paginaDoLugar(pags, l) {
+    var acum = 0, ultima = -1;
+    for (var i = 0; i < pags.length; i++) {
+      var w = palavrasDoBloco(pags[i], l.b);
+      if (!w && !pedacosDe(pags[i], l.b).length) { if (ultima >= 0) break; continue; }
+      ultima = i;
+      if (acum + w > l.n) return i;
+      acum += w;
+    }
+    return ultima;
   }
 
+  function tiraGrifo() { document.querySelectorAll('#folhas mark.busca').forEach(function (m) { m.replaceWith(document.createTextNode(m.textContent)); }); }
   function marcaNasVisiveis(termo) {
-    document.querySelectorAll('#folhas mark.busca').forEach(function (m) { m.replaceWith(document.createTextNode(m.textContent)); });
+    tiraGrifo();
     paginasVisiveis().forEach(function (i) { marcaTexto(paginas[i], termo); });
   }
   function marcaTexto(raiz, termo) {
     if (!termo) return;
     var alvo = dobra(termo);
     var w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, null), ns = [], n;
-    while ((n = w.nextNode())) ns.push(n);
+    while ((n = w.nextNode())) if (!n.parentNode.closest('.cabeca, .pe')) ns.push(n);
     ns.forEach(function (no) {
       var v = no.nodeValue, baixo = dobra(v);
       if (baixo.indexOf(alvo) < 0) return;
@@ -1109,69 +1285,113 @@
     return o;
   }
 
+  /* Vai à página i sem a animação. Se a folha está virando, espera ela parar: a biblioteca, no fim da
+     animação, ainda avança uma página a partir de onde estiver, e o livro chegava uma dupla além.
+     "Voltar" guarda o lugar (bloco e palavra), não o número da página, que muda quando a janela muda. */
   function vaPara(i, guardaVolta) {
     if (i == null || i < 0 || !virada) return;
-    if (guardaVolta) { pilhaVoltar.push(atual); btVoltar.hidden = false; }
-    virada.vaPara(i);
-    setTimeout(aoMostrar, 0);
+    if (guardaVolta) { pilhaVoltar.push(lugarVisivel() || { i: atual }); btVoltar.hidden = false; }
+    (function tenta(v) {
+      if (v !== virada) return;
+      if (v.ocupada()) { setTimeout(function () { tenta(v); }, 60); return; }
+      v.vaPara(i);
+      setTimeout(aoMostrar, 0);
+    })(virada);
   }
+  /* Durante a entrega, o trecho do link pode não ter chegado: o destino fica guardado e é cumprido
+     quando chegar (cumprePendente, a cada entrega). */
+  var pendente = null, emEntrega = true;
   function saltaPara(id, guardaVolta) {
-    if (!(id in idPagina)) return false;
+    if (!(id in idPagina) || !virada) {
+      var noLivro = document.getElementById(id);
+      if (!emEntrega || !noLivro || !fonte.contains(noLivro)) return false;
+      pendente = { id: id, volta: guardaVolta };
+      ultimoAlvo = id;
+      return true;
+    }
+    pendente = null;
     ultimoAlvo = id;
     vaPara(idPagina[id], guardaVolta);
     return true;
+  }
+  function cumprePendente() {
+    if (!pendente || !virada || !(pendente.id in idPagina)) return;
+    var p = pendente; pendente = null;
+    saltaPara(p.id, p.volta);
   }
 
   /* ================================================================== */
   /* o painel, a busca e os modos                                       */
   /* ================================================================== */
-  function abrePainel() { painel.hidden = false; setTimeout(function () { busca.focus(); }, 0); }
-  function fechaPainel() { painel.hidden = true; }
+  var focoAntes = null;
+  function abrePainel() {
+    focoAntes = document.activeElement;
+    painel.hidden = false; atualizaBusca();
+    setTimeout(function () { busca.focus(); }, 0);
+  }
+  function fechaPainel() {
+    if (painel.hidden) return;
+    painel.hidden = true;
+    var volta = focoAntes && focoAntes.isConnected && focoAntes.offsetParent ? focoAntes : document.getElementById('bt-sumario');
+    focoAntes = null;
+    if (volta && volta.focus) volta.focus();
+  }
+  /* com o painel aberto, Tab e Shift+Tab rodam dentro dele */
+  function prendeFoco(e) {
+    var l = [].filter.call(painel.querySelectorAll('a[href], button, input'), function (x) { return x.offsetParent !== null; });
+    if (!l.length) return;
+    var i = l.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); l[l.length - 1].focus(); }
+    else if (!e.shiftKey && (i < 0 || i === l.length - 1)) { e.preventDefault(); l[0].focus(); }
+  }
 
+  function atualizaBusca() { if (!painel.hidden && busca.value.trim().length >= 2) fazBusca(); }
   function fazBusca() {
     var q = busca.value.trim();
     resultados.innerHTML = '';
     if (q.length < 2) { painelSum.hidden = false; return; }
     painelSum.hidden = true;
-    var alvo = dobra(q), achados = 0;
-    for (var i = 0; i < paginas.length && achados < 150; i++) {
-      var t = textoDa(i), tb = dobra(t), k = -1;
-      while ((k = tb.indexOf(alvo, k + 1)) >= 0 && achados < 150) {
-        achados++;
-        var ini = Math.max(0, k - 48), fim = Math.min(t.length, k + alvo.length + 68);
-        var li = document.createElement('li'), a = document.createElement('a');
-        a.href = '#';
-        var pg = document.createElement('span'); pg.className = 'pg'; pg.textContent = String(i + 1);
-        var tx = document.createElement('span');
-        tx.appendChild(document.createTextNode((ini > 0 ? '…' : '') + t.slice(ini, k)));
-        var mk = document.createElement('mark'); mk.textContent = t.slice(k, k + alvo.length); tx.appendChild(mk);
-        tx.appendChild(document.createTextNode(t.slice(k + alvo.length, fim) + (fim < t.length ? '…' : '')));
-        a.appendChild(pg); a.appendChild(tx);
-        (function (pagina, termo) {
-          a.addEventListener('click', function (ev) {
-            ev.preventDefault();
-            termoMarca = termo;
-            fechaPainel();
-            if (modo === 'corrido') modoPaginas();
-            document.dispatchEvent(new CustomEvent('livro:busca', { detail: { pagina: pagina, termo: termo } }));
-            vaPara(pagina, true);
-          });
-        })(i, q);
-        li.appendChild(a); resultados.appendChild(li);
-      }
+    var alvo = dobra(q).replace(/\s+/g, ' '), achados = 0;
+    var tt = livroTodo(), t = tt.t, tb = tt.d, k = -1;
+    while ((k = tb.indexOf(alvo, k + 1)) >= 0 && achados < 150) {
+      achados++;
+      var i = paginaDaPosicao(tt, k);
+      var ini = Math.max(0, k - 48), fim = Math.min(t.length, k + alvo.length + 68);
+      var li = document.createElement('li'), a = document.createElement('a');
+      a.href = '#';
+      var pg = document.createElement('span'); pg.className = 'pg'; pg.textContent = String(i + 1);
+      var tx = document.createElement('span');
+      tx.appendChild(document.createTextNode((ini > 0 ? '…' : '') + t.slice(ini, k)));
+      var mk = document.createElement('mark'); mk.textContent = t.slice(k, k + alvo.length); tx.appendChild(mk);
+      tx.appendChild(document.createTextNode(t.slice(k + alvo.length, fim) + (fim < t.length ? '…' : '')));
+      a.appendChild(pg); a.appendChild(tx);
+      (function (pagina, termo) {
+        a.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          termoMarca = termo; paginaBusca = pagina;
+          fechaPainel();
+          if (modo === 'corrido') modoPaginas();
+          document.dispatchEvent(new CustomEvent('livro:busca', { detail: { pagina: pagina, termo: termo } }));
+          vaPara(pagina, true);
+        });
+      })(i, q);
+      li.appendChild(a); resultados.appendChild(li);
     }
   }
 
   var modo = 'paginas';
-  function modoCorrido() {
-    var id = virada ? ancoraDe(paginasVisiveis()[0]) : null;
+  function modoCorrido(idInicial) {
+    var id = idInicial || (virada ? ancoraDe(paginasVisiveis()[0]) : null);
     modo = 'corrido';
     raiz.classList.add('modo-corrido');
+    soltaImagens(fonte, true);
     mesa.hidden = true;
+    btVoltar.hidden = !pilhaCorrido.length;
     btModo.textContent = 'Ler em páginas';
     grava({ modo: 'corrido' });
     var alvo = id && document.getElementById(id);
-    if (alvo) alvo.scrollIntoView(); else window.scrollTo(0, 0);
+    if (alvo) alvo = alvo.closest('section.especial') || alvo;
+    if (alvo) window.scrollTo(0, Math.max(0, alvo.getBoundingClientRect().top + window.pageYOffset - 24)); else window.scrollTo(0, 0);
   }
   function modoPaginas() {
     var id = idCorridoVisivel();
@@ -1180,7 +1400,11 @@
     mesa.hidden = false;
     btModo.textContent = 'Ler corrido';
     grava({ modo: 'paginas' });
-    if (!virada) monta(id); else if (id) saltaPara(id, false);
+    btVoltar.hidden = !pilhaVoltar.length;
+    var g = geometria();
+    // a janela mudou enquanto se lia corrido: as páginas são refeitas no tamanho novo
+    if (!virada || g.chave !== chaveGeo) { chaveGeo = g.chave; lugarResize = null; monta(id); }
+    else if (id) saltaPara(id, false);
   }
   function idCorridoVisivel() {
     var l = fonte.querySelectorAll('[id]'), melhor = null;
@@ -1191,23 +1415,38 @@
     }
     return melhor;
   }
+  /* no corrido, o lugar é o id mais perto do alto da tela: guardado como âncora e posto no endereço,
+     para recarregar a página voltar ao corrido e ao mesmo trecho */
+  var tempoCorrido = null;
+  function guardaCorrido() {
+    if (modo !== 'corrido') return;
+    clearTimeout(tempoCorrido);
+    tempoCorrido = setTimeout(function () {
+      if (modo !== 'corrido') return;
+      var id = idCorridoVisivel() || 'capa';
+      grava({ ancora: id, bloco: null, palavra: 0 });
+      if (history.replaceState) guarda(function () { history.replaceState(history.state, '', '#' + id); });
+    }, 250);
+  }
 
   /* ================================================================== */
   /* a montagem                                                         */
   /* ================================================================== */
-  function monta(idAlvo, blocoAlvo) {
+  function monta(idAlvo, lugarAlvo) {
     duplasMarcadas = {};
+    cacheMaior = {};                       // as medidas de antes são de outro tamanho de página
     geo = geometria();
-    aplicaGeometria(livroEl, geo);
     if (!itens) itens = montaItens();
     var t0 = performance.now();
     var primeira = !virada;
-    if (primeira) capaProvisoria();
+    // ao refazer (a janela mudou), o livro antigo some até o novo chegar: com o tamanho novo ele sairia quebrado
+    if (primeira) { aplicaGeometria(livroEl, geo); capaProvisoria(); } else raiz.classList.add('refazendo');
+    emEntrega = true;
     raiz.classList.add('paginando');
-    idPagina = {}; textoPagina = [];
+    idPagina = {}; textoPagina = []; textoTodo = null;
     var lista = [];
     function inicioDe(pags) {
-      if (blocoAlvo != null) { for (var i = 0; i < pags.length; i++) if (pags[i].querySelector('[data-b="' + blocoAlvo + '"]')) return i; return -1; }
+      if (lugarAlvo && lugarAlvo.b != null) return paginaDoLugar(pags, lugarAlvo);
       if (idAlvo) { return idAlvo in idPagina ? idPagina[idAlvo] : -1; }
       return 0;
     }
@@ -1230,6 +1469,9 @@
       raiz.classList.remove('paginando');
       window.__tempoPaginacao = performance.now() - t0;
       entrega(pags, true);
+      emEntrega = false;
+      cumprePendente();
+      atualizaBusca();
       window.Livro.pronto = true;
       document.dispatchEvent(new CustomEvent('livro:pronto', { detail: { paginas: paginas.length } }));
     }, primeira ? function (pags) { if (pags.length >= 2) entrega(pags, false); } : null);
@@ -1238,6 +1480,8 @@
     if (!window.__tPrimeiraVirada) window.__tPrimeiraVirada = performance.now();
     paginas = lista;
     if (virada) { virada.destroi(); virada = null; }
+    aplicaGeometria(livroEl, geo);
+    raiz.classList.remove('refazendo');
     folhas.innerHTML = '';
     var alvoLib = document.createElement('div'); alvoLib.className = 'alvo-virada';
     folhas.appendChild(alvoLib);
@@ -1249,7 +1493,9 @@
     });
     virada.som(le().som !== false);
     atual = virada.pagina();
+    lugarResize = lugarPendente; paginaResize = lugarPendente ? atual : -1; lugarPendente = null;
     aoMostrar();
+    cumprePendente();
   }
   /* entrega mais páginas à virada sem mexer onde a pessoa está; espera a folha parar */
   var trocaPendente = null;
@@ -1259,6 +1505,9 @@
     paginas = trocaPendente; trocaPendente = null;
     virada.troca(paginas);
     atualizaPecas();
+    preCarrega();
+    cumprePendente();
+    atualizaBusca();
   }
 
   /* enquanto as páginas são feitas, o livro fechado mostra a capa */
@@ -1267,6 +1516,7 @@
     if (!capa) return;
     folhas.innerHTML = '';
     var p = copia(capa);
+    soltaImagens(p);
     p.classList.add('pagina', 'provisoria');
     p.style.position = 'absolute';
     p.style.left = geo.unica ? '0' : geo.w + 'px';
@@ -1285,16 +1535,23 @@
   function frente() { if (virada) virada.frente(); }
   function tras() { if (virada) virada.tras(); }
 
-  var tempoResize = null, chaveGeo = null;
+  /* Ao mudar o tamanho, o livro volta ao lugar da página à vista. Se a janela muda de novo sem a pessoa
+     virar a página, vale o lugar de antes, e não o começo da página nova: senão, cada ida e volta de
+     tamanho escorregaria um pouco para trás. */
+  var tempoResize = null, chaveGeo = null, lugarResize = null, paginaResize = -1, lugarPendente = null;
   function aoRedimensionar() {
     clearTimeout(tempoResize);
     tempoResize = setTimeout(function () {
-      if (modo !== 'paginas' || !virada) return;
+      if (modo !== 'paginas') return;                      // no corrido, quem refaz é a volta às páginas
+      if (virada && virada.ocupada()) { aoRedimensionar(); return; }   // a folha virando: o lugar é o de onde ela chega
       var g = geometria();
       if (g.chave === chaveGeo) return;
       chaveGeo = g.chave;
-      var b = primeiroBloco(paginasVisiveis()[0]);
-      monta(null, b);
+      // a virada ainda não existe (o livro abriu longe da capa e o trecho não chegou): recomeça com o mesmo alvo
+      if (!virada) { monta(alvoInicial.id, alvoInicial.lugar); return; }
+      var l = lugarResize && atual === paginaResize ? lugarResize : lugarVisivel();
+      lugarPendente = l;
+      monta(l ? null : ancoraDe(paginasVisiveis()[0]), l);
     }, 180);
   }
 
@@ -1305,9 +1562,14 @@
     document.getElementById('bt-fechar').addEventListener('click', fechaPainel);
     btModo.addEventListener('click', function () { fechaPainel(); if (modo === 'paginas') modoCorrido(); else modoPaginas(); });
     btVoltar.addEventListener('click', function () {
-      if (modo === 'corrido') { history.back(); return; }
+      if (modo === 'corrido') {
+        var y = pilhaCorrido.pop();
+        if (y != null) window.scrollTo(0, y);
+        btVoltar.hidden = !pilhaCorrido.length;
+        return;
+      }
       var v = pilhaVoltar.pop();
-      if (v != null) vaPara(v, false);
+      if (v) vaPara(v.b != null ? paginaDoLugar(paginas, v) : v.i, false);
       btVoltar.hidden = !pilhaVoltar.length;
     });
     btSom.addEventListener('click', function () {
@@ -1320,6 +1582,7 @@
     busca.addEventListener('input', fazBusca);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !painel.hidden) { fechaPainel(); return; }
+      if (e.key === 'Tab' && !painel.hidden) { prendeFoco(e); return; }
       if (modo !== 'paginas' || !painel.hidden) return;
       var t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
@@ -1334,6 +1597,7 @@
       if (!id) return;
       if (modo === 'corrido') {
         if (a.closest('#painel')) { fechaPainel(); }
+        pilhaCorrido.push(window.pageYOffset);
         btVoltar.hidden = false;
         return; // o navegador rola até o id
       }
@@ -1343,6 +1607,12 @@
       saltaPara(id, true);
     });
     window.addEventListener('resize', aoRedimensionar);
+    window.addEventListener('hashchange', function () {
+      if (modo !== 'paginas') return;
+      var id = decodeURIComponent((location.hash || '').slice(1));
+      if (id && id !== ultimoAlvo) { termoMarca = ''; saltaPara(id, true); }
+    });
+    window.addEventListener('scroll', guardaCorrido, { passive: true });
   }
 
   /* ================================================================== */
@@ -1364,8 +1634,10 @@
     pronto: false
   };
 
+  var alvoInicial = { id: null, lugar: null };
   function comeca() {
     raiz.classList.add('com-js');
+    adiaImagens(fonte);
     mesa.hidden = false; barra.hidden = false;
     var salvo = le();
     btSom.setAttribute('aria-pressed', String(salvo.som !== false));
@@ -1373,16 +1645,18 @@
     var hash = decodeURIComponent((location.hash || '').slice(1));
     var alvo = hash || salvo.ancora || null;
     geo = geometria(); chaveGeo = geo.chave;
-    if (salvo.modo === 'corrido' && !hash) {
+    // o corrido fica guardado; um endereço que não foi o livro que gravou (um link de fora) abre em páginas
+    if (salvo.modo === 'corrido' && (!hash || hash === salvo.ancora)) {
       itens = montaItens();
-      modo = 'paginas';
+      modoCorrido(alvo);
       monta(alvo);
-      modoCorrido();
       return;
     }
     // o endereço que o próprio livro gravou vale o bloco guardado, que é mais exato
     var doLivro = !hash || hash === salvo.ancora;
-    monta(alvo, doLivro ? salvo.bloco : null);
+    if (hash) ultimoAlvo = hash;
+    alvoInicial = { id: alvo, lugar: doLivro && salvo.bloco != null ? { b: salvo.bloco, n: +salvo.palavra || 0 } : null };
+    monta(alvoInicial.id, alvoInicial.lugar);
   }
   // as letras primeiro: a medida depende delas
   var letras = ['15px Newsreader', 'italic 15px Newsreader', '600 15px Newsreader', 'italic 600 15px Newsreader', '30px Anton', '700 10.5px "Courier Prime"', '10.5px "Courier Prime"'];

@@ -42,7 +42,8 @@
   /* 2. O elevador parado (regra 7): a folha que chega à página dela para no meio da virada e termina.
      Só quando a virada vem de clique, tecla ou botão (o arrasto passa pela biblioteca e não chega aqui). */
   Livro.trava(function (destino) {
-    if (feito.elevador || menos()) return null;
+    // na página única a folha não trava (a biblioteca só dobra a folha no livro aberto): o efeito espera o livro aberto
+    if (feito.elevador || menos() || Livro.geometria().unica) return null;
     var l = Livro.paginas(), alvo = [l[destino], l[destino + 1]].filter(Boolean);
     if (!tem(alvo, '[data-id="regra-7"]')) return null;
     feito.elevador = true;

@@ -126,3 +126,17 @@
 .abertura.cap-10 .recorte .epigrafe { top:262px; }
 .abertura.cap-10 .fita-1 { left:1170px;top:96px;transform:rotate(-4deg);z-index:7; }
 .abertura.cap-10 .papel { position: absolute; left: 1137px; top: 587px; width: 428px; height: 539px; z-index: 6; }
+
+/* os selos dos Riscos (dentro da coluna, ao lado do trecho; a fileira do capítulo 3) */
+.selo{display:block;background:#f3efe4;box-shadow:0 5px 10px rgba(0,0,0,.3);position:relative}
+.selo img{display:block;width:100%;height:100%;object-fit:cover;background:#111}
+.selo::after{content:"";position:absolute;inset:6px;background:radial-gradient(circle,rgba(235,230,218,.95) 0 1.15px,transparent 1.75px) 0 0/5px 5px;mix-blend-mode:screen;opacity:.35;pointer-events:none}
+.selo.mini{float:right;width:126px;height:126px;padding:6px;margin:2px 0 8px 14px;transform:rotate(2deg)}
+.selo.mini::after{inset:6px}
+.estreita .selo.mini{width:96px;height:96px;padding:5px}
+/* o texto ao lado do selo fica estreito: alinhado à esquerda, para o justificado não abrir buracos */
+.conteudo li:has(> .selo.mini),.conteudo p:has(> .selo.mini){text-align:left;hyphens:auto}
+.selos-fila{display:flex;justify-content:space-between;gap:10px;margin:12px 0 4px}
+.selo.pequeno{width:84px;height:84px;padding:5px}
+.selo.pequeno:nth-child(odd){transform:rotate(-2deg)}
+.selo.pequeno:nth-child(even){transform:rotate(1.6deg)}

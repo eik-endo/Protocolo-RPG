@@ -58,4 +58,3 @@ div.tabela { overflow: visible !important; }
 .corrido-caixa section.especial .chapeu::before { display: none !important; }
 .sum-cap, .sum-parte { break-inside: avoid; break-after: avoid; }
 .corrido-caixa section.especial .palco * { position: static !important; transform: none !important; }
-.corrido-caixa section.folha-parte + section.abertura.esq + section.abertura.dir { break-before: auto; }
