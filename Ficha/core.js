@@ -40,7 +40,8 @@ const DEF=()=>({v:VERSAO,nome:"",jogador:"",raiz:"",fardo:"",fardo2:"",nivel:1,
  risco:"",senha:"",recusas:[],herege:false,
  perf:0,maldicao:0,         /* 0 a 10 */
  dist:[],arvore:[],         /* as Distorções conhecidas e os nós da árvore */
- pacto:{fechadas:0,divida:""},
+ pacto:{vinculo:"",fechadas:0},  /* o contrato do Pacto; a Dívida é a maldição dele */
+ foco:0,embalo:{},          /* o Foco da Observação (0 a 5) e o Embalo de cada maestria */
  manejo:"",dinheiro:0,
  inv:{pieces:[],bag:[],seq:1},
  notas:"",hist:"",
@@ -50,14 +51,15 @@ var S=DEF();
 function fixS(){const d=DEF();
  for(const k of["attrs","defT","cur","bonus","ferida","pacto","inv","sess","ui"])S[k]=Object.assign({},d[k],S[k]||{});
  for(const k of["maest","lista","tal","calos","ancoras","marca","relogio","recusas","dist","arvore"])if(!Array.isArray(S[k]))S[k]=d[k];
- for(const k of["treino","cond","efr"])if(!S[k]||typeof S[k]!=="object")S[k]={};
+ for(const k of["treino","cond","efr","embalo"])if(!S[k]||typeof S[k]!=="object")S[k]={};
  while(S.marca.length<3)S.marca.push("");
  S.ancoras=S.ancoras.map(a=>Object.assign(ancNova(),a||{}));
  if(!Array.isArray(S.sess.notes))S.sess.notes=[];if(!Array.isArray(S.sess.log))S.sess.log=[];
  if(!S.inv.pieces)S.inv.pieces=[];if(!S.inv.bag)S.inv.bag=[];if(!S.inv.seq)S.inv.seq=1;
  S.nivel=Math.max(1,Math.min(12,parseInt(S.nivel,10)||1));
  S.ruido=Math.max(0,Math.min(20,parseInt(S.ruido,10)||0));
- S.perf=clamp10(S.perf);S.maldicao=clamp10(S.maldicao);
+ S.perf=clamp10(S.perf);S.maldicao=clamp10(S.maldicao);S.foco=Math.max(0,Math.min(5,parseInt(S.foco,10)||0));
+ S.pacto.fechadas=Math.max(0,parseInt(S.pacto.fechadas,10)||0);
  for(const m of S.maest)m.st=Math.max(0,Math.min(3,parseInt(m.st,10)||0));
  clampCur();}
 const clamp10=v=>{const n=parseInt(v,10);return isNaN(n)?0:Math.max(0,Math.min(10,n));};
@@ -336,24 +338,236 @@ function condAtivas(){const out=[];
   out.push(`<div class="cond-tx risco"><b>${n}</b>${campo?` <input type="text" class="efr-in" value="${esc(S.efr[n])}" placeholder="${campo}" aria-label="${n}: ${campo}" oninput="S.efr['${jsq(n)}']=this.value;save()">`:""} ${esc(c[2])} <i>Sai:</i> ${esc(c[3])}</div>`);}
  return out.length?`<div class="conds-tx">${out.join("")}</div>`:"";}
 
-/* ---------- FARDO (a aba inteira vem na etapa 3) ---------- */
-function rFardo(){const f=FD();
- $("mainview").innerHTML=`<div class="grade">
- <section class="panel c6"><h2>${NOMES.raiz} ${lk("raiz")}</h2>
-  <select aria-label="${NOMES.raiz}" onchange="setF('raiz',this.value);render()"><option value="">—</option>${RAIZES.map(x=>`<option ${S.raiz===x.n?"selected":""}>${esc(x.n)}</option>`).join("")}</select></section>
- <section class="panel c6"><h2>${NOMES.fardo} ${lk("fardo")}</h2>
-  <select aria-label="${NOMES.fardo}" onchange="setF('fardo',this.value);render()"><option value="">—</option>${Object.keys(FARDOS).map(k=>`<option ${S.fardo===k?"selected":""}>${k}</option>`).join("")}</select>
-  ${f?`<label>${NOMES.ferida}</label><select onchange="S.ferida.i=parseInt(this.value,10);save();render()"><option value="-1">—</option>${f.feridas.map((w,i)=>`<option value="${i}" ${S.ferida.i===i?"selected":""}>“${esc(w.n)}”</option>`).join("")}</select>
+/* ---------- pedaços comuns das abas ---------- */
+/* o texto do livro e do caderno com **negrito** e *itálico*: escapado antes, e as remissões viram link */
+const md=s=>T(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[\s(“"])\*(?!\s)(.+?)\*(?=[\s.,;:)”"]|$)/g,"$1<i>$2</i>");
+/* uma habilidade: o nome, o cabeçalho e o texto, como o livro escreve */
+function habHTML(h,extra){return `<div class="hab">${extra||""}<div class="hab-c"><b class="hab-n">${T(h.n)}</b>${h.cab?` <span class="hab-cab">· ${T(h.cab)}</span>`:""}
+ ${h.frase?`<p class="hab-fr">“${T(h.frase)}”</p>`:""}<p>${md(h.tx||"")}</p>${h.sub&&h.sub.length?`<ul>${h.sub.map(x=>`<li>${md(x)}</li>`).join("")}</ul>`:""}</div></div>`;}
+/* a marca "tenho": um quadradinho, que é só anotação. ele não trava nada */
+const tenho=(on,fn,rot)=>`<button type="button" class="tenho ${on?"on":""}" aria-pressed="${!!on}" onclick="${fn}" aria-label="${esc(rot)}" title="${on?"na ficha":"pôr na ficha"}">${on?"■":"□"}</button>`;
+function toggleArr(arr,v){const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v);}
+const ESTAGIO_TX=["Aprendiz · nível 1","Veterano · nível 4","Perito · nível 8","Lenda · nível 12"];
+
+/* ---------- FARDO ---------- */
+function setFardo(v){S.fardo=v;S.ferida.i=-1;if(S.fardo2===v)S.fardo2="";save();render();}
+function setFardo2(v){S.fardo2=v;S.base2="";save();render();}
+function setFerida(i){S.ferida.i=i;save();render();}
+function feridaCampo(k,v){S.ferida[k]=v;save();}
+function toggleLista(f,n){toggleArr(S.lista,f+"|"+n);save();render();}
+function maeEstagio(f,n,st){const i=S.maest.findIndex(m=>m.f===f&&m.n===n);
+ if(st<0){if(i>=0)S.maest.splice(i,1);}else if(i>=0)S.maest[i].st=st;else S.maest.push({f,n,st});save();render();}
+function embalo(n,d,teto){const v=Math.max(0,Math.min(teto||99,(parseInt(S.embalo[n],10)||0)+d));S.embalo[n]=v;save();render();}
+/* as contas da progressão: só contagem. a ficha não trava nada */
+function progressao(){const nv=S.nivel;
+ const esp=Object.values(S.treino).filter(t=>+t===2).length+Object.values(S.defT).filter(t=>+t===2).length;
+ const arv=RTX?arvoreCusto():0;
+ const livre={total:nv,lista:S.lista.length,tal:S.tal.length,arv,esp};livre.gasto=livre.lista+livre.tal+livre.arv+livre.esp;
+ const mae={total:ESTAGIO_NIVEL.filter(n=>n<=nv).length,gasto:S.maest.reduce((a,m)=>a+m.st+1,0)+(S.fardo2?1:0)};
+ const atr=[3,6,9,12].filter(n=>n<=nv).length,marcos=[4,8,12].filter(n=>n<=nv);
+ return {livre,mae,atr,marcos};}
+const num1=v=>Number.isInteger(v)?String(v):String(v).replace(".",",");
+function rProgressao(){const p=progressao(),L=p.livre;
+ return `<section class="panel c12"><h2>Progressão <small>nível ${S.nivel}</small> ${lk("niveis")}</h2>
+ <div class="prog">
+  <div><span class="prog-n">${num1(L.gasto)} <small>de ${L.total}</small></span><b>Escolhas livres ${lk("escolhaLivre")}</b>
+   <span class="prog-tx">uma em todo nível · lista do ${NOMES.fardo} ${L.lista} · talentos ${L.tal} · ${NOMES.arvore} ${num1(L.arv)} · especialista ${L.esp} · sobra ${num1(L.total-L.gasto)}</span></div>
+  <div><span class="prog-n">${p.mae.gasto} <small>de ${p.mae.total}</small></span><b>Escolhas de Maestria ${lk("escolhaMaestria")}</b>
+   <span class="prog-tx">nos níveis 1, 4, 8 e 12 · cada estágio conta uma${S.fardo2?" · o segundo "+NOMES.fardo+" conta uma":""} · sobra ${p.mae.total-p.mae.gasto}</span></div>
+  <div><span class="prog-n">${p.atr}</span><b>+1 de atributo</b><span class="prog-tx">nos níveis 3, 6, 9 e 12</span></div>
+  <div><span class="prog-n">${p.marcos.length}</span><b>Marcos</b><span class="prog-tx">${p.marcos.length?"níveis "+p.marcos.join(", "):"nos níveis 4, 8 e 12"}</span></div>
+ </div></section>`;}
+function maeHTML(f,m){const tem=S.maest.find(x=>x.f===f&&x.n===m.n),st=tem?tem.st:-1;
+ const E=m.embalo?EMBALOS.find(e=>e[0]===m.embalo):null,ev=E?(parseInt(S.embalo[E[0]],10)||0):0;
+ return `<article class="mae${tem?" on":""}">
+ <header><h3>${T(m.n)}</h3><p class="mae-lema">${md(m.lema)}</p>
+  <div class="mae-st" role="group" aria-label="estágio de ${esc(m.n)}">${["—",...ESTAGIOS].map((e,i)=>`<button type="button" class="${st===i-1?"on":""}" onclick="maeEstagio('${jsq(f)}','${jsq(m.n)}',${i-1})">${e}</button>`).join("")}</div></header>
+ ${E?`<div class="embalo"><b>${NOMES.embalo}: ${T(E[0])}</b> <span class="hint">sobe quando ${T(E[2])} · teto ${E[3]}</span>
+  ${tem?`<span class="emb-cx">${Array.from({length:E[3]},(_,i)=>`<i class="${i<ev?"on":""}"></i>`).join("")}</span><button type="button" class="stp" onclick="embalo('${jsq(E[0])}',1,${E[3]})" aria-label="${esc(E[0])} +1">+</button><button type="button" class="stp" onclick="embalo('${jsq(E[0])}',-1,${E[3]})" aria-label="${esc(E[0])} −1">−</button>`:""}</div>`:""}
+ ${m.regra?`<p class="mae-rg"><b>Regra:</b> ${md(m.regra)}</p>${m.regraSub?`<ul class="mae-rgs">${m.regraSub.map(x=>`<li>${md(x)}</li>`).join("")}</ul>`:""}`:""}
+ ${m.preco?`<p class="mae-rg"><b>O preço:</b> ${md(m.preco)}</p>`:""}
+ <div class="mae-ests">${m.st.map((par,i)=>`<div class="mae-e${st>=i?" alc":""}"><h4>${ESTAGIO_TX[i]}</h4>${par.map(h=>habHTML(h)).join("")}</div>`).join("")}</div></article>`;}
+function fardoHTML(fn,segundo){const f=FARDOS[fn];if(!f)return "";
+ const flk=`<a class="lk" href="${LIVRO}${FARDO_LK[fn]||"#capitulo-8"}" target="_blank" rel="noopener" title="no livro">↗</a>`;
+ const lista=`<h3 class="sub-h">Lista do ${NOMES.fardo} ${lk("lista")}</h3><div class="habs">${f.lista.map(h=>habHTML(h,tenho(S.lista.includes(fn+"|"+h.n),`toggleLista('${jsq(fn)}','${jsq(h.n)}')`,"tenho "+h.n))).join("")}</div>`;
+ const maes=fn==="Sintonizador"?`<p class="hint">${md(f.regras.length?f.regras[0].tx:"")} <button type="button" class="btn mini" onclick="go('risco')">aba ${NOMES.risco}</button></p>`
+  :f.mae.map(m=>maeHTML(fn,m)).join("");
+ if(segundo)return `<section class="panel c12"><h2>Segundo ${NOMES.fardo}: ${esc(fn)} ${flk}</h2>
+  <label for="f_base2">A habilidade de base que ele dá</label>
+  <select id="f_base2" onchange="setF('base2',this.value);render()"><option value="">—</option>${f.base.map(h=>`<option ${S.base2===h.n?"selected":""}>${esc(h.n)}</option>`).join("")}</select>
+  ${S.base2?habHTML(f.base.find(h=>h.n===S.base2)||{n:S.base2,tx:""}):""}
+  ${lista}<h3 class="sub-h">Maestrias ${lk("maestria")}</h3>${maes}</section>`;
+ const w=S.ferida;
+ return `<section class="panel c12"><h2>${esc(fn)} <small>“${T(f.lema)}”</small> ${flk}</h2>
+  <div class="fardo-f"><div><b>Robustez</b> ${f.robustez}</div><div><b>Perícias treinadas</b> ${T(f.per.join(", "))}</div><div><b>Manejo</b> ${T(f.manejo)}</div></div>
+  ${f.dom?`<p class="dom"><b>Dom: ${T(f.dom.n)}.</b> ${md(f.dom.tx)} ${lk("dom")}</p>`:""}
+  <h3 class="sub-h">${NOMES.ferida} <small>escolha uma</small> ${lk("ferida")}</h3>
+  <div class="fer-esc">${f.feridas.map((x,i)=>`<label class="fer-op${w.i===i?" on":""}"><input type="radio" name="fer" ${w.i===i?"checked":""} onchange="setFerida(${i})"> “${T(x.n)}”</label>`).join("")}
+   <label class="fer-op${w.i<0?" on":""}"><input type="radio" name="fer" ${w.i<0?"checked":""} onchange="setFerida(-1)"> escrita com o mestre</label></div>
   ${feridaTab(f.feridas)}<p class="fer-nota">${esc(FERIDA_NOTA)}</p>
-  <label>${NOMES.maestria}</label><select onchange="if(this.value){S.maest=[{f:S.fardo,n:this.value,st:0}];save();render()}"><option value="">—</option>${f.mae.map(m=>`<option ${S.maest[0]&&S.maest[0].n===m.n?"selected":""}>${esc(m.n)}</option>`).join("")}</select>`:""}</section>
+  ${w.i<0?`<div class="fer-livre">${[["n",NOMES.ferida],["comp",FERIDA_COLS[0]],["preco",FERIDA_COLS[1]],["sust",FERIDA_COLS[2]],["linha",FERIDA_COLS[3]]].map(([k,r])=>`<label>${esc(r)}<input type="text" value="${esc(w[k])}" oninput="feridaCampo('${k}',this.value)"></label>`).join("")}</div>`:""}
+  ${f.regras.length?`<h3 class="sub-h">Regra do ${NOMES.fardo}</h3><div class="habs">${f.regras.map(h=>habHTML(h)).join("")}</div>`:""}
+  <h3 class="sub-h">Habilidades de base</h3><div class="habs">${f.base.map(h=>habHTML(h)).join("")}</div>
+  ${lista}
+  <h3 class="sub-h">Maestrias <small>a Obra-prima é a segunda habilidade da Lenda</small> ${lk("maestria")}</h3>${maes}</section>`;}
+function rFardo(){const r=RAIZES.find(x=>x.n===S.raiz);
+ $("mainview").innerHTML=`<div class="grade">
+ ${rProgressao()}
+ <section class="panel c5"><h2>${NOMES.raiz} ${lk("raiz")}</h2>
+  <select aria-label="${NOMES.raiz}" onchange="setF('raiz',this.value);render()"><option value="">—</option>${RAIZES.map(x=>`<option ${S.raiz===x.n?"selected":""}>${esc(x.n)}</option>`).join("")}</select>
+  ${r?`<div class="raiz"><p><b>Perícias</b> ${esc(r.per.join(", "))}</p>${habHTML({n:r.hab.n,tx:r.hab.tx})}
+   <p><b>Manejo</b> ${T(r.manejo)}</p><p><b>Dinheiro</b> ${esc(r.rs)}</p><p><b>Item</b> ${T(r.item)}</p></div>`:""}</section>
+ <section class="panel c7"><h2>${NOMES.fardo} ${lk("fardo")}</h2>
+  <label for="f_fardo">O ${NOMES.fardo}</label>
+  <select id="f_fardo" onchange="setFardo(this.value)"><option value="">—</option>${Object.keys(FARDOS).map(k=>`<option ${S.fardo===k?"selected":""}>${k}</option>`).join("")}</select>
+  <label for="f_fardo2">Um segundo ${NOMES.fardo} <small>pela Escolha de Maestria</small> ${lk("#um-segundo-fardo")}</label>
+  <select id="f_fardo2" onchange="setFardo2(this.value)"><option value="">—</option>${Object.keys(FARDOS).filter(k=>k!==S.fardo).map(k=>`<option ${S.fardo2===k?"selected":""}>${k}</option>`).join("")}</select></section>
+ ${S.fardo?fardoHTML(S.fardo):""}
+ ${S.fardo2&&FARDOS[S.fardo2]?fardoHTML(S.fardo2,true):""}
  </div>`;}
-/* ---------- RISCO, TALENTOS e NOTAS: etapa 3 ---------- */
-let RISCO_TX=null;
-function riscoAbrir(){}
-function rRisco(){$("mainview").innerHTML=`<div class="grade"><section class="panel c12"><h2>${NOMES.risco}</h2><p class="hint">em obra</p></section></div>`;}
-function rTal(){$("mainview").innerHTML=`<div class="grade"><section class="panel c12"><h2>Talentos</h2><p class="hint">em obra</p></section></div>`;}
-function rNotas(){$("mainview").innerHTML=`<div class="grade"><section class="panel c12"><h2>Notas</h2>
- <textarea style="min-height:220px" oninput="setF('notas',this.value)">${esc(S.notas)}</textarea></section></div>`;}
+
+/* ---------- RISCO ----------
+   o texto de cada Risco está cifrado (RISCO_CIFRADO, em data.js). a senha que o jogador escreve
+   vira chave (PBKDF2, SHA-256, 200 mil voltas, com o sal do Risco) e abre o AES-GCM. senha errada:
+   a decifração falha, e nada abre. não há hash nem senha no código. */
+let RTX=null,_abrindo=false,_senhaMsg="";
+const normSenha=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
+const deB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function decifra(id,senha){const E=typeof RISCO_CIFRADO!=="undefined"&&RISCO_CIFRADO[id];
+ if(!E||!window.crypto||!crypto.subtle||!senha)return null;
+ try{const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(senha),"PBKDF2",false,["deriveKey"]);
+  const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:deB64(E.s),iterations:200000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const p=await crypto.subtle.decrypt({name:"AES-GCM",iv:deB64(E.iv)},k,deB64(E.c));
+  return JSON.parse(new TextDecoder().decode(p));}catch(e){return null;}}
+/* na abertura: a senha guardada abre o Risco de novo */
+function riscoAbrir(){if(!S.risco||!S.senha){RTX=null;return;}
+ decifra(S.risco,S.senha).then(r=>{RTX=r;if(!r)_senhaMsg="A senha guardada não abriu o "+NOMES.risco+". Escreva a senha de novo.";
+  if(["risco","notas","fardo"].includes(S.ui.tab)||S.ui.sess)render();});}
+async function senhaTentar(){const i=$("f_senha");const v=normSenha(i&&i.value);if(!v||_abrindo)return;
+ _abrindo=true;_senhaMsg="";const b=$("senhaBt");if(b){b.disabled=true;b.textContent="abrindo…";}
+ const ok=[];for(const R of RISCOS){const r=await decifra(R.id,v);if(r)ok.push([R.id,r]);}
+ _abrindo=false;
+ if(!ok.length){_senhaMsg="Essa senha não abre nada.";render();return;}
+ if(ok.length===1)return riscoFixa(ok[0][0],v,ok[0][1]);
+ window._senhaOk=ok;window._senhaV=v;
+ modal(`<h3>Esta senha abre mais de um ${NOMES.risco}</h3><p class="hint">Só acontece com a senha de teste. Qual é o seu?</p>
+  <div class="row-b">${ok.map(([id])=>`<button type="button" class="btn" onclick="riscoEscolhe('${id}')">${RSC(id).g} ${RSC(id).n}</button>`).join("")}</div>`);}
+function riscoEscolhe(id){const o=(window._senhaOk||[]).find(x=>x[0]===id);closeModal();if(o)riscoFixa(id,window._senhaV,o[1]);}
+function riscoFixa(id,v,r){S.risco=id;S.senha=v;RTX=r;_senhaMsg="";S.recusas=S.recusas.filter(x=>x!==id);save();render();if(window.ascLand)ascLand();}
+function riscoFecha(){if(!confirm("Tirar a senha desta ficha? O "+NOMES.risco+" fecha até alguém escrever a senha de novo."))return;
+ S.risco="";S.senha="";RTX=null;save();render();}
+const maldV=()=>S.risco==="asc"?clamp10(S.perf):clamp10(S.maldicao);
+function setMald(v){v=Math.max(0,Math.min(10,v));if(S.risco==="asc")S.perf=v;else S.maldicao=v;save();render();}
+function setFoco(v){S.foco=Math.max(0,Math.min(5,v));save();render();}
+function toggleRecusa(id){toggleArr(S.recusas,id);save();render();}
+function toggleNo(k){toggleArr(S.arvore,k);save();render();}
+function toggleDist(n){toggleArr(S.dist,n);save();render();}
+/* o custo da árvore em escolhas livres: um nó grande, ou dois pequenos; a raiz vem com a senha */
+function arvoreCusto(){if(!RTX)return 0;let c=0;for(const k of S.arvore)c+=k.startsWith("p:")?0.5:k.startsWith("g:")?1:0;return c;}
+function caixas(n,v,fn,rot){return `<span class="cx-linha" role="group" aria-label="${esc(rot)}">${Array.from({length:n},(_,i)=>`<button type="button" class="cx ${i<v?"on":""}" onclick="${fn}(${v===i+1?i:i+1})" aria-label="${esc(rot)} ${i+1}"></button>`).join("")}</span>`;}
+function recusasHTML(){return `<div class="recusas">${RISCOS.filter(R=>R.id!==S.risco).map(R=>`<label class="chip ${S.recusas.includes(R.id)?"on":""}"><input type="checkbox" ${S.recusas.includes(R.id)?"checked":""} onchange="toggleRecusa('${R.id}')"> ${R.g} ${R.n}</label>`).join("")}</div>`;}
+function noHTML(no,k,cam){if(!no)return `<div class="no vazio" aria-hidden="true"></div>`;
+ const on=S.arvore.includes(k);
+ return `<div class="no${on?" on":""}">${tenho(on,`toggleNo('${jsq(k)}')`,"tenho "+no.n)}<div><b>${T(no.n)}</b><p>${md(no.tx)}</p></div></div>`;}
+function distHTML(d,R){const on=S.dist.includes(d.n),G=[];for(let g=d.g;g<=d.ate;g++)if(grauOK(g,S.ruido,S.nivel))G.push(g);
+ const base=atRisco()+treinoP("Ocultismo");
+ return `<article class="dist${on?" on":""}${d.g===4?" assin":""}"><header>${tenho(on,`toggleDist('${jsq(d.n)}')`,"conheço "+d.n)}<h4>${T(d.n)}${d.nota?` <small>(${T(d.nota)})</small>`:""}</h4></header>
+ <p class="dist-l">${md(d.linha)}</p>
+ ${d.corpo.map(([t,s])=>t==="li"?`<p class="dist-li">${md(s)}</p>`:`<p>${md(s)}</p>`).join("")}
+ <div class="dist-conj">${G.map(g=>`<button type="button" class="btn mini" onclick="doRoll('${jsq(d.n)} · Grau ${g}',${base},{lim:${GRAUS[g-1].lim}})">conjurar no Grau ${g} <small>Limiar ${GRAUS[g-1].lim}</small></button>`).join("")}</div></article>`;}
+function rRisco(){
+ if(!RTX){const R=RSC(S.risco);
+  $("mainview").innerHTML=`<div class="grade"><section class="panel c12 senha-p"><h2>${NOMES.risco} ${lk("vinculo")}</h2>
+  <p class="hint">${T(GLOSS.senha||"")}</p>
+  <form class="senha" onsubmit="event.preventDefault();senhaTentar()"><label for="f_senha">A ${NOMES.senha}</label>
+   <input type="password" id="f_senha" autocomplete="off" spellcheck="false" autocapitalize="off">
+   <button type="submit" class="btn gold" id="senhaBt">abrir</button></form>
+  ${_senhaMsg?`<p class="senha-msg" role="status">${esc(_senhaMsg)}</p>`:""}
+  ${R&&!_senhaMsg?`<p class="hint">abrindo…</p>`:""}</section></div>`;return;}
+ const R=RSC(S.risco),X=RTX,at=ATTRS.find(a=>a[0]===R.at)[1],base=atRisco()+treinoP("Ocultismo");
+ const mx=X.maldicao.max||10,mv=maldV();
+ const comb=X.combustivel.n==="Sintonia"?`<div class="recs um">${recCard("sin",NOMES.sintonia,`3 + ${at} ${sg(atRisco())}${marcos()?` + ${marcos()} dos marcos`:""}`)}</div>`
+  :X.combustivel.n==="Foco"?`<div class="meter"><b>${NOMES.foco}</b> ${caixas(5,clampFoco(S.foco),"setFoco",NOMES.foco)} <span class="meter-n">${clampFoco(S.foco)}</span></div>`
+  :X.combustivel.n?`<p class="hint">${NOMES.combustivel}: ${esc(X.combustivel.n)} (aba Ficha)</p>`:"";
+ const ARV=X.arvore;
+ $("mainview").innerHTML=`<div class="grade">
+ <section class="panel c12 risco-cab"><h2><span class="rg-g" aria-hidden="true">${R.g}</span>${esc(X.n)} <small>${NOMES.riscado} · ${esc(X.medo)}</small> ${lk("risco")}</h2>
+  <div class="conj"><span><b>${at}</b> ${sg(atRisco())}${S.fardo==="Sintonizador"&&A0(R.at)<2?" <small>(Afinado)</small>":""}</span><span><b>Ocultismo</b> ${sg(treinoP("Ocultismo"))}</span><span><b>Conjurar</b> ${sg(base)} ${lk("conjurar")}</span>${rollBar()}</div>
+  <div class="cab-r">${X.cabecalho.map(s=>`<p>${md(s)}</p>`).join("")}</div>
+  <button type="button" class="btn mini del" onclick="riscoFecha()">tirar a senha</button></section>
+ <section class="panel c6"><h2>A ${NOMES.maldicao} e o ${NOMES.combustivel}</h2>
+  <div class="meter"><b>${esc(X.maldicao.n)}</b> ${caixas(mx,mv,"setMald",X.maldicao.n)} <span class="meter-n">${mv}</span></div>
+  ${comb}</section>
+ <section class="panel c6"><h2>As recusas <small>os ${NOMES.riscos} que você recusou</small> ${lk("vinculo")}</h2>${recusasHTML()}</section>
+ <section class="panel c12"><h2>A Lei</h2><div class="lei">${X.motor.map(s=>`<p>${md(s)}</p>`).join("")}</div></section>
+ <section class="panel c12"><h2>A ${NOMES.arvore} <small>um nó grande, ou dois pequenos, por escolha livre</small> ${lk("arvore")}</h2>
+  <div class="arv">
+  ${ARV.camadas.slice().reverse().map(c=>{const G=GRAUS[c.c-1],ab=grauOK(c.c,S.ruido,S.nivel);
+   return `<div class="cam${ab?" ab":""}"><div class="cam-h"><b>Camada ${c.c}</b><span>abre com ${NOMES.ruido} ${G.ru}${G.nv>1?` e nível ${G.nv}`:""}</span>${ab?`<i class="cam-ok">aberta</i>`:""}</div>
+   <div class="cam-r">${noHTML(c.esq,"g:"+(c.esq&&c.esq.n),c.c)}<div class="no-p" title="um nó pequeno: um dos degraus">•</div>${noHTML(c.dir,"g:"+(c.dir&&c.dir.n),c.c)}</div></div>`;}).join("")}
+  <div class="cam cam-raiz"><div class="cam-h"><b>A raiz</b><span>vem com a ${NOMES.senha}</span></div><div class="no on"><div><b>${T(ARV.raiz.n)}</b><p>${md(ARV.raiz.tx)}</p></div></div></div>
+  </div>
+  <h3 class="sub-h">Os degraus <small>os nós pequenos, no meio de cada camada</small></h3>
+  <div class="habs">${ARV.degraus.map(d=>{const k="p:"+d.n,on=S.arvore.includes(k);return `<div class="no${on?" on":""}">${tenho(on,`toggleNo('${jsq(k)}')`,"tenho "+d.n)}<div><b>${T(d.n)}</b><p>${md(d.tx)}</p></div></div>`;}).join("")}</div></section>
+ <section class="panel c12"><h2>As ${NOMES.distorcoes} ${lk("distorcoes")}</h2>
+  ${GRAUS.map(G=>{const ds=X.distorcoes.filter(d=>d.g===G.g),ab=grauOK(G.g,S.ruido,S.nivel);
+   return `<div class="grau${ab?"":" fech"}"><h3 class="sub-h">${NOMES.grau} ${G.g} <small>Limiar ${G.lim} · abre com ${NOMES.ruido} ${G.ru}${G.nv>1?` e nível ${G.nv}`:""}</small></h3>
+   ${ab?`<div class="dists">${ds.map(d=>distHTML(d,R)).join("")}</div>`:`<p class="hint">ainda fechado</p>`}</div>`;}).join("")}</section>
+ ${sintHTML(X)}
+ </div>`;}
+const A0=k=>A(k);
+const clampFoco=v=>Math.max(0,Math.min(5,parseInt(v,10)||0));
+/* a maestria do Sintonizador mora no documento do Risco */
+function sintHTML(X){const M=X.sintonizador;if(!M)return "";
+ const tem=S.maest.find(x=>x.f==="Sintonizador"&&x.n===M.n),st=tem?tem.st:-1,eh=S.fardo==="Sintonizador"||S.fardo2==="Sintonizador";
+ return `<section class="panel c12"><h2>Para o Sintonizador: ${T(M.n)} ${lk("#sintonizador")}</h2>
+ ${eh?`<div class="mae-st" role="group" aria-label="estágio">${["—",...ESTAGIOS].map((e,i)=>`<button type="button" class="${st===i-1?"on":""}" onclick="maeEstagio('Sintonizador','${jsq(M.n)}',${i-1})">${e}</button>`).join("")}</div>`:""}
+ <p class="mae-rg"><b>Regra:</b> ${md(M.regra)}</p>
+ <div class="mae-ests">${M.st.map((par,i)=>`<div class="mae-e${st>=i?" alc":""}"><h4>${ESTAGIO_TX[i]}</h4>${par.map(h=>habHTML(h)).join("")}</div>`).join("")}</div></section>`;}
+
+/* ---------- TALENTOS ---------- */
+function toggleTal(c,n){toggleArr(S.tal,c+"|"+n);save();render();}
+function toggleCalo(n){toggleArr(S.calos,n);save();render();}
+function setAuge(n){S.auge=S.auge===n?"":n;save();render();}
+function setHerege(v){S.herege=!!v;save();render();}
+let _talAberta=null;
+function talCat(c){const C=TAL_CATS.find(x=>x.n===c.cat)||{praque:"",quem:""},n=c.lista.filter(t=>temTal(c.cat,t.n)).length;
+ const her=c.cat==="Heresia";const cams=[];for(const t of c.lista){if(!cams.includes(t.caminho))cams.push(t.caminho);}
+ const corpo=her&&!S.herege?"":cams.map(k=>`${k&&k!=="§"?`<h4 class="cam-t">${esc(/^Caminho|^Soltos/.test(k)?k:"Caminho: "+k)}</h4>`:""}<div class="habs">${c.lista.filter(t=>t.caminho===k).map(t=>habHTML(t,tenho(temTal(c.cat,t.n),`toggleTal('${jsq(c.cat)}','${jsq(t.n)}')`,"tenho "+t.n))).join("")}</div>`).join("");
+ return `<details class="talc" ${n||_talAberta===c.cat?"open":""} ontoggle="if(this.open)_talAberta='${jsq(c.cat)}'"><summary><b>${esc(c.cat)}</b> <span>${esc(C.praque)} · ${esc(C.quem)}</span>${n?`<i class="talc-n">${n}</i>`:""}</summary>
+ <p class="hint">${md(c.intro)} <a class="lk" href="${LIVRO}${CAT_LK[c.cat]||"#capitulo-10"}" target="_blank" rel="noopener" title="no livro">↗</a></p>
+ ${her?`<div class="herege"><label class="chip ${S.herege?"on":""}"><input type="checkbox" ${S.herege?"checked":""} onchange="setHerege(this.checked)"> ${NOMES.herege}</label>
+  <span class="hint">as recusas:</span>${recusasHTML()}
+  <div class="escada">${HERESIA_ESCADA.map(e=>`<span><b>nível ${esc(e.nivel)}</b> ${esc(e.pede)} · ${esc(e.custa)}</span>`).join("")}</div></div>`:""}
+ ${corpo}</details>`;}
+function parteHTML(p){return `<p><b>${T(p.k)}:</b> ${md(p.tx)}</p>${p.sub&&p.sub.length?`<ul>${p.sub.map(x=>`<li>${md(x)}</li>`).join("")}</ul>`:""}`;}
+function rTal(){
+ const calos=`<details class="talc" ${S.calos.length||_talAberta==="Calos"?"open":""} ontoggle="if(this.open)_talAberta='Calos'"><summary><b>Calos</b> <span>o que te quebrou e te ensinou · chegam sozinhos, no máximo quatro</span>${S.calos.length?`<i class="talc-n">${S.calos.length}</i>`:""}</summary>
+  <p class="hint"><a class="lk" href="${LIVRO}${LK.calos}" target="_blank" rel="noopener" title="no livro">os Calos no livro ↗</a></p>
+  <div class="habs">${CALOS.map(c=>`<div class="hab">${tenho(S.calos.includes(c.n),`toggleCalo('${jsq(c.n)}')`,"tenho "+c.n)}<div class="hab-c"><b class="hab-n">${T(c.n)}</b> <span class="hab-cab">· ${T(c.quando)}</span><p class="hab-fr">“${T(c.frase)}”</p>${c.partes.map(parteHTML).join("")}</div></div>`).join("")}</div></details>`;
+ const auge=`<details class="talc" ${S.auge||_talAberta==="Auge"?"open":""} ontoggle="if(this.open)_talAberta='Auge'"><summary><b>Auge</b> <span>o melhor de um atributo · um só, a partir do nível 8</span>${S.auge?`<i class="talc-n">1</i>`:""}</summary>
+  <p class="hint"><a class="lk" href="${LIVRO}${LK.auge}" target="_blank" rel="noopener" title="no livro">o Auge no livro ↗</a></p>
+  <div class="habs">${AUGES.map(c=>`<div class="hab">${tenho(S.auge===c.n,`setAuge('${jsq(c.n)}')`,"o meu Auge: "+c.n)}<div class="hab-c"><b class="hab-n">${T(c.n)}</b> <span class="hab-cab">· ${T(c.quando)}</span><p class="hab-fr">“${T(c.frase)}”</p>${c.partes.map(parteHTML).join("")}</div></div>`).join("")}</div></details>`;
+ $("mainview").innerHTML=`<div class="grade"><section class="panel c12"><h2>Talentos <small>${S.tal.length} na ficha</small> ${lk("talentos")}</h2>
+ <p class="hint">O nível, os requisitos e a frequência estão no cabeçalho de cada talento. Marque os que você tem.</p>
+ ${TALENTOS.map(talCat).join("")}${calos}${auge}</section></div>`;}
+
+/* ---------- NOTAS e o contrato do Pacto ---------- */
+function pacFechada(d){if(d<0){if(!S.pacto.fechadas)return;if(!confirm("Uma cláusula fechada cobrou? Ela sai do contrato."))return;
+  S.notas=`— uma cláusula fechada cobrou, em ${new Date().toLocaleDateString("pt-BR")} —\n\n`+(S.notas||"");}
+ S.pacto.fechadas=Math.max(0,(parseInt(S.pacto.fechadas,10)||0)+d);save();render();}
+function rNotas(){const pac=S.risco==="pac"&&RTX;
+ $("mainview").innerHTML=`<div class="grade">
+ ${pac?`<section class="panel c12 contrato"><h2>O contrato <small>${RSC("pac").g}</small></h2>
+  <label for="f_vinc">A cláusula do ${NOMES.vinculo}</label>
+  <textarea id="f_vinc" rows="2" oninput="S.pacto.vinculo=this.value;save()" placeholder="o que o credor escreveu">${esc(S.pacto.vinculo)}</textarea>
+  <div class="fechadas"><b>As cláusulas fechadas</b> <span class="hint">guardadas sem texto até cobrarem</span>
+   <div class="papeis">${Array.from({length:S.pacto.fechadas},()=>`<span class="papel-d" aria-label="cláusula fechada"></span>`).join("")||`<span class="hint">nenhuma</span>`}</div>
+   <button type="button" class="btn mini" onclick="pacFechada(1)">+ uma cláusula fechada</button>
+   <button type="button" class="btn mini" onclick="pacFechada(-1)" ${S.pacto.fechadas?"":"disabled"}>uma cobrou</button></div>
+  <div class="meter"><b>${esc(RTX.maldicao.n)}</b> ${caixas(10,maldV(),"setMald",RTX.maldicao.n)} <span class="meter-n">${maldV()}</span></div></section>`:""}
+ <section class="panel c12"><h2>Notas</h2>
+ <label for="f_notas" class="sr">Notas</label><textarea id="f_notas" class="notas" oninput="setF('notas',this.value)">${esc(S.notas)}</textarea></section></div>`;}
 
 /* ---------- MODO SESSÃO ---------- */
 function rSess(){const r=RSC(S.risco);
@@ -364,7 +578,10 @@ function rSess(){const r=RSC(S.risco);
    <div class="pm"><button type="button" class="stp" onclick="stepRec('${k}',1)">+</button><button type="button" class="stp" onclick="stepRec('${k}',-1)">−</button></div>
    <div class="trilho" id="str_${k}">${Array.from({length:Math.min(m,30)},(_,i)=>`<i class="${i<v?"ch":""}"></i>`).join("")}</div></div>`;}).join("")}
    <div class="rec"><div class="rn"><label>${NOMES.ruido}</label></div><div class="rv"><span class="num">${S.ruido}</span></div>
-   <div class="pm"><button type="button" class="stp" onclick="setRuido(S.ruido+1)">+</button><button type="button" class="stp" onclick="setRuido(S.ruido-1)">−</button></div></div></div></section>
+   <div class="pm"><button type="button" class="stp" onclick="setRuido(S.ruido+1)">+</button><button type="button" class="stp" onclick="setRuido(S.ruido-1)">−</button></div></div></div>
+  ${RTX?`<div class="sess-risco"><div class="meter"><b>${esc(RTX.maldicao.n)}</b> ${caixas(10,maldV(),"setMald",RTX.maldicao.n)} <span class="meter-n">${maldV()}</span></div>
+   ${RTX.combustivel.n==="Sintonia"?`<div class="meter"><b>${NOMES.sintonia}</b> <span class="meter-n">${curOf("sin")} / ${maxOf("sin")}</span><button type="button" class="stp" onclick="stepRec('sin',1);rSess()" aria-label="${NOMES.sintonia} +1">+</button><button type="button" class="stp" onclick="stepRec('sin',-1);rSess()" aria-label="${NOMES.sintonia} −1">−</button></div>`
+    :RTX.combustivel.n==="Foco"?`<div class="meter"><b>${NOMES.foco}</b> ${caixas(5,clampFoco(S.foco),"setFoco",NOMES.foco)} <span class="meter-n">${clampFoco(S.foco)}</span></div>`:""}</div>`:""}</section>
  <section class="panel c7"><h2>Perícias</h2>${rollBar()}<div class="pers">${PERICIAS.map(([p,k])=>{const t=treinoP(p),b=bonusPer(p);
    return `<div class="per${t?" t":""}"><span class="tr">${t===2?"■■":t===1?"■":""}</span><button type="button" class="pn" onclick="doRoll('${jsq(p)}',${b})">${p}</button><span class="pa">${ATTRS.find(a=>a[0]===k)[1]}</span><b class="pb">${sg(b)}</b></div>`;}).join("")}</div></section>
  <section class="panel c5"><h2>Notas rápidas</h2>
