@@ -2327,7 +2327,8 @@ function ascSync(){const b=bandOf(S.ruido||0),on=ascOn(1);
    nada aqui muta S, rouba foco ou escreve no .value de qualquer input/textarea. o botão que
    "pede clique" é box-shadow e nada mais: se você clicar, roda o onclick normal dele, sem nada
    extra. o texto que "se completa" é uma div sobreposta que se remove sozinha. o número que
-   "hesita" é uma div opaca por cima do campo, com o número real intacto embaixo.
+   "hesita" é o próprio campo tremendo, borrando e sumindo por um instante: nada é desenhado
+   por cima dele, e o valor certo é o único que aparece, sempre.
 
    A EXCEÇÃO (Lei do Consentimento dramatizada): o SEQUESTRO DO CONSENTIMENTO, lá no fim deste
    bloco, escreve de verdade — e é a única coisa neste arquivo que escreve. só na banda 5, uma
@@ -2443,18 +2444,18 @@ function pacCaret(){const out=[];
  d.textContent="|";
  document.body.appendChild(d);_carEl=d;
  _carRm=setTimeout(pacCarClear,2100);}
-/* o número que hesita: por 150ms ele falha, some e volta um pixel fora do lugar. no papel nada
-   cobre um número, então a hesitação é dele mesmo, e não de um ±1 por cima. S e .value nunca
-   são tocados */
+/* o número que hesita: por 150ms ele treme, borra, some e volta. ele NUNCA mostra outro valor:
+   nada se desenha por cima dele (nenhum ±1, nenhum número falso), e a hesitação é só uma classe
+   de animação no próprio campo. S e .value nunca são tocados */
 function pacHesita(){const out=[];
  document.querySelectorAll(".attr input[type=number],.rec .rv input[type=number]").forEach(el=>{
   if(!pacLivre(el))return;
-  const v=parseInt(el.value,10);if(el.value===""||isNaN(v))return;
+  if(el.value===""||isNaN(parseInt(el.value,10)))return;
   const r=el.getBoundingClientRect();
   if(r.width<26||r.height<14||r.top<12||r.bottom>innerHeight-12)return;
-  out.push([el,r,v]);});
+  out.push(el);});
  if(!out.length)return;
- const el=out[Math.floor(Math.random()*out.length)][0];
+ const el=out[Math.floor(Math.random()*out.length)];
  el.classList.add("pac-hes-n");_hesEl=el;
  _hesRm=setTimeout(pacHesClear,150);}
 function pacAuto(){pacAutoClear();

@@ -628,9 +628,6 @@ body[data-el=pac][data-band="5"] #fx-vign::after{--pk:.82;animation:pacresp 8s e
 .pac-sug{position:fixed;pointer-events:none;z-index:9;color:var(--ec);opacity:0;white-space:nowrap;line-height:1.25;
  overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 8px var(--eglow);animation:pacsug 1.5s ease-in-out}
 @keyframes pacsug{0%{opacity:0}20%{opacity:.55}68%{opacity:.5}100%{opacity:0}}
-/* o número que hesita: 150ms de sobreposição opaca — o input embaixo nunca é tocado */
-.pac-hes{position:fixed;pointer-events:none;z-index:9;overflow:hidden;white-space:nowrap;
- display:flex;align-items:center;justify-content:center}
 /* O CORPO: canvas próprio da mão, da tinta e da mancha (geometria toda em JS — ver PACX).
    ao contrário do jardim do Germe (z2, POR TRÁS dos painéis), este fica ACIMA da ficha (z7,
    contra z5 do .wrap): a mão precisa pairar sobre o painel que ela quase toca, e a assinatura
@@ -718,7 +715,7 @@ body[data-band="5"] .panel h2:hover,body[data-band="5"] h1:hover{animation:none;
 /* calmar / reduced motion */
 body.calm *,body.calm *::before,body.calm *::after{animation:none!important;transition:none!important}
 body.calm #fx-canvas,body.calm #whisper,body.calm #fx-eye,body.calm #fx-tunnel,body.calm .fx-flash,body.calm #fx-void,body.calm .fx-ghost,body.calm .fx-peel,body.calm .fx-judge,body.calm .fx-crack,
-body.calm .pac-caret,body.calm .pac-sug,body.calm .pac-hes,body.calm #fx-vign::after,body.calm .ger-scar,body.calm #fx-vines,body.calm #fx-pact,body.calm #fx-echo{display:none}
+body.calm .pac-caret,body.calm .pac-sug,body.calm #fx-vign::after,body.calm .ger-scar,body.calm #fx-vines,body.calm #fx-pact,body.calm #fx-echo{display:none}
 body.calm[data-el=vaz] .panel,body.calm[data-el=vaz] .tabs button{opacity:1!important;filter:none!important}
 /* calmar no meio de uma subtração ou de uma distorção: a interface volta INTEIRA na hora */
 body.calm .vaz-sub,body.calm .vaz-cut,body.calm .vaz-str{opacity:1!important;transform:none!important;clip-path:none!important}
@@ -734,7 +731,7 @@ body.calm #fx-asc{display:none}
 body.calm[data-el=asc] .wrap,body.calm[data-el=asc] .panel,body.calm[data-el=asc] .attr,body.calm[data-el=asc] .rec,
 body.calm[data-el=asc] .panel h2,body.calm[data-el=asc] label,body.calm[data-el=asc] .hint{transform:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}
- #fx-canvas,#fx-eye,#fx-tunnel,.fx-flash,#fx-void,.fx-ghost,.fx-peel,.fx-judge,.fx-crack,.pac-caret,.pac-sug,.pac-hes,#fx-vign::after,.ger-scar,#fx-vines,#fx-pact,#fx-echo{display:none}
+ #fx-canvas,#fx-eye,#fx-tunnel,.fx-flash,#fx-void,.fx-ghost,.fx-peel,.fx-judge,.fx-crack,.pac-caret,.pac-sug,#fx-vign::after,.ger-scar,#fx-vines,#fx-pact,#fx-echo{display:none}
  body[data-el=ger] .wrap .panel,body[data-el=eco] .wrap .panel{background:var(--panel)!important}
  body[data-el=vaz] .panel,body[data-el=vaz] .tabs button{opacity:1!important;filter:none!important}
  .vaz-sub,.vaz-cut,.vaz-str{opacity:1!important;transform:none!important;clip-path:none!important}
@@ -995,9 +992,13 @@ body[data-el=pac] #fx-vign::after{background:radial-gradient(ellipse at 50% 52%,
 /* o fantasma do que foi apagado, o cursor e a sugestão do Pacto, no papel: tinta */
 .fx-ghost.papel,.dossie~.fx-ghost.papel{color:var(--ect);text-shadow:none}
 .pac-caret,.pac-sug{color:var(--ect);text-shadow:none}
-/* o número que hesita: falha e volta, um pixel fora do lugar */
-.pac-hes-n{animation:pachesn .15s steps(2,end)}
-@keyframes pachesn{0%{opacity:1;transform:none}40%{opacity:.25;transform:translateX(1px)}100%{opacity:1;transform:none}}
+/* o número que hesita: treme, borra, some e volta. é o próprio campo: nada por cima dele, e o
+   valor que aparece é sempre o certo */
+.pac-hes-n{animation:pachesn .15s steps(3,end)}
+@keyframes pachesn{0%{opacity:1;transform:none;filter:none}
+ 33%{opacity:.4;transform:translateX(1px);filter:blur(.7px)}
+ 66%{opacity:.15;transform:translateX(-1px);filter:blur(1.2px)}
+ 100%{opacity:1;transform:none;filter:none}}
 /* o botão que pede clique, no papel: contorno de tinta */
 .dossie .pac-beg,.tabs .pac-beg{animation-name:pacpede2}
 @keyframes pacpede2{0%,100%{box-shadow:none}28%{box-shadow:0 0 0 1px var(--ect)}55%{box-shadow:0 0 0 2px var(--ect),0 0 10px 1px rgba(0,0,0,.18)}82%{box-shadow:0 0 0 1px var(--ect)}}
