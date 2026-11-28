@@ -14,6 +14,8 @@ function hhmm(){const d=new Date();return String(d.getHours()).padStart(2,"0")+"
 function rw(){return `<span class="rw" aria-label="${NOMES.ruido}">${W_RUIDO}</span>`;}
 /* o link para o lugar da regra no livro */
 const lk=(k,tx)=>`<a class="lk" href="${LIVRO}${LK[k]||k}" target="_blank" rel="noopener" title="no livro">${tx||"↗"}</a>`;
+/* texto do livro na ficha: escapado, e as remissões (⟦texto|#lugar⟧) viram link para o livro */
+const T=s=>esc(s).replace(/⟦([^|⟧]+)\|(#[\w-]+)⟧/g,(m,t,h)=>`<a class="lk rem" href="${LIVRO}${h}" target="_blank" rel="noopener" title="no livro">${t}</a>`);
 
 /* ---------- o estado ---------- */
 const VERSAO=20;
@@ -260,10 +262,13 @@ function linhaTopo(){const out=[];
 function feridaTx(){const f=S.ferida,F=FD();
  if(f.i>=0&&F&&F.feridas[f.i]){const w=F.feridas[f.i];return {n:w.n,comp:w.comp,preco:w.preco,sust:w.sust,linha:w.linha};}
  if(f.n||f.comp)return f;return null;}
+/* a Ferida como o livro a escreve: a tabela, com as colunas do livro e o texto de cada parte
+   como está lá. a ficha não monta frase com as partes */
+function feridaTab(ws){return `<div class="fer-tab" role="table">
+ <div class="fer-r fer-h" role="row"><span role="columnheader">${NOMES.ferida} ${lk("ferida")}</span>${FERIDA_COLS.map(c=>`<span role="columnheader">${esc(c)}</span>`).join("")}</div>
+ ${ws.map(w=>`<div class="fer-r" role="row"><span role="cell" class="fer-n" data-c="${NOMES.ferida}">${w.n?`“${T(w.n)}”`:""}</span>${["comp","preco","sust","linha"].map((k,i)=>`<span role="cell" data-c="${esc(FERIDA_COLS[i])}">${T(w[k])}</span>`).join("")}</div>`).join("")}</div>`;}
 function feridaLinha(){const w=feridaTx();if(!w)return "";
- const pe=S.maest.some(m=>m.st>=2)?2:1;
- return `<div class="ferida"><b>${NOMES.ferida}</b>“${esc(w.n)}”. ${esc(cap(w.comp))}. ${w.preco?`${esc(cap(w.preco))} custa ${pe} de Lucidez; `:""}${w.sust?`${esc(w.sust)} devolve ${pe}. `:""}${w.linha?`Linha: ${esc(w.linha)}.`:""} ${lk("ferida")}</div>`;}
-const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):"";
+ return `<div class="ferida">${feridaTab([w])}</div>`;}
 function recCard(k,nome,conta){const m=maxOf(k),v=curOf(k);
  return `<div class="rec"><div class="rn"><label for="cur_${k}">${nome}</label></div>
  <div class="rv"><input type="number" class="num" id="cur_${k}" min="0" max="${m}" value="${v}" onchange="setCur('${k}',this.value)" aria-label="${nome} atual">
@@ -339,6 +344,7 @@ function rFardo(){const f=FD();
  <section class="panel c6"><h2>${NOMES.fardo} ${lk("fardo")}</h2>
   <select aria-label="${NOMES.fardo}" onchange="setF('fardo',this.value);render()"><option value="">—</option>${Object.keys(FARDOS).map(k=>`<option ${S.fardo===k?"selected":""}>${k}</option>`).join("")}</select>
   ${f?`<label>${NOMES.ferida}</label><select onchange="S.ferida.i=parseInt(this.value,10);save();render()"><option value="-1">—</option>${f.feridas.map((w,i)=>`<option value="${i}" ${S.ferida.i===i?"selected":""}>“${esc(w.n)}”</option>`).join("")}</select>
+  ${feridaTab(f.feridas)}<p class="fer-nota">${esc(FERIDA_NOTA)}</p>
   <label>${NOMES.maestria}</label><select onchange="if(this.value){S.maest=[{f:S.fardo,n:this.value,st:0}];save();render()}"><option value="">—</option>${f.mae.map(m=>`<option ${S.maest[0]&&S.maest[0].n===m.n?"selected":""}>${esc(m.n)}</option>`).join("")}</select>`:""}</section>
  </div>`;}
 /* ---------- RISCO, TALENTOS e NOTAS: etapa 3 ---------- */

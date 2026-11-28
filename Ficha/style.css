@@ -70,8 +70,17 @@ body.sess #sessview{display:block}
 .carimbo{font:22px var(--f-carimbo);color:var(--carimbo);border:3px solid var(--carimbo);padding:4px 12px;transform:rotate(-4deg);display:inline-flex;align-items:baseline;gap:6px;letter-spacing:.08em}
 .carimbo label{all:unset;font:inherit;color:inherit;cursor:text}
 .carimbo input[type=number]{all:unset;font:inherit;color:inherit;width:2.1ch;text-align:left}
-.ferida{grid-column:1/-1;font:italic 15px/1.45 var(--f-texto);color:var(--tinta-2)}
-.ferida b{font:700 11px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta);font-style:normal;margin-right:8px}
+.ferida{grid-column:1/-1}
+.ferida>b{display:block;font:700 11px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta);margin-bottom:4px}
+/* a tabela da Ferida, como no livro */
+.fer-tab{display:grid;font:15px/1.4 var(--f-texto);color:var(--tinta-2)}
+.fer-r{display:grid;grid-template-columns:minmax(120px,.8fr) 1.3fr 1.1fr 1.1fr 1fr;gap:0 14px;padding:5px 0;border-bottom:1px dotted var(--filete)}
+.fer-h{font:700 10.5px/1.3 var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;color:var(--tinta);border-bottom:1.5px solid var(--tinta);padding:2px 0 4px}
+.fer-n{font-style:italic;color:var(--tinta)}
+.fer-nota{font:italic 14px/1.4 var(--f-texto);color:var(--tinta-2);margin:6px 0 0}
+@media(max-width:760px){.fer-h{display:none}.fer-r{grid-template-columns:1fr;gap:2px}
+ .fer-r>span[data-c]::before{content:attr(data-c)" · ";font:700 10px var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;color:var(--tinta)}
+}
 
 /* ---------- os blocos ---------- */
 .grade{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px 26px}
