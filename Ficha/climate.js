@@ -6,20 +6,20 @@
 /* cor do elemento em cache: as partículas leem isto por frame, e getComputedStyle força reflow */
 let _ecCache="#b8932f";
 function applyTheme(){const b=bandOf(S.ruido||0);
- document.body.dataset.el=S.elem||"";document.body.dataset.band=b;
+ document.body.dataset.el=S.risco||"";document.body.dataset.band=b;
  document.body.style.setProperty("--band",b);
  document.body.classList.toggle("calm",!!S.ui.calm);
  document.body.classList.toggle("sess",!!S.ui.sess);
  const mv=maxVida(),vc=curOf("vida");
  document.body.classList.toggle("lowvida",mv>0&&vc<=Math.ceil(mv/3));
  document.body.classList.toggle("lowluc",curOf("luc")<=2);
- const g=$("h1g");if(g)g.textContent=S.elem?(" "+ELM(S.elem).g):"";
+ const g=$("h1g");if(g)g.textContent=S.risco?(" "+RSC(S.risco).g):"";
  _ecCache=(getComputedStyle(document.body).getPropertyValue("--ec")||"").trim()||"#b8932f";
  syncFX();}
 
 /* partículas */
 let FX={run:false,q:false,ps:[],last:0};
-function syncFX(){const b=bandOf(S.ruido||0);const want=!!S.elem&&b>0&&!S.ui.calm&&!document.hidden;
+function syncFX(){const b=bandOf(S.ruido||0);const want=!!S.risco&&b>0&&!S.ui.calm&&!document.hidden;
  if(want&&!FX.run){FX.run=true;fxKick();}if(!want){FX.run=false;const cv=$("fx-canvas");if(cv){const x=cv.getContext&&cv.getContext("2d");if(x)x.clearRect(0,0,cv.width,cv.height);}}
  scopoSync();vazSync();ecoSync();ascSync();pacSync();gerSync();
  fxTrigSync();} /* por último: ele compara o retrato de antes com o estado já assentado */
@@ -27,7 +27,7 @@ function syncFX(){const b=bandOf(S.ruido||0);const want=!!S.elem&&b>0&&!S.ui.cal
 function fxKick(){if(FX.q)return;FX.q=true;rAF(fxTick);}
 function fxTick(t){FX.q=false;if(!FX.run)return;const cv=$("fx-canvas");if(!cv)return;const ctx=cv.getContext&&cv.getContext("2d");if(!ctx){FX.run=false;return;}
  if(cv.width!==innerWidth||cv.height!==innerHeight){cv.width=innerWidth;cv.height=innerHeight;}
- const b=bandOf(S.ruido||0),el=S.elem,alvo=el==="vaz"?Math.min(b*2,8):b*3;
+ const b=bandOf(S.ruido||0),el=S.risco,alvo=el==="vaz"?Math.min(b*2,8):b*3;
  if(FX.ps.length<alvo&&Math.random()<.12)FX.ps.push(fxNew(el,cv));
  ctx.clearRect(0,0,cv.width,cv.height);
  FX.ps=FX.ps.filter(p=>{p.life+=1;p.x+=p.vx;p.y+=p.vy;const a=Math.sin(Math.PI*Math.min(1,p.life/p.max));
@@ -60,8 +60,8 @@ function showWhisper(tx,l,tp){const w=$("whisper");if(!w)return;
  w.textContent=tx;w.style.left=l;w.style.top=tp;
  w.classList.remove("on");void w.offsetWidth;w.classList.add("on");
  clearTimeout(_wh);_wh=setTimeout(()=>w.classList.remove("on"),4200);}
-function whisperLoop(){const b=bandOf(S.ruido||0),e=ELM(S.elem);
- const sig=(S.elem||"")+"|"+b+"|"+(S.ui.mute?1:0)+"|"+(S.ui.calm?1:0);
+function whisperLoop(){const b=bandOf(S.ruido||0),e=RSC(S.risco);
+ const sig=(S.risco||"")+"|"+b+"|"+(S.ui.mute?1:0)+"|"+(S.ui.calm?1:0);
  if(sig===_wsig&&_wt)return; /* render() roda a cada clique: sem mudança relevante, o ciclo em curso segue */
  _wsig=sig;clearTimeout(_wt);_wt=null;clearTimeout(_wEt);_wEt=null;
  if(!e||b<1||S.ui.mute||S.ui.calm)return;
@@ -81,7 +81,7 @@ function whisperLoop(){const b=bandOf(S.ruido||0),e=ELM(S.elem);
   whisperLoop(); /* reagenda o ciclo primeiro: ele limpa ecos pendentes */
   /* eco: o déjà vu do próprio sussurro — a mesma frase, no mesmo lugar, segundos depois */
   if(e.id==="eco"&&Math.random()<(b>=4?.5:.35))
-   _wEt=setTimeout(()=>{_wEt=null;if(S.elem==="eco"&&!S.ui.mute&&!S.ui.calm)showWhisper(tx,l,tp);},4600+Math.random()*4200);
+   _wEt=setTimeout(()=>{_wEt=null;if(S.risco==="eco"&&!S.ui.mute&&!S.ui.calm)showWhisper(tx,l,tp);},4600+Math.random()*4200);
   },delay);}
 
 /* ============ MOTOR DE GATILHOS — a ficha PERCEBE o que você faz ============
@@ -106,7 +106,7 @@ const TRIGDEF={
  click   :{min:3,cd:45000}};
 /* sem elemento, sem banda, calmo, movimento reduzido ou aba oculta: o motor nem existe.
    (mute NÃO entra: isto é texto na tela, não som — silenciar sussurros não cega a ficha) */
-const TRIGON=()=>!!(S.elem&&(TRIG[S.elem]||TRIGFX[S.elem])&&bandOf(S.ruido||0)>=1&&!S.ui.calm&&!RM()&&!document.hidden);
+const TRIGON=()=>!!(S.risco&&(TRIG[S.risco]||TRIGFX[S.risco])&&bandOf(S.ruido||0)>=1&&!S.ui.calm&&!RM()&&!document.hidden);
 let TG={bound:false,last:-1e9,cd:{},idleT:null,seed:null,act:0};
 
 function fxTrigger(tipo,dados){
@@ -115,8 +115,8 @@ function fxTrigger(tipo,dados){
  const b=bandOf(S.ruido||0);if(b<d.min)return false;
  /* o efeito visual corre com a carência dele mesmo: a cicatriz aparece mesmo quando a
     frase está em silêncio, senão o gesto ficaria sem resposta nenhuma */
- const fx=TRIGFX[S.elem]&&TRIGFX[S.elem][tipo];if(fx)fx(dados||{},b);
- const lst=TRIG[S.elem]&&TRIG[S.elem][tipo];if(!lst||!lst.length)return false;
+ const fx=TRIGFX[S.risco]&&TRIGFX[S.risco][tipo];if(fx)fx(dados||{},b);
+ const lst=TRIG[S.risco]&&TRIG[S.risco][tipo];if(!lst||!lst.length)return false;
  const now=performance.now();
  if(now-TG.last<6000+Math.random()*3000)return false; /* carência geral: uma reação por ~6–9s */
  if(now-(TG.cd[tipo]||-1e9)<d.cd)return false;        /* e cada gatilho tem a sua, mais longa */
@@ -129,7 +129,7 @@ function fxTrigger(tipo,dados){
 
 /* --- atividade do usuário: rearma o ocioso e avisa o elemento (o Germe usa para RECUAR) --- */
 function trigAct(){TG.act=performance.now();
- const fx=TRIGFX[S.elem]&&TRIGFX[S.elem].act;if(fx&&TRIGON())fx();
+ const fx=TRIGFX[S.risco]&&TRIGFX[S.risco].act;if(fx&&TRIGON())fx();
  trigIdleArm();}
 function trigIdleArm(){clearTimeout(TG.idleT);TG.idleT=null;
  if(!TG.bound)return;
@@ -163,7 +163,7 @@ function trigBind(on){if(on===TG.bound)return;TG.bound=on;
    de estado, então basta comparar o retrato anterior com o de agora. um gatilho por vez. */
 function fxTrigSync(){const on=TRIGON();
  trigBind(on);
- const s={el:S.elem||"",b:bandOf(S.ruido||0),tab:(S.ui.tab||"")+(S.ui.sess?"|s":""),
+ const s={el:S.risco||"",b:bandOf(S.ruido||0),tab:(S.ui.tab||"")+(S.ui.sess?"|s":""),
   vida:curOf("vida"),fol:curOf("fol"),sin:curOf("sin"),luc:curOf("luc")};
  const p=TG.seed;TG.seed=s;
  if(!p||p.el!==s.el||!on)return; /* primeira leitura ou troca de elemento: só semeia */
@@ -243,7 +243,7 @@ class ClimateEffect{
   ClimateEffect.all.push(this);}
 
  /* regra 4 — sem elemento, sem banda, calmo, movimento reduzido ou aba oculta: não existe */
- active(min){return S.elem===this.id&&bandOf(S.ruido||0)>=(min||1)&&!S.ui.calm&&!RM()&&!document.hidden;}
+ active(min){return S.risco===this.id&&bandOf(S.ruido||0)>=(min||1)&&!S.ui.calm&&!RM()&&!document.hidden;}
  forb(x,y){return climForbPt(this,x,y);}
  forbBox(q){return climForbBox(this,q);}
  cor(k,a){return climCor(k,a,this.fb);}
@@ -1379,7 +1379,7 @@ function vazSync(){const b=bandOf(S.ruido||0),on=VAZ.active(1);
    tudo é sobreposição efêmera — nada aqui escreve em campo, dispara oninput ou toca em S.
    o gate do elemento é a regra 4 da base: ECO é o ClimateEffect do Eco, e ecoOn é o atalho que
    as camadas de DOM (soluço, fantasma, loop) usam para pedir uma banda mínima maior. */
-const ecoOn=min=>S.elem==="eco"&&bandOf(S.ruido||0)>=(min||1)&&!S.ui.calm&&!RM()&&!document.hidden;
+const ecoOn=min=>S.risco==="eco"&&bandOf(S.ruido||0)>=(min||1)&&!S.ui.calm&&!RM()&&!document.hidden;
 const ecoModal=()=>$("modal").classList.contains("on");
 
 const ECPT=[0,10,13,17,22,28];       /* pontos guardados do rastro, por banda */
@@ -1517,7 +1517,7 @@ function _apagado(prev,now){let a=0;const m=Math.min(prev.length,now.length);
 document.addEventListener("input",e=>{const t=e.target;if(!TXIN(t))return;
  const prev=_lastVal.has(t)?_lastVal.get(t):(t.defaultValue||""),now=t.value||"";
  _lastVal.set(t,now);
- if(S.elem!=="eco"||now.length>=prev.length-2)return;
+ if(S.risco!=="eco"||now.length>=prev.length-2)return;
  const gone=_apagado(prev,now);
  if(gone.length<4)return;
  ECOBUF.push(gone.slice(0,60));if(ECOBUF.length>10)ECOBUF.shift();},{capture:true,passive:true});
@@ -1640,7 +1640,7 @@ TRIGFX.eco={erase:ecoFantasma,idle:ecoIdle,act:ecoAct,noiseup:ecoSurto};
    para outro personagem. calmar/movimento reduzido passam pelo ECO.active() da base */
 function ecoSync(){const b=bandOf(S.ruido||0),on=ecoOn(1);
  /* o buffer e as cicatrizes são desta sessão NESTE elemento: trocar de elemento zera os dois */
- if(S.elem!=="eco"){ECOBUF.length=0;ECO.mk.length=0;clearTimeout(_wEt);_wEt=null;}
+ if(S.risco!=="eco"){ECOBUF.length=0;ECO.mk.length=0;clearTimeout(_wEt);_wEt=null;}
  if(on&&b>=3){if(!_stT)stutSched();}else{clearTimeout(_stT);_stT=null;ecoStClear();}
  if(on&&b>=4){if(!_ghT)ghostSched();}else{clearTimeout(_ghT);_ghT=null;ecoGhClear();}
  /* o agendador do loop continua sendo da banda 5; o que desce para a 4 é o loop POR GATILHO,
@@ -1664,7 +1664,7 @@ function ecoSync(){const b=bandOf(S.ruido||0),on=ecoOn(1);
    um alvo por vez, movimento seco, assenta parado, acabou. raro na banda 3, frequente na 5 —
    e com um PISO de intervalo que ninguém fura, nem os gatilhos, porque é justamente ele que
    impede a banda 5 de virar "quase contínua" e recair no problema original por outro caminho. */
-const ascOn=min=>S.elem==="asc"&&bandOf(S.ruido||0)>=(min||1)&&!S.ui.calm&&!RM()&&!document.hidden;
+const ascOn=min=>S.risco==="asc"&&bandOf(S.ruido||0)>=(min||1)&&!S.ui.calm&&!RM()&&!document.hidden;
 const ascModal=()=>$("modal").classList.contains("on");
 
 /* ============ OS DOIS EIXOS ============================================================
@@ -1676,7 +1676,7 @@ const ascModal=()=>$("modal").classList.contains("on");
 const ascPerf=()=>{const v=parseInt(document.body.dataset.perf||"0",10);
  return isNaN(v)?0:Math.max(0,Math.min(100,v))/100;};
 function ascOuroSync(){const st=document.body.style;
- if(S.elem!=="asc"||S.ui.calm||RM())return void st.removeProperty("--ouro");
+ if(S.risco!=="asc"||S.ui.calm||RM())return void st.removeProperty("--ouro");
  st.setProperty("--ouro",ascPerf().toFixed(3));}
 /* o medidor não passa por render() a cada passo do stepper — ele mexe no data-perf e pronto.
    então o clima escuta o atributo: é o que faz a ficha inteira responder ao arrastar da barra
@@ -2263,7 +2263,7 @@ function ascSync(){const b=bandOf(S.ruido||0),on=ascOn(1);
    vez a cada 60-90s, por 3-5s, e SÓ no único campo de texto livre que já estava em foco
    recebendo as suas teclas. nunca em número, nunca em contador de jogo, nunca em dois campos,
    nunca em S direto. bandas 1-4 continuam 100% ilusão: ele PREFERE que você aceite. */
-const pacOn=min=>S.elem==="pac"&&bandOf(S.ruido||0)>=(min||1)&&!S.ui.calm&&!RM()&&!document.hidden;
+const pacOn=min=>S.risco==="pac"&&bandOf(S.ruido||0)>=(min||1)&&!S.ui.calm&&!RM()&&!document.hidden;
 const pacModal=()=>$("modal").classList.contains("on");
 /* nunca sobre o que está sob o cursor nem sobre o que está em edição */
 const pacLivre=el=>!el.matches(":hover")&&!(document.activeElement&&(el===document.activeElement||el.contains(document.activeElement)));
@@ -2279,7 +2279,7 @@ function pacTx(tx){if(tx.indexOf("{nome}")<0)return tx;
    a presença estivesse respondendo — e não no compasso frio de um timer --- */
 /* last começa muito no passado: a carência não deve valer para a PRIMEIRA reação da sessão */
 let PACR={bound:false,last:-1e9,t:null};
-function pacSpeak(){const b=bandOf(S.ruido||0),e=ELM("pac");if(!e)return;
+function pacSpeak(){const b=bandOf(S.ruido||0),e=RSC("pac");if(!e)return;
  const lst=susOf(e,b);
  showWhisper(pacTx(lst[Math.floor(Math.random()*lst.length)]),(8+Math.random()*70)+"%",(10+Math.random()*75)+"%");
  if(b>=4&&Math.random()<.5)pacMurmur();}

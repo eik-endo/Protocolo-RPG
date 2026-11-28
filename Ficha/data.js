@@ -1,1412 +1,43 @@
-/* ===== Protocolo 4a ed - DADOS DOS LIVROS =====
-   conteudo dos livros: alfabeto, atributos, pericias, condicoes, raizes, FARDOS,
-   sussurros por elemento, ELEMS, GRAUS, MAGIAS, TALENTOS e as BANDAS de Ruido.
-   carregado ANTES de core.js e climate.js: ambos leem estas constantes. */
-/* ============ PROTOCOLO 4ª ED — DADOS DOS LIVROS ============ */
+/* ===== Protocolo 2.0 · DADOS =====
+   o que a ficha sabe: os nomes, o alfabeto dos glifos, os atributos, as defesas, os Riscos (sem o
+   texto deles), as faixas do Ruído e os Graus. o que o jogador lê vem do livro e está no bloco
+   <livro> (gerado do livro_de_regras_completo.md). o texto de cada Risco está cifrado no bloco
+   <riscos-cifrados>, gravado por ferramentas/cifrar_riscos.js.
+   carregado ANTES de core.js e climate.js: os dois leem estas constantes. */
+
+/* ---------- os nomes: um lugar só. trocar um nome é mudar uma linha aqui ---------- */
+const NOMES={
+ risco:"Risco", riscos:"Riscos", riscado:"Riscado", visibilidade:"Visibilidade",
+ obraPrima:"Obra-prima", outroLado:"outro lado", perigo:"perigo",
+ ruido:"Ruído", marca:"Marca", vinculo:"Vínculo", senha:"senha", distorcao:"Distorção",
+ distorcoes:"Distorções", grau:"Grau", maldicao:"maldição", combustivel:"combustível",
+ arvore:"árvore", efeitosRisco:"efeitos de Risco", herege:"Herege", recusa:"recusa",
+ ancora:"Âncora", ancoras:"Âncoras", desejo:"Desejo", ferida:"Ferida", relogio:"",
+ fardo:"Fardo", raiz:"Raiz", maestria:"maestria", embalo:"Embalo", sintonia:"Sintonia",
+ perfeicao:"Perfeição", divida:"Dívida", foco:"Foco"};
+
+/* os estados de uma Âncora, na ordem do livro (regra 17) */
+const ANC_ESTADOS=["Firme","Em perigo","Tomada","Perdida","Pronta"];
+const ANC_TIPOS=["Pessoa","Lugar","Coisa","Promessa"];
+const ESTAGIOS=["Aprendiz","Veterano","Perito","Lenda"];
+const ESTAGIO_NIVEL=[1,4,8,12];
+
+/* ---------- o alfabeto dos glifos ---------- */
 const ALFA={A:"⟟",B:"⌇",C:"☊",D:"⌖",E:"⋔",F:"⟒",G:"⊬",H:"⌭",I:"⊙",J:"⟡",K:"⌬",L:"⌰",M:"⋉",N:"⌯",O:"◊",P:"⊢",Q:"⌾",R:"⟑",S:"⊕",T:"⊥",U:"⋏",V:"⌖",W:"⍜",X:"⌘",Y:"⍟",Z:"⊗"};
-function alien(s){return s.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split("").map(ch=>ALFA[ch]||ch).join("");}
+function alien(s){return s.toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g,"").split("").map(ch=>ALFA[ch]||ch).join("");}
 const W_RUIDO=alien("RUIDO"); /* ⟑⋏⊙⌖◊ */
+/* os glifos do Relógio: o mesmo alfabeto, sem repetir */
+const GLIFOS=[...new Set(Object.values(ALFA))];
 
-const ATTRS=[["car","Carne","o corpo e a força"],["ner","Nervo","velocidade e mãos"],["jui","Juízo","saber e notar"],["tem","Têmpera","o que segura a mente"],["lab","Lábia","o peso diante dos outros"]];
+/* ---------- atributos e defesas (capítulo 5, regra 13) ---------- */
+const ATTRS=[["car","Carne"],["ner","Nervo"],["jui","Juízo"],["tem","Têmpera"],["lab","Lábia"]];
+const ATTR_KEY={Carne:"car",Nervo:"ner","Juízo":"jui","Têmpera":"tem","Lábia":"lab"};
+const DEFESAS=[["res","Resistência","car","aguentar"],["esq","Esquiva","ner","sair da frente"],["von","Vontade","tem","não ceder por dentro"]];
 
-const PERICIAS=[
-["Atletismo","car"],["Briga","car"],["Força Bruta","car"],
-["Acrobacia","ner"],["Furtividade","ner"],["Pilotagem","ner"],["Pontaria","ner"],["Mãos Hábeis","ner"],
-["Investigação","jui"],["Percepção","jui"],["Medicina","jui"],["Ciências","jui"],["Tecnologia","jui"],["Engenharia","jui"],["Ocultismo","jui"],["Sobrevivência","jui"],["História","jui"],["Línguas","jui"],["Burocracia","jui"],["Mídia","jui"],
-["Coragem","tem"],["Vigor Mental","tem"],["Intuição","tem"],["Fé","tem"],
-["Diplomacia","lab"],["Persuasão","lab"],["Enganação","lab"],["Intimidação","lab"],["Liderança","lab"],["Atuação","lab"]];
-
-const CONDICOES=[
-["Atordoado","Perde a Ação no próximo turno (ainda tem o Movimento)."],
-["Caído","No chão: corpo a corpo contra você tem +1; à distância, −1. Levantar custa o Movimento."],
-["Sangrando","Perde 1 de Vida por turno até ser estabilizado."],
-["Lento","Movimento pela metade e −1 na Defesa."],
-["Vulnerável","Ataques contra você têm +1 até o seu próximo turno."],
-["Desprevenido","Sem Reação; ataques contra você têm +1. Dura até o seu primeiro turno."],
-["Cego","Desvantagem em tudo que depende de ver; ataques contra você têm +1."],
-["Confuso","Desvantagem em ações que exijam foco; o mestre pode redirecionar uma ação."],
-["Apavorado","−1 em tudo enquanto a fonte do medo estiver à vista; não se aproxima dela de vontade."],
-["Em Pânico","Você foge ou congela diante da fonte; não consegue agir contra ela."],
-["Agarrado","Não se move; escapar é uma Ação (Força Bruta ou Acrobacia contra quem agarrou)."],
-["Exausto","−1 acumulativo em testes físicos. Vigor Mental ignora um deles, 1×/cena."],
-["Envenenado","Perde Vida ou sofre −1 a cada turno, conforme a fonte, por uma duração."],
-["Semeado (X)","Condição do Germe: X de dano no fim de cada turno. Não acumula (a maior substitui). Absorção não conta. Remover: Medicina (8), fogo, ou uma cena de tratamento."],
-["Inconsciente","Caído e fora de combate: não age, e golpes de perto acertam sem rolagem."]];
-
-const RAIZES=[
-{n:"Acadêmico",f:"Entre livros e cafés ruins.",per:["Ciências","História"],prof:"idioma extra, etiqueta acadêmica",rs:4000,item:"laptop velho + credencial universitária",c:["Erudição","1×/sessão, sabe um fato acadêmico sem teste."]},
-{n:"Detetive Particular",f:"Já seguiu marido infiel demais.",per:["Investigação","Percepção"],prof:"arrombamento, etiqueta do submundo",rs:3500,item:"distintivo falso + câmera + caderninho",c:["Faro","+1 para perceber mentira ou ocultação."]},
-{n:"Ex-Policial",f:"Saiu da corporação. As razões variam.",per:["Pontaria","Intimidação"],prof:"Armas Restritas, veículos comuns",rs:5000,item:"arma registrada + colete usado",c:["Contatos na Corporação","1×/sessão, uma informação ou favor de alguém na ativa."]},
-{n:"Profissional de Saúde",f:"Plantões ensinaram a não dormir.",per:["Medicina","Coragem"],prof:"ferramentas médicas",rs:8000,item:"kit médico + acesso a hospital",c:["Mãos Calejadas","Estabilizar não o abala; +1 em Medicina sob estresse."]},
-{n:"Hacker / TI",f:"Mora mais na internet que no corpo.",per:["Tecnologia","Mídia"],prof:"ferramentas técnicas, inglês técnico",rs:6000,item:"setup potente + HDs suspeitos",c:["Pegada Digital","1×/sessão, acha online algo trabalhoso."]},
-{n:"Operário / Técnico",f:"Conserta o que os outros quebram.",per:["Engenharia","Força Bruta"],prof:"ferramentas técnicas, veículos comuns",rs:2500,item:"caixa de ferramentas + veículo velho",c:["Jeitinho","Improvisa um conserto ou solução mecânica."]},
-{n:"Religioso",f:"Fé inabalável — até ver coisas.",per:["Fé","Persuasão"],prof:"etiqueta religiosa, idioma litúrgico",rs:2000,item:"símbolo religioso + texto sagrado",c:["Conforto Espiritual","1×/cena, recupera 1 de Lucidez de um aliado."]},
-{n:"Artista",f:"Vive de aplausos e contas atrasadas.",per:["Atuação","Diplomacia"],prof:"etiqueta artística, idioma extra",rs:3000,item:"equipamento de palco + guarda-roupa",c:["Plateia na Mão","1×/cena, +2 para cativar um público."]},
-{n:"Herdeiro",f:"Nunca trabalhou — e faz questão.",per:["Diplomacia","Persuasão"],prof:"etiqueta da alta sociedade, veículos comuns",rs:60000,item:"carro bom + contatos influentes",c:["Carteira Recheada","1×/sessão, resolve com dinheiro (dentro do plausível)."]},
-{n:"Lutador",f:"O corpo é o currículo.",per:["Briga","Atletismo"],prof:"armas brancas",rs:3000,item:"equipamento de treino + troféus",c:["Instinto de Ringue","+1 para agir primeiro num confronto físico."]},
-{n:"Motorista",f:"Conhece a cidade melhor que o GPS — que nem existe ainda.",per:["Pilotagem","Mídia"],prof:"veículos comuns e especiais",rs:2000,item:"veículo confiável + as ruas na cabeça",c:["Atalho","1×/sessão, conhece uma rota mais rápida ou uma saída."]},
-{n:"Ex-Militar",f:"Treinado para o pior.",per:["Furtividade","Força Bruta"],prof:"Armas Militares, explosivos, etiqueta militar",rs:5000,item:"equipamento tático + documentos antigos",c:["Treinamento","+1 contra ser pego de surpresa."]},
-{n:"Jornalista",f:"Faz a pergunta que ninguém quer.",per:["Investigação","Mídia"],prof:"idioma extra, etiqueta da imprensa",rs:4000,item:"credencial + gravador + contatos",c:["Fonte Confiável","1×/sessão, conhece quem sabe do assunto."]},
-{n:"Sobrevivente das Ruas",f:"A vida ensinou na marra.",per:["Furtividade","Sobrevivência"],prof:"arrombamento, etiqueta do submundo",rs:500,item:"mochila + uma rede marginal",c:["Faro de Perigo","+1 para sentir encrenca chegando."]},
-{n:"Funcionário Genérico",f:"Já viu de tudo no trabalho.",per:["Burocracia","Diplomacia"],prof:"etiqueta corporativa, veículos comuns",rs:3500,item:"crachá + conhecimento de processos",c:["Sobrevivente Corporativo","1×/sessão, sabe a papelada ou a pessoa que resolve."]},
-{n:"Interior / Mateiro",f:"Cresceu perto do silêncio.",per:["Sobrevivência","Percepção"],prof:"Armas Restritas (caça), veículos comuns",rs:1500,item:"facão + o saber do mato e dos bichos",c:["Filho da Terra","+1 em ambiente natural ou rural."]},
-{n:"Investigador do Oculto",f:"Lê fóruns estranhos de madrugada.",per:["Ocultismo","Mídia"],prof:"idioma morto, etiqueta de cultos",rs:2500,item:"anotações + amuleto duvidoso",ruido:1,c:["Já Vi Isso Antes","1×/sessão, reconhece um padrão sobrenatural."]}];
-
-/* ---- FARDOS (Dossiê de Fardos, 4ª ed.) ---- */
-/* h = habilidade: {n:nome, cst:custo, ac:ação+frequência, sab:sabor, ef:efeito, req?{nv,ruido,req}} */
-const FARDOS={
-"Casca-Grossa":{f:"Quando o mundo mostra os dentes, alguém mostra os punhos.",vida:3,comb:"fol",cv:2,tre:["Briga","Atletismo","Força Bruta"],profs:"armas brancas, fogo leves, proteções",
-base:[
-{n:"Não Passa",cst:"—",ac:"Passiva",
- sab:"Você não é um obstáculo que se contorna. É a parede que decide o fim do corredor.",
- ef:"Nunca sofre penalidade de improviso ou de não-proficiência com armas. Inimigos não te ultrapassam sem dar a volta (gasta o Movimento deles). Inimigo adjacente que ataca um aliado seu em vez de você faz isso com −1. Você não pode ser empurrado nem derrubado contra a vontade."},
-{n:"Investida",cst:"—",ac:"Ação",
- sab:"Você não corre até o inimigo. Você chega nele.",
- ef:"Mova-se até o deslocamento total e ataque no fim. Se avançou 3m+ em linha reta, +1 de dano. Parcial: você termina exposto (o alvo ganha +1 contra você até seu próximo turno). Total: escolha — o alvo fica Caído ou Atordoado; se bateu num obstáculo, agrava (dano +1). Crítico: ambos, Caído e Atordoado."},
-{n:"Encaixar o Golpe",cst:"—",ac:"Reação · 1×/cena (2×/cena no nível 8)",
- sab:"O golpe que era do seu amigo agora é seu. Você aguenta.",
- ef:"Quando você ou um aliado adjacente é atingido, receba o golpe no lugar dele e reduza aquele dano pela metade (arredonda p/ baixo)."}
-],
-esc:[
-{n:"Muralha",cst:"1 Fôlego (só na parte de Reação)",ac:"Ação (+ Reação opcional)",
- sab:"Enquanto você estiver de pé, ninguém atrás de você cai.",
- ef:"+2 no seu Limiar de Defesa até seu próximo turno. Como Reação (1 Fôlego), intercepte um ataque contra um aliado adjacente, somando sua Carne ao Limiar de Defesa dele contra aquele golpe."},
-{n:"Empurrão de Guerra",cst:"—",ac:"Ação",
- sab:"Às vezes o melhor lugar pra bater é a parede atrás dele.",
- ef:"Ataque com dano pela metade. Parcial: alvo empurrado 3m ou Caído (você escolhe). Total: você escolhe empurrão ou queda, +1 de dano se ele bater em obstáculo."},
-{n:"Desarme Brutal",cst:"1 Fôlego",ac:"Ação",
- sab:"A arma dele não serve pra nada no chão do outro lado da sala.",
- ef:"Força Bruta oposta contra o alvo. No sucesso, a arma dele voa para longe."},
-{n:"Rugir",cst:"—",ac:"Ação Livre · 1×/cena",
- sab:"Alguns não precisam apanhar pra decidir que não vale a pena.",
- ef:"Um inimigo à sua escolha testa Coragem (7) ou fica Apavorado de você."},
-{n:"Castigo",cst:"—",ac:"Gatilho",
- sab:"Bater no seu amigo na sua frente foi o último erro dele.",
- ef:"Quando um inimigo adjacente ataca um aliado seu, faça um ataque de oportunidade nele."},
-{n:"Quebra-Guarda",cst:"1 Fôlego",ac:"Ação · NV 6",
- sab:"Não existe blindagem que você não amasse com tempo suficiente.",
- ef:"Seu ataque ignora a Absorção do alvo. Total: a Absorção dele cai 1 até ser reparada.",
- req:{nv:6}}
-],
-mae:[{n:"Berserker",s:"a dor como combustível",
- regra:{n:"Risco da Fúria",ef:"Você tem um medidor de Fúria (0–6 baseado no estágio), começa cada cena em 0. Sobe +1 sempre que você sofre dano ou reduz um inimigo a 0. Não desce sozinho — só cai ao fim da cena ou quando gasta Fúria numa manobra. Cada ponto de Fúria: +1 de dano corpo a corpo a cada 2 pontos; −1 na Defesa a cada 2 pontos. No início do turno, se Fúria ≥4, teste Coragem (Limiar = a própria Fúria) — falhou, ataca a criatura mais próxima, amiga ou inimiga, antes de qualquer outra ação."},
- medidor:{chave:"furia",nome:"Fúria",min:0,tetos:[6,6,6,9],reset:"cena"},
- st:[
-  [
-   {n:"Entrar em Fúria",cst:"—",ac:"Ação Livre · 1×/cena",
-    sab:"Você para de segurar.",
-    ef:"Ligue a Fúria. Enquanto ativa, você é imune a Apavorado e Em Pânico, e o medidor começa a operar (subir e pesar). Desligar é Ação Livre, mas zera o medidor — recomeçar custa uma cena."},
-   {n:"Primeiro Sangue",cst:"—",ac:"Passiva",
-    sab:"A primeira ferida é a que abre a torneira.",
-    ef:"Quando você entra em Fúria, ganhe imediatamente 1 ponto de Fúria. Se você começou o turno tendo sofrido dano desde seu último turno, o próximo ataque contra o agressor ganha +1 além do bônus da maré."}
-  ],
-  [
-   {n:"Golpe de Maré",cst:"gasta 2 de Fúria",ac:"Gatilho (ao acertar um ataque corpo a corpo)",
-    sab:"Você sangra a própria maré pra que o golpe leve tudo junto.",
-    ef:"Queime 2 pontos do medidor pra transformar o acerto: o alvo é jogado ao chão (Caído) e o dano vira dano máximo em vez de rolado. Você escolhe usar isto depois de saber que acertou, mas antes de rolar o dano."},
-   {n:"Ignorar a Ferida",cst:"—",ac:"Reação · 1×/cena",
-    sab:"Dor é informação. Você desligou o aviso.",
-    ef:"Ao sofrer uma condição (Atordoado, Lento, Sangrando, etc.), ignore completamente o efeito dela por 1 turno — mas ganhe 1 de Fúria (a dor foi engolida, não some)."}
-  ],
-  [
-   {n:"Não Vou Cair",cst:"—",ac:"Passiva",
-    sab:"O corpo já morreu. A maré não percebeu ainda.",
-    ef:"Em Fúria, ao chegar a 0 de Vida, você não cai — segue de pé e agindo até o fim do seu próximo turno. Se você reduzir um inimigo a 0 nesse intervalo, ganhe 2 de Fúria e a contagem reinicia. Só cai quando terminar um turno em 0 sem ter matado ninguém nele."},
-   {n:"Frenesi",cst:"—",ac:"Gatilho",
-    sab:"Um caiu. O mundo tem mais.",
-    ef:"Ao reduzir um inimigo a 0, mova-se até um novo alvo ao alcance e ataque de graça."}
-  ],
-  [
-   {n:"Maré Vermelha",cst:"—",ac:"Passiva",
-    sab:"Não há mais fundo. Só o vermelho.",
-    ef:"O teto da Fúria sobe para 9. Nos pontos 7–9, o bônus de dano continua escalando (+4 em F8), mas o Risco passa a ser testado todo turno em Fúria, não só quando falha — e um teste falho ali significa que você ataca todos os adjacentes, aliados inclusive.",
-    req:{nv:12}},
-   {n:"Avatar da Carnificina",cst:"gasta toda a Fúria (mínimo 6)",ac:"Ação · 1×/sessão",
-    sab:"Você entrega o último fio de gente que ainda restava.",
-    ef:"Queime o medidor inteiro (precisa estar em 6+) para um turno de violência absoluta: ataques sem custo, sem limite de alvos adjacentes, ignora Absorção, e nenhuma condição te afeta. Ao fim do turno, a Fúria volta a 0 e você fica Exausto pela cena.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Sentinela",s:"a muralha que protege",
- regra:{n:"Guarda + Vigília",ef:"No seu turno, gastar a Ação para assumir a Guarda projeta uma zona de alcance Curto ao seu redor até seu próximo turno. Enquanto ativa: você começa com 1 ficha de Vigília e ganha +1 sempre que um inimigo dispara um gatilho seu dentro da zona (ele se move dentro dela, ataca um aliado seu, ou tenta atravessá-la — cada gatilho também dá uma Reação). Vigília não usada some quando a Guarda cai. Sem Guarda ativa, você é um Casca-Grossa comum."},
- medidor:{chave:"vigilia",nome:"Vigília",min:0,tetos:[5,5,5,99],reset:"cena"},
- st:[
-  [
-   {n:"Assumir a Guarda",cst:"—",ac:"Ação",
-    sab:"Os pés se plantam. Daqui você não sai — e ninguém passa.",
-    ef:"Ative a Guarda (zona Curto, até seu próximo turno) e ganhe 1 Vigília. Enquanto ativa, você não pode ser empurrado nem forçado a sair dela, e sua Defesa ganha +1."},
-   {n:"Interpor",cst:"1 Vigília",ac:"Reação (gatilho: inimigo ataca um aliado na zona)",
-    sab:"O golpe encontra você no caminho.",
-    ef:"Redirecione para você um ataque contra um aliado na sua Guarda, ou some sua Carne ao Limiar de Defesa dele contra aquele golpe. Você escolhe qual, depois de saber o ataque."}
-  ],
-  [
-   {n:"Castigo de Guarda",cst:"1 Vigília",ac:"Reação (gatilho: inimigo se move na zona ou atravessa)",
-    sab:"Cada passo aqui dentro é pago.",
-    ef:"Ataque de oportunidade contra quem disparou o gatilho. Se acertar, o deslocamento dele acaba na hora (para onde está) e ele fica Lento até o fim do turno dele."},
-   {n:"Prender",cst:"2 Vigília",ac:"Reação",
-    sab:"Você fecha a mão. Ele não vai a lugar nenhum.",
-    ef:"Um inimigo na zona fica Preso (não pode sair da zona nem se aproximar de outro alvo; só pode agir contra você ou tentar se soltar com Força Bruta oposta)."}
-  ],
-  [
-   {n:"Muralha Viva",cst:"—",ac:"Passiva",
-    sab:"A zona não é um lugar. É você.",
-    ef:"O alcance da Guarda sobe para Médio e ela passa a te acompanhar quando você se move (não precisa reassumir). Aliados inteiramente dentro da sua Guarda ganham +1 na Defesa."},
-   {n:"Revide em Cadeia",cst:"3 Vigília",ac:"Reação · 1×/rodada",
-    sab:"Um errou. Todos entenderam.",
-    ef:"Quando você acerta uma Reação de Castigo, gaste 3 Vigília para que todos os inimigos na zona testem Coragem (7) ou fiquem Lentos e percam a chance de se mover no próximo turno deles."}
-  ],
-  [
-   {n:"Zona de Execução",cst:"—",ac:"Passiva",
-    sab:"Aqui dentro, o tempo é seu.",
-    ef:"Não há mais limite de Reações por rodada dentro da Guarda — cada gatilho que um inimigo dispara, você pode responder, desde que tenha Vigília. O teto de Vigília deixa de existir: acumule quanto o inimigo te der.",
-    req:{nv:12}},
-   {n:"A Última Linha",cst:"toda a Vigília (mínimo 4)",ac:"Reação · 1×/sessão (gatilho: um aliado na zona chegaria a 0)",
-    sab:"Enquanto você respira, ele não cai.",
-    ef:"Queime toda a Vigília (4+) para anular completamente o golpe que derrubaria um aliado na sua Guarda — dano zero — e contra-atacar o agressor com dano máximo automático.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Duelista",s:"um inimigo de cada vez",
- regra:{n:"Foco + Ímpeto",ef:"Como Ação Livre, marque um inimigo como seu Foco (só um por vez; remarcar é Ação Livre). Contra o Foco: +1 para acertar, e ignora a penalidade de estar em desvantagem numérica contra ele; toda vez que acerta o Foco, ganha 1 de Ímpeto (máx. conforme estágio). Fora isso, enquanto houver 2+ inimigos adjacentes a você, sua Defesa é −1."},
- medidor:{chave:"impeto",nome:"Ímpeto",min:0,tetos:[3,3,5,8],reset:"cena"},
- st:[
-  [
-   {n:"En Garde",cst:"—",ac:"Passiva",
-    sab:"O peso certo no pé certo. Você já leu o duelo antes de ele começar.",
-    ef:"Com uma arma leve, seu deslocamento não provoca reações do seu Foco, e você pode se reposicionar (passo de 1m) de graça uma vez por turno."},
-   {n:"Finta",cst:"1 Ímpeto",ac:"Ação (declare antes de atacar o Foco) · Manobra",
-    sab:"Você mostra um golpe que nunca vem.",
-    ef:"O Foco não pode usar Reação contra este ataque e testa Coragem (7); se falhar, você tem +2 e o acerto abre a guarda dele (o próximo ataque de qualquer aliado contra ele, nesta rodada, ganha +2)."}
-  ],
-  [
-   {n:"Riposte",cst:"1 Ímpeto",ac:"Reação (gatilho: o Foco erra um ataque contra você) · Manobra",
-    sab:"O erro dele é o seu convite.",
-    ef:"Responda com um ataque imediato. Se acertar, além do dano, recupere o Ímpeto gasto."},
-   {n:"Ponto Fraco",cst:"2 Ímpeto",ac:"Ação (declare antes de atacar o Foco) · Manobra",
-    sab:"Você viu onde a armadura não cobre. Ou a alma.",
-    ef:"Este ataque ignora a Absorção do Foco e, num Total, aplica uma condição à escolha entre Sangrando, Lento ou Cego."}
-  ],
-  [
-   {n:"Tempo Perfeito",cst:"—",ac:"Passiva",
-    sab:"Não é mais rápido. É na hora exata.",
-    ef:"Sempre que seu Foco fica sem nenhum outro inimigo por perto (um duelo 1×1), você ganha 1 de Ímpeto no início de cada um dos seus turnos."},
-   {n:"Desarme Magistral",cst:"2 Ímpeto",ac:"Ação (declare antes de atacar o Foco) · Manobra",
-    sab:"A arma dele agora é sua, ou é do chão. Ele que escolha.",
-    ef:"Num acerto, o Foco é desarmado (a arma voa a Curto) e fica com −2 para agir até recuperá-la ou sacar outra. Contra inimigos sem arma, ele perde a próxima Reação."}
-  ],
-  [
-   {n:"Mestre-de-Armas",cst:"—",ac:"Passiva",
-    sab:"Você não trava mais. Cada troca de lâminas te ensina a próxima.",
-    ef:"Você pode declarar duas Manobras diferentes no mesmo turno (pagando as duas), e acertar o Foco recupera 2 de Ímpeto em vez de 1.",
-    req:{nv:12}},
-   {n:"Golpe de Mestre",cst:"5 Ímpeto",ac:"Ação · 1×/sessão (declare contra o Foco) · Manobra",
-    sab:"Toda a conversa levava a esta frase.",
-    ef:"Acerto automático, dano máximo, ignora Absorção, e o Foco testa Resistência (Limiar = seu dano) ou é imediatamente incapacitado (inconsciente ou morto, sua escolha). Contra alvos que sobrevivem, ficam Atordoados e Sangrando.",
-    req:{nv:12}}
-  ]
- ]}]},
-
-"Investigador":{f:"Todo mundo vê. Quase ninguém olha.",vida:2,comb:"sin",cv:2,tre:["Investigação","Percepção","Intuição"],profs:"arrombamento, fotografia e escuta, etiqueta do submundo",
-base:[
- {n:"Linha de Raciocínio",cst:"—",ac:"Ação Livre · 1×/cena",
-  sab:"Duas peças soltas. Você vê a linha entre elas.",
-  ef:"Declare uma conexão entre duas pistas encontradas. Plausível? O mestre confirma e dá um rumo concreto (lugar, nome, próximo passo). Se for um salto, role Investigação (7): sucesso confirma; falha diz que a conexão é real, mas falta uma peça — o mestre diz de que tipo."},
- {n:"Olhar Treinado",cst:"—",ac:"Ação Livre · 1×/cena",
-  sab:"Todo mundo vê a sala. Você vê o que está errado nela.",
-  ef:"+2 numa Investigação ou Percepção feita com calma. Pode perguntar ao mestre: o que aqui está fora do lugar? — resposta honesta, mesmo num Parcial."},
- {n:"Nunca Esquece o Caso",cst:"—",ac:"Passiva",
-  sab:"A campanha inteira está guardada, palavra por palavra.",
-  ef:"Memória perfeita de toda pista da campanha; 1×/sessão pede ao mestre que recite uma palavra por palavra. +1 contra tentativas de alterar ou confundir suas memórias — inclusive sobrenaturais."}
-],
-esc:[
- {n:"Reconstituição",cst:"1 Sintonia",ac:"Ação",
-  sab:"A cena ainda guarda o que aconteceu. Você só precisa ler.",
-  ef:"Investigação (7) numa cena. Parcial: um quadro congelado — o essencial. Total: uma sequência curta — o quê e em que ordem. Crítico: + um detalhe que ninguém deveria saber. É dedução, não magia: não vê o que não deixou rastro."},
- {n:"Conexões Improváveis",cst:"—",ac:"1×/sessão · NV 6",
-  sab:"Você aponta a ligação. E o mundo descobre que ela sempre existiu.",
-  ef:"Declare uma ligação entre dois elementos da campanha. Plausível? Vira verdade. Se o mestre julgar falsa, você ganha em vez disso uma pista real sobre por que NÃO se conectam.",
-  req:{nv:6}},
- {n:"Perfil",cst:"—",ac:"Ação (uma cena de estudo) · NV 4",
-  sab:"Você não adivinha o próximo passo dele. Você já sabe.",
-  ef:"Estude um suspeito e monte o Perfil. Contra ele: +1 para antecipar/opor, e 1×/cena pergunte ao mestre qual o próximo passo dele? — resposta honesta em uma frase.",
-  req:{nv:4}},
- {n:"Faro de Mentira",cst:"—",ac:"Passiva · NV 6",
-  sab:"A mentira tem um cheiro. Você aprendeu a senti-lo.",
-  ef:"Quando mentem diretamente para você, você sente (a mentira, não a verdade). Enganadores sobrenaturais forçam teste oposto: sua Intuição vs a Enganação deles.",
-  req:{nv:6}},
- {n:"Pressão Psicológica",cst:"—",ac:"Ação (interrogatório) · Req. Linha de Raciocínio",
-  sab:"Todo mundo entrega alguma coisa. Basta apertar o lugar certo.",
-  ef:"+2 em interrogatórios. Parcial: o alvo revela uma verdade. Total: você também descobre o que ele teme perder.",
-  req:{req:"Linha de Raciocínio"}},
- {n:"Vasculhar",cst:"—",ac:"Ação estendida",
-  sab:"O que foi escondido com cuidado foi escondido de gente comum.",
-  ef:"Percepção (7). Parcial: acha o óbvio escondido. Total: + um item ou pista guardada com cuidado. Crítico: + algo que o próprio dono esqueceu que tinha."}
-],
-mae:[
-{n:"Detetive",s:"a mente que resolve",
- regra:{n:"Dedução",ef:"Você acumula Deduções coletando e conectando informação — cada pista notada, contradição ou detalhe fora do lugar rende 1. Gasta Deduções para declarar conclusões que viram verdade, antecipar comportamentos e expor fraquezas. A Dedução persiste enquanto o caso estiver aberto; resolver ou abandonar o mistério a zera. Sem informação para coletar, você fica sem munição."},
- medidor:{chave:"deducao",nome:"Dedução",min:0,tetos:[5,8,8,99],reset:"sessao"},
- st:[
-  [
-   {n:"Raciocínio",cst:"—",ac:"Ação Livre · 1×/turno",
-    sab:"Você olha a mesma coisa que todos e vê o que ninguém viu.",
-    ef:"Observe uma cena, pessoa ou objeto e ganhe 1 Dedução; o mestre responde honestamente uma pergunta dedutiva ('o que está errado aqui?', 'o que ele esconde?', 'o que aconteceu antes?')."},
-   {n:"Elementar",cst:"gasta 1 Dedução",ac:"Ação Livre",
-    sab:"É óbvio, quando se sabe olhar.",
-    ef:"Declare uma conclusão plausível sobre o caso — o mestre confirma ou aponta a peça que falta. Contra um alvo estudado, use para prever o próximo passo dele (age depois de você saber) ou expor uma fraqueza (+2 na próxima ação contra ele)."}
-  ],
-  [
-   {n:"O Palácio Mental",cst:"—",ac:"Passiva",
-    sab:"Nada que você percebeu se perde. Está tudo guardado, catalogado, esperando.",
-    ef:"Teto de Dedução sobe para 8, e você retém tudo com perfeição — 1×/sessão, peça ao mestre que recite uma informação da campanha palavra por palavra. Pode gastar Deduções fora de combate para resolver um enigma na hora."},
-   {n:"A Única Explicação",cst:"gasta 3 Deduções",ac:"Ação · 1×/cena",
-    sab:"Eliminado o impossível, o que resta, por mais improvável, é a verdade.",
-    ef:"Force uma revelação sobre o mistério atual: o mestre deve te entregar uma verdade central e concreta (a identidade do culpado, a localização do escondido, o método, o elo que faltava)."}
-  ],
-  [
-   {n:"Sempre um Passo à Frente",cst:"gasta Deduções",ac:"Reação",
-    sab:"Você já tinha previsto isto. Na verdade, contava com isso.",
-    ef:"Revele que você antecipou o que acabou de acontecer: declare retroativamente uma preparação sua que se encaixa (já sabia da armadilha, já tinha o antídoto, já postou alguém ali). Quanto mais Deduções gasta, maior a preparação que você 'sempre teve'."},
-   {n:"Leitura Fria",cst:"—",ac:"Ação Livre",
-    sab:"Cinco segundos olhando e você sabe mais sobre a situação do que quem vive nela.",
-    ef:"Ao entrar em qualquer cena ou encontrar qualquer pessoa, o mestre te entrega de graça um punhado de deduções imediatas — quem manda, quem mente, a tensão oculta, onde está o perigo, o que está fora do lugar."}
-  ],
-  [
-   {n:"A Mente Absoluta",cst:"—",ac:"Passiva",
-    sab:"Você não resolve mais casos. Você vê a solução no instante em que vê o problema.",
-    ef:"Você gera Deduções continuamente, e suas conclusões deixam de precisar de confirmação — quando declara uma dedução plausível, ela é verdade, e a realidade do caso se conforma a ela (no que o mestre não estabeleceu explicitamente em contrário).",
-    req:{nv:12}},
-   {n:"Caso Encerrado",cst:"gasta 8 Deduções",ac:"Ação · 1×/campanha",
-    sab:"Você reúne todos numa sala. E revela a coisa inteira, do começo ao fim, sem uma peça fora do lugar.",
-    ef:"Resolva, de uma vez e por completo, um mistério de qualquer escala. O mestre entrega a verdade total e todas as implicações; você declara como usar essa verdade, e a revelação vira uma arma (expõe o vilão, desfaz seu plano, dá ao grupo o que precisa para vencer).",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Forense",s:"a cena fala",
- regra:{n:"Vestígios",ef:"Você reconstrói o passado a partir do que ficou. Coleta Vestígios examinando cenas, corpos, objetos e locais — cada exame minucioso rende fragmentos do que se passou ali. Gasta Vestígios para montar reconstruções cada vez mais completas. Reviver eventos violentos ou anômalos custa Lucidez: você não lê o massacre, você o revive."},
- medidor:{chave:"vestigios",nome:"Vestígios",min:0,tetos:[5,8,8,99],reset:"sessao"},
- st:[
-  [
-   {n:"Exame",cst:"—",ac:"Ação",
-    sab:"Você toca o que ficou e ele começa a contar.",
-    ef:"Examine uma cena, corpo ou objeto e ganhe 1 Vestígio; o mestre entrega um fato concreto sobre o que aconteceu ali (como, com o quê, há quanto tempo, por quem). Identifica automaticamente causas de morte, tipos de dano, resíduos, o que foi movido."},
-   {n:"Reconstituição",cst:"gasta Vestígios (1–3)",ac:"Ação",
-    sab:"Você fecha os olhos e a cena se remonta, quadro a quadro.",
-    ef:"Reconstrua o evento passado de uma cena. 1: um quadro congelado. 2: a sequência (o quê, em que ordem). 3: a cena inteira em movimento. Reviver eventos violentos ou anômalos custa 1 Lucidez. Não vê o que não deixou rastro material."}
-  ],
-  [
-   {n:"O Corpo Não Mente",cst:"—",ac:"Passiva",
-    sab:"As pessoas mentem. A carne, os objetos e a poeira, nunca.",
-    ef:"Teto de Vestígios sobe para 8. Extrai de restos físicos verdades que testemunhas jamais dariam. Contra tentativas de forjar ou limpar uma cena, você percebe a fraude (a cena 'arrumada' grita mais alto que uma bagunçada)."},
-   {n:"Prova Irrefutável",cst:"gasta 3 Vestígios",ac:"Ação",
-    sab:"Você não afirma. Você demonstra, e não há como negar.",
-    ef:"Transforme sua reconstrução em fato inegável: o que você reconstruiu é aceito como verdade por qualquer um confrontado com a prova (PNJs cedem, aliados ganham certeza acionável, mentiras sobre o evento se desfazem)."}
-  ],
-  [
-   {n:"Autópsia do Impossível",cst:"gasta Vestígios (+ Lucidez)",ac:"Ação estendida",
-    sab:"O monstro também deixa restos. E restos você sabe interrogar.",
-    ef:"Aplique o método forense ao anômalo: de uma carcaça sobrenatural, do rastro de um ritual, dos destroços de uma manifestação, reconstrua o que era, o que fez, de onde veio e — o mais valioso — como foi ferido ou como pode ser. Cada reconstrução anômala custa Lucidez."},
-   {n:"A Cena Completa",cst:"gasta 5 Vestígios",ac:"Ação · 1×/cena",
-    sab:"Não um quadro. Não uma sequência. Tudo. Como se você tivesse estado lá o tempo todo.",
-    ef:"Reviva um evento passado de forma total e imersiva — você 'assiste' à cena inteira desenrolar em tempo real, de todos os ângulos, podendo pausar e focar detalhes. Nada relevante escapa."}
-  ],
-  [
-   {n:"Memória da Matéria",cst:"—",ac:"Passiva",
-    sab:"Tudo que existe se lembra do que tocou. Você aprendeu a linguagem.",
-    ef:"Você gera Vestígios continuamente e lê o passado de qualquer coisa física ao toque, instantaneamente, sem precisar de uma 'cena' preparada. O tempo deixa de apagar rastros: reconstrua eventos de séculos atrás tão bem quanto os de ontem.",
-    req:{nv:12}},
-   {n:"Reconstituição Absoluta",cst:"gasta 8 Vestígios (+ Lucidez pesada)",ac:"Ação estendida · 1×/campanha",
-    sab:"Você reúne cada resto, cada fragmento. E o que foi destruído volta a acontecer diante de você, inteiro.",
-    ef:"Reconstrua por completo um evento de qualquer escala, por mais antigo, oculto ou apagado que seja. A cena se remonta em totalidade absoluta, sem lacunas, sem possibilidade de mentira. Custa Lucidez pesada, mas entrega a verdade histórica inteira.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Caçador do Oculto",s:"o que persegue o impossível",
- regra:{n:"O Caso",ef:"Você monta dossiês sobre ameaças anômalas. Sobre uma criatura, culto ou entidade específica, acumula Conhecimento pesquisando, observando, entrevistando sobreviventes, examinando vítimas. Quanto mais Conhecimento sobre um alvo, mais consegue combatê-lo. O Conhecimento é específico e não se transfere para outra ameaça. Estudar o oculto de perto custa Lucidez."},
- medidor:{chave:"conhecimento",nome:"Conhecimento",min:0,tetos:[5,8,8,99],reset:"sessao"},
- st:[
-  [
-   {n:"Montar o Dossiê",cst:"—",ac:"Ação (pesquisa/observação)",
-    sab:"Você começa uma pasta. No fim, ela terá tudo que aquela coisa não queria que soubessem.",
-    ef:"Abra um dossiê sobre uma ameaça anômala e ganhe 1 Conhecimento ao pesquisá-la. Cada Conhecimento revela um fato utilizável: um comportamento, uma origem, uma pista de fraqueza. Estudo direto e próximo pode custar 1 Lucidez."},
-   {n:"Ponto Fraco",cst:"gasta 1 Conhecimento",ac:"Ação Livre",
-    sab:"Toda coisa que não deveria existir tem uma rachadura por onde a realidade a agarra.",
-    ef:"Revele e explore uma fraqueza de um alvo anômalo: por uma cena, você e seus aliados ignoram uma de suas defesas/imunidades, ou ganham +2 contra ele, ou sabem como neutralizar um de seus poderes."}
-  ],
-  [
-   {n:"Protocolo de Contenção",cst:"gasta Conhecimento",ac:"Ação",
-    sab:"Você sabe o que ele odeia, o que o prende, e o que o faz recuar. E trouxe tudo.",
-    ef:"Aplique uma contramedida específica que você preparou contra a ameaça estudada: uma barreira que ela não cruza, uma substância que a fere de verdade, um símbolo que a detém, uma condição que a expõe."},
-   {n:"Eu Já Vi Isso Antes",cst:"—",ac:"Passiva",
-    sab:"Nomes, sintomas, padrões. Você reconhece o horror pela silhueta.",
-    ef:"Teto de Conhecimento sobe para 8. Ao encontrar uma ameaça anômala, mesmo sobre algo que não estudou, o mestre te dá uma pista inicial se ela se parecer com algo dos seus arquivos. Você começa cada caça já com um palpite fundamentado."}
-  ],
-  [
-   {n:"Caçador Experiente",cst:"—",ac:"Passiva",
-    sab:"Você não teme mais o escuro. Você o catalogou.",
-    ef:"Montar dossiês fica muito mais rápido. Contra ameaças com dossiê, você é imune ao medo que elas causam, resiste melhor aos seus efeitos anômalos, e a Lucidez que elas custam a você cai."},
-   {n:"A Fraqueza Fatal",cst:"gasta 5 Conhecimento",ac:"Ação · 1×/cena",
-    sab:"Toda lenda diz como o monstro morre. Você descobriu qual lenda era verdade.",
-    ef:"Revele a fraqueza fatal de um alvo anômalo — a condição específica sob a qual ele é vulnerável de verdade. Enquanto ela for explorada, a criatura perde suas proteções sobrenaturais e pode ser derrotada como algo mortal."}
-  ],
-  [
-   {n:"Enciclopédia do Abismo",cst:"—",ac:"Passiva",
-    sab:"Não há mais monstro novo. Só variações de coisas que você já arquivou.",
-    ef:"Você gera Conhecimento continuamente e mantém dossiês ilimitados; contra quase qualquer ameaça anômala, já tem informação utilizável de imediato. Imune ao medo sobrenatural em geral, e reconhece natureza, origem e fraqueza provável de um horror quase instantaneamente.",
-    req:{nv:12}},
-   {n:"O Nome Verdadeiro",cst:"gasta 8 Conhecimento",ac:"Ação · 1×/campanha",
-    sab:"Você descobriu o que ele é de verdade. E dizer isso em voz alta é a arma mais afiada que existe.",
-    ef:"Exponha a natureza verdadeira e completa de uma ameaça anômala de grande escala — o que é, de onde veio, como existe, e o que pode desfazê-lo. Munido dessa verdade, aplique a única coisa capaz de derrotá-lo: banir, selar, destruir ou quebrar o impossível.",
-    req:{nv:12}}
-  ]
- ]}
-]},
-
-"Médico":{f:"Você decide quem vira cadáver.",vida:2,comb:"sin",cv:2,tre:["Medicina","Ciências","Intuição"],profs:"ferramentas médicas, veículos comuns, acesso hospitalar",
-regra:{n:"Cura-Base",cst:"1 Sintonia",ac:"Ação · Toque",
- sab:"Você não faz milagre. Você compra tempo — e cobra do próprio poço.",
- ef:"Em condições calmas, cura automática de 1d2 + Juízo. Sob pressão (combate, perigo), exige Medicina (7). Falha: cura metade e você se expõe. Parcial: cura normal. Total: cura +1. Crítico: cura o máximo e remove uma condição leve."},
-base:[
- {n:"Estabilizar",cst:"—",ac:"Ação · Toque",
-  sab:"A linha entre vai ficar e já era cabe nos seus dez segundos.",
-  ef:"Alguém a 0 de Vida: Medicina (7). Parcial: estável, mas inconsciente (acorda com 1 de Vida após a cena). Total: volta a 1 de Vida, consciente. Crítico: volta a 1 e pode agir imediatamente. Sem kit: Desvantagem."},
- {n:"Triagem",cst:"—",ac:"Ação Livre · 1×/cena",
-  sab:"Você olha e já sabe quem tem tempo e quem não tem.",
-  ef:"Olhe um ferido: o mestre diz exatamente o que ele tem — Vida, condições, venenos, e o que mata mais rápido. Em vários feridos, você sabe a ordem certa; quem seguir sua triagem ganha +1 em testes de socorro."},
- {n:"Mãos Firmes",cst:"—",ac:"Passiva",
-  sab:"O mundo desaba. Suas mãos não tremem.",
-  ef:"Você trata sob estresse como se estivesse calmo: a Cura-Base não exige teste em combate, e Medicina ignora penalidades de ambiente (escuro, chuva, veículo em movimento)."}
-],
-esc:[
- {n:"Tratamento Intensivo",cst:"2 Sintonia",ac:"Ação · 1×/cena por alvo",
-  sab:"Não é remendo. É reparo de verdade, aqui e agora.",
-  ef:"O alvo recupera 1d4 + Juízo de Vida e remove Sangrando ou uma condição física leve."},
- {n:"Calmante",cst:"—",ac:"Ação · Adjacente (toque ou voz)",
-  sab:"Uma voz, uma mão no ombro. O horror recua um passo.",
-  ef:"Remove Apavorado, Confuso ou Em Pânico de um aliado; ele ainda ganha +1 no próximo teste de Coragem da cena."},
- {n:"Farmacologia",cst:"—",ac:"Ação (1 cena de preparo) · Req. Triagem",
-  sab:"A química certa transforma um corpo acabado numa arma por mais cinco minutos.",
-  ef:"Prepara 2 doses por cena de trabalho (duram a sessão): Estimulante — ignora Exausto e +1 físico por uma cena; depois, Exausto. Sedativo — alvo testa Resistência (8) ou fica Lento; dose dupla apaga. Analgésico forte — ignora penalidades de ferimento por uma cena.",
-  req:{req:"Triagem"}},
- {n:"Cirurgia de Campo",cst:"2 Sintonia",ac:"Ação estendida (10+ min) · NV 6",
-  sab:"Sem sala, sem luz, sem tempo. Só você e o que precisa sair.",
-  ef:"Medicina (8). Parcial: remove uma condição grave, mas o paciente sofre 1 de dano e fica Exausto. Total: remove limpo. Crítico: remove e o paciente cura 1d4. Falha: 1d2 de dano e a condição fica.",
-  req:{nv:6}},
- {n:"Estoque de Emergência",cst:"—",ac:"1×/sessão · NV 4",
-  sab:"Eu tinha guardado isso pra uma hora dessas.",
-  ef:"Declara ter o suprimento certo à mão: antídoto comum, soro, dose, kit completo. Raros e anômalos ficam de fora.",
-  req:{nv:4}},
- {n:"Última Tentativa",cst:"2 Sintonia + 1 Lucidez",ac:"Ação",
-  sab:"Você sabe que não devia dar certo. Tenta assim mesmo.",
-  ef:"Force uma reanimação onde não devia ser possível: Medicina (9). Total: funciona, com um custo definido pelo mestre. Falha: não funciona — e você sente o peso de ter tentado."}
-],
-mae:[
-{n:"Cirurgião",s:"o reparo definitivo",
- regra:{n:"Procedimento",ef:"O Cirurgião não joga Vida de volta no caos — ele opera. Cada cura sua acumula Procedimento sobre um paciente, somando enquanto você continua cuidando dele sem interrupção. Quanto mais Procedimento, mais fundo você conserta. Interromper (mudar de paciente, entrar em combate direto) esfria o Procedimento. Acumular exige ficar parado, focado, de mãos ocupadas — você não luta nem se protege bem enquanto opera."},
- medidor:{chave:"procedimento",nome:"Procedimento",min:0,tetos:[5,5,5,8],reset:"cena"},
- st:[
-  [
-   {n:"Mãos Precisas",cst:"—",ac:"Passiva",
-    sab:"Você não trata. Você resolve.",
-    ef:"Sua Cura-Base sobe para 1d4 + Juízo, e cada ação de cura contínua sobre o mesmo paciente rende 1 de Procedimento. Em qualquer Crítico de cura, o paciente remove também uma condição leve."},
-   {n:"Estancar",cst:"—",ac:"Reação · 1×/cena",
-    sab:"A hemorragia não espera o seu turno. Você também não.",
-    ef:"Quando um aliado à vista sofre Sangrando ou cai a 1/4 da Vida, aja fora do seu turno: remova Sangrando e cure 1d4."}
-  ],
-  [
-   {n:"Operação",cst:"2 Sintonia",ac:"Ação (escala com Procedimento)",
-    sab:"Você abre, corrige e fecha. O corpo agradece depois.",
-    ef:"Cura 2d4 + Juízo e remove uma condição. Escala: Proc. 2+ remove uma condição grave; Proc. 4+ cura o dobro e remove duas condições. Sob fogo, exige Medicina (8) e o Parcial cura metade."},
-   {n:"Reparo Profundo",cst:"gasta Procedimento (3+)",ac:"Ação estendida",
-    sab:"O que estava perdido volta a funcionar. Leva tempo, mas volta.",
-    ef:"Com Procedimento 3+ sobre o paciente, restaure a função de algo danificado — um membro inutilizado, um sentido perdido, uma condição física duradoura. Sequelas permanentes só cedem no Ápice, mas ferimentos 'definitivos' comuns você desfaz."}
-  ],
-  [
-   {n:"Cirurgia Estável",cst:"—",ac:"1×/cena (declare antes)",
-    sab:"Não há tremor na sua mão. Não há acaso na sua agulha.",
-    ef:"Declare antes de uma cura ou procedimento seu: ele não falha, não complica, e entrega o valor máximo sem rolar."},
-   {n:"De Volta da Beira",cst:"3 Sintonia · 1×/sessão",ac:"Ação",
-    sab:"A morte é uma condição. Recente o bastante, você a trata.",
-    ef:"Sobre alguém morto há até 2 turnos: Medicina (9). Total: volta com 1d4 de Vida e uma Sequela. Parcial: volta com 1, Sequela + Exausto pela sessão. Falha: foi-se de vez. Não pode ser forçada nem repetida no mesmo corpo."}
-  ],
-  [
-   {n:"Mão que Não Erra",cst:"—",ac:"Passiva",
-    sab:"Não existe mais dano que você não saiba desfazer. Só o tempo que ele exige.",
-    ef:"Teto de Procedimento sobe para 8, e você acumula Procedimento mais rápido (2 por ação de cuidado). Toda cura sua de 8+ remove uma condição à escolha; no downtime você remove Sequelas físicas permanentes (Medicina 9, uma por downtime).",
-    req:{nv:12}},
-   {n:"Ressurreição",cst:"gasta 8 de Procedimento + 4 Sintonia",ac:"Ação estendida · 1×/campanha",
-    sab:"Você teve tempo suficiente. E tempo suficiente, nas suas mãos, vence qualquer coisa — até isso.",
-    ef:"Com Procedimento 8 sobre um corpo (vivo ou morto há horas, mesmo destruído), traga alguém de volta inteiro, sem Sequela — ou repare, num único paciente, qualquer condição de qualquer escala, por pior e mais definitiva que seja.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Praga",s:"a medicina virada arma",
- regra:{n:"Doses",ef:"Você cultiva e carrega Doses — venenos, toxinas e patógenos preparados (estoque recarregado com preparo/downtime), aplicados por lâmina, contato, ingestão ou ar. O dano não é bruto — é o corpo do inimigo se voltando contra ele, no tempo dele. As Doses levam tempo para agir; um inimigo que percebe pode reagir, curar-se, ou te matar antes de a dose amadurecer."},
- medidor:{chave:"doses",nome:"Doses",min:0,tetos:[4,4,8,99],reset:"sessao"},
- st:[
-  [
-   {n:"Farmacologia Sombria",cst:"—",ac:"Passiva (+ preparo para reabastecer)",
-    sab:"O mesmo armário que cura tem uma prateleira de baixo.",
-    ef:"Você mantém um estoque de Doses preparadas (recarrega no downtime), identifica automaticamente venenos e doenças alheias, é imune aos seus próprios agentes, e sabe a dose exata de qualquer coisa — para curar ou para o contrário."},
-   {n:"Aplicar Dose",cst:"gasta 1 Dose",ac:"Ação (aplicar) · efeito com atraso",
-    sab:"Ele nem vai lembrar de quando começou a sentir.",
-    ef:"Aplique uma Dose (lâmina envenenada, contato, ingestão). Escolha o efeito: Febre (−1 cumulativo/turno), Torpor (Lento, depois Paralisia parcial), Hemorragia (Sangrando que agrava), ou Náusea (não pode agir ofensivamente sem testar). Começa fraco e piora a cada turno."}
-  ],
-  [
-   {n:"Contágio",cst:"gasta 1 Dose",ac:"Passiva (dispara ao aplicar)",
-    sab:"Uma dose. Muitos corpos.",
-    ef:"Uma Dose que você aplica passa a ser contagiosa — o primeiro que tocar, socorrer ou ficar adjacente ao alvo por um turno testa Resistência (8) ou também a recebe (versão mais fraca)."},
-   {n:"Coquetel",cst:"gasta 2 Doses",ac:"Ação",
-    sab:"Você não aplica um veneno. Aplica uma conversa entre vários.",
-    ef:"Combine duas Doses num só golpe: os efeitos se somam e interagem (Febre + Torpor = o corpo desliga; Hemorragia + Náusea = ele não consegue nem fugir)."}
-  ],
-  [
-   {n:"Mitridatismo",cst:"—",ac:"Passiva",
-    sab:"Você provou um pouco de tudo que pode matar. Nada mais te surpreende.",
-    ef:"Teto de Doses sobe muito, e você é imune a todo veneno, doença e toxina (mundanos e a maioria dos anômalos). Pode colher: de qualquer criatura envenenada, doente ou peçonhenta que examine, extraia uma Dose nova baseada na aflição dela — inclusive de horrores anômalos."},
-   {n:"Necrose",cst:"gasta 3 Doses",ac:"Ação",
-    sab:"Você aponta a parte dele que vai morrer primeiro. E ela obedece.",
-    ef:"Condene um sistema do corpo do alvo: um membro apodrece e fica inútil, os pulmões falham (não corre nem conjura com voz), a visão vai embora, ou a coordenação colapsa. Só um tratamento sério reverte."}
-  ],
-  [
-   {n:"Peste Encarnada",cst:"—",ac:"Passiva",
-    sab:"Você não carrega mais as doenças. Você é a fonte delas.",
-    ef:"Você gera Doses continuamente, suas aflições agem mais rápido (o atraso encolhe), e pode aplicá-las à distância (Curto) por um gesto, um sopro, um olhar. Sua presença prolongada num lugar começa a adoecer os inimigos ali.",
-    req:{nv:12}},
-   {n:"A Praga que Não Tem Cura",cst:"gasta todas as Doses (mínimo 6)",ac:"Ação · 1×/campanha",
-    sab:"Você libera aquilo para o qual não preparou antídoto.",
-    ef:"Queime todo o estoque para desencadear uma praga catastrófica sobre uma área enorme, um exército, uma organização, uma linhagem: todos os afetados adoecem de algo implacável e progressivo que a medicina comum não reverte.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Paramédico",s:"o triador de campo de batalha",
- regra:{n:"Triagem",ef:"Você gerencia a viabilidade do grupo inteiro em tempo real. No início de cada rodada de combate, faça a Triagem: recebe fichas de Atenção (= Juízo) para gastar naquela rodada em ações rápidas de socorro espalhadas pelo grupo. Cura pouco por vez, mas mantém muitos de pé. A Atenção some no fim da rodada — você nunca tem fichas para todos, e escolhe quem deixa sofrer."},
- medidor:{chave:"atencao",nome:"Atenção",min:0,tetos:[4,4,6,99],reset:"cena"},
- st:[
-  [
-   {n:"Protocolo de Triagem",cst:"—",ac:"Passiva (+ Ação Livre por ficha)",
-    sab:"Cada rodada, a mesma pergunta: quem primeiro?",
-    ef:"No início de cada rodada de combate, ganhe Atenção = Juízo. Gaste 1 Atenção (Ação Livre, alcance Curto ou instrução gritada) para: estabilizar quem caiu a 0, curar 1d2, ou remover uma condição leve. Atenção não usada some no fim da rodada."},
-   {n:"Olho Clínico",cst:"—",ac:"Passiva",
-    sab:"Você sabe quem vai cair antes de a pessoa saber.",
-    ef:"Você sempre vê a Vida, condições e estado real de todos os aliados à vista, e o mestre te avisa quando um deles está a um golpe de cair."}
-  ],
-  [
-   {n:"Intervenção",cst:"gasta 2 Atenção",ac:"Reação",
-    sab:"Você chega no segundo exato entre o golpe e o chão.",
-    ef:"Quando um aliado à vista sofreria dano que o derrubaria ou uma condição grave, intervenha à distância: reduza o dano à metade e anule a condição."},
-   {n:"Remanejar",cst:"gasta 2 Atenção",ac:"Ação Livre",
-    sab:"Um está inteiro e o outro está caindo. Você equilibra a conta.",
-    ef:"Redistribua ferimentos e fôlego entre aliados dispostos — mova Vida de quem tem sobra para quem precisa, transfira uma condição de quem não pode carregá-la para quem aguenta, ou passe Fôlego de um para outro."}
-  ],
-  [
-   {n:"Maestro do Caos",cst:"—",ac:"Passiva",
-    sab:"No meio do inferno, você é a única pessoa calma.",
-    ef:"Sua Atenção por rodada sobe (Juízo + 2), e gastar Atenção deixa de exigir linha de visão direta. 1×/cena, conceda a todos os aliados uma 'ordem de triagem': cada um ganha +1 e ignora a próxima condição."},
-   {n:"Ninguém Morre Hoje",cst:"gasta 4 Atenção",ac:"Reação · 1×/cena",
-    sab:"Não sob a sua vigília.",
-    ef:"Quando um ou mais aliados cairiam a 0 na mesma rodada, segure todos eles em 1 de Vida, conscientes e de pé, até o fim da rodada seguinte."}
-  ],
-  [
-   {n:"Coração do Grupo",cst:"—",ac:"Passiva",
-    sab:"Enquanto você respira, o grupo não quebra.",
-    ef:"O teto de Atenção deixa de limitar na prática (você gera o suficiente para responder a tudo), e enquanto estiver consciente, nenhum aliado à vista pode ser reduzido a 0 por um único golpe (o excesso vira 1 de Vida).",
-    req:{nv:12}},
-   {n:"Hora Dourada",cst:"gasta toda a Atenção da rodada",ac:"Ação · 1×/campanha",
-    sab:"Existe uma janela em que a morte ainda é reversível para todos. Você a segura aberta com as duas mãos.",
-    ef:"Declare uma Hora Dourada sobre o grupo: por uma cena inteira, nenhum aliado à vista pode morrer — quedas viram inconsciência estável, ferimentos mortais esperam, a morte fica em suspenso para todos ao seu redor enquanto você estiver de pé. Ao fim, você desaba, esvaziado.",
-    req:{nv:12}}
-  ]
- ]}
-]},
-
-"Faz-Tudo":{f:"Tudo que liga, desliga. Tudo que tranca, abre.",vida:1,comb:"sin",cv:3,tre:["Tecnologia","Ciências","Engenharia"],profs:"ferramentas técnicas, veículos comuns, inglês técnico",
-base:[
- {n:"Olho de Engenheiro",cst:"—",ac:"Ação Livre · 1×/cena",
-  sab:"Toda máquina tem um segredo. Você lê na cara dela.",
-  ef:"Encare um mecanismo, veículo ou dispositivo: o mestre diz como funciona e onde é o ponto fraco."},
- {n:"Mãos de Oficina",cst:"—",ac:"Passiva",
-  sab:"Se tranca, abre. Se falta ferramenta, você inventa uma.",
-  ef:"Consertos e trabalhos técnicos levam metade do tempo; você improvisa a ferramenta certa com sucata quando não a tem; fechaduras mecânicas comuns cedem com tempo, sem teste."},
- {n:"Gambiarra de Combate",cst:"1 Sintonia",ac:"Ação · 1×/cena",
-  sab:"Um fio, uma faísca, um estrondo na hora certa.",
-  ef:"Monte na hora um truque técnico do cenário — fumaça, choque, estrondo. Total: o alvo fica Atordoado ou Cego por 1 turno."}
-],
-esc:[
- {n:"Invadir Sistema",cst:"1 Sintonia",ac:"Ação",
-  sab:"Fechadura, câmera, sinal — tudo obedece a quem sabe pedir.",
-  ef:"Tecnologia para burlar uma fechadura eletrônica, câmera ou sistema de segurança — ou embaralhar rádios, câmeras e sinais numa área por uma cena."},
- {n:"Sobrecarga",cst:"1 Sintonia",ac:"Ação",
-  sab:"Todo aparelho tem um limite. Você o ultrapassa por ele.",
-  ef:"Force um aparelho elétrico a estourar ou queimar: luzes, painel, motor."},
- {n:"Armadilha Técnica",cst:"—",ac:"Ação (prepara)",
-  sab:"A sala inteira vira sua, e ninguém percebeu.",
-  ef:"Monte uma armadilha (choque, alarme, rede) num ponto; dispara quando alguém cruza."},
- {n:"Desarmar Dispositivo",cst:"—",ac:"Ação",
-  sab:"O fio certo, no segundo certo.",
-  ef:"Engenharia para neutralizar uma armadilha, carga ou aparelho perigoso."},
- {n:"Suporte Vital",cst:"—",ac:"Ação",
-  sab:"Você não é médico. Mas máquina que mantém gente viva, isso você monta.",
-  ef:"Improvise um aparelho que mantém um ferido estável, substituindo Estabilizar."},
- {n:"Pulso Eletromagnético",cst:"2 Sintonia",ac:"Ação · NV 8",
-  sab:"Por um instante, nada eletrônico nesta sala funciona. Nada.",
-  ef:"Um pulso apaga toda eletrônica na área por uma cena.",
-  req:{nv:8}}
-],
-mae:[
-{n:"Engenheiro",s:"fazer surgir o que não existe",
- regra:{n:"Construções",ef:"Você mantém um estoque de Componentes e gasta Componentes para montar Construções — máquinas autônomas que agem por conta própria no campo, seguindo uma ordem simples, todo turno, até serem destruídas. Você mantém até [Juízo] Construções ativas ao mesmo tempo. Construções são frágeis: pouca Vida, podem ser destruídas, hackeadas ou desligadas."},
- medidor:{chave:"componentes",nome:"Componentes",min:0,tetos:[6,6,12,99],reset:"sessao"},
- st:[
-  [
-   {n:"Oficina de Campo",cst:"—",ac:"Passiva (+ preparo para reabastecer)",
-    sab:"Você carrega uma oficina inteira em peças soltas e na cabeça.",
-    ef:"Conserta qualquer Construção sua gastando 1 Componente, e improvisa Componentes de sucata quando o estoque acaba (com tempo). Reabastece no downtime."},
-   {n:"Montar Construção",cst:"1–3 Componentes conforme o porte",ac:"Ação",
-    sab:"Um minuto de trabalho e ela já está de pé, esperando ordens.",
-    ef:"Monte uma Construção que age na sua iniciativa seguindo uma ordem simples. Modelos base (1 Componente cada): Drone (voa/rola, observa e ataca à distância), Torre (fixa, atira em quem entra no alcance), Autômato (anda e bate corpo a corpo), Utilitário (carrega, ilumina, abre passagem)."}
-  ],
-  [
-   {n:"Enxame",cst:"gasta Componentes",ac:"Ação",
-    sab:"Por que um drone, quando cabem seis na mochila?",
-    ef:"Monte várias Construções pequenas de uma vez (um enxame de mini-drones, uma matilha de autômatos-aranha). Elas agem em conjunto como uma única unidade coordenada — mais frágeis individualmente, mas cobrem área, distraem e sobrecarregam alvos por número."},
-   {n:"Módulos",cst:"1 Componente",ac:"Ação Livre",
-    sab:"A mesma carcaça, funções diferentes. Você troca a alma da máquina no meio da luta.",
-    ef:"Adicione um módulo a uma Construção sua, mudando ou somando função na hora: arma pesada, blindagem extra, sensor (dá visão/alerta a você), autodestruição, campo de reparo, alto-falante."}
-  ],
-  [
-   {n:"Linha de Montagem",cst:"—",ac:"Passiva",
-    sab:"Você para de montar uma de cada vez. A oficina agora trabalha sozinha.",
-    ef:"Teto de Componentes sobe para 12, você mantém o dobro de Construções ativas, e montar uma Construção pequena passa a ser Ação Livre 1×/turno. Construções destruídas podem ser reconstruídas de graça no início do seu turno se houver Componentes e destroços por perto."},
-   {n:"Rede de Comando",cst:"—",ac:"Passiva",
-    sab:"Você não comanda cada uma. Você pensa, e todas obedecem.",
-    ef:"Todas as suas Construções agem com inteligência coordenada, sem você gastar ações para dirigi-las. Você vê pelos sensores de todas simultaneamente, e elas se protegem, flanqueiam e focam alvos como uma unidade tática única."}
-  ],
-  [
-   {n:"A Fábrica Andante",cst:"—",ac:"Passiva",
-    sab:"Você não é mais um engenheiro com máquinas. Você é o núcleo de um exército que se constrói sozinho.",
-    ef:"Componentes praticamente ilimitados. Monte Construções de porte grande e complexo — um autômato de guerra, um veículo autônomo blindado, um drone-mãe que fabrica outros drones. Suas Construções ganham Vida e potência muito maiores.",
-    req:{nv:12}},
-   {n:"Grande Obra",cst:"gasta todos os Componentes (mínimo 8)",ac:"Ação estendida · 1×/campanha",
-    sab:"Você constrói a única máquina que o problema não sobrevive.",
-    ef:"Queime todo o estoque e monte, numa cena de trabalho, uma Construção definitiva à altura do problema — poderosa o bastante para ser um personagem por si só — que age ao seu lado por toda a cena ou missão.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Sabotador",s:"virar os sistemas contra o dono",
- regra:{n:"Controle",ef:"Você invade e assume a infraestrutura de um lugar, acumulando Controle sobre uma instalação/sistema/rede conforme invade seus subsistemas. Quanto mais Controle, mais o lugar obedece a você em vez do dono. Sem sistemas para subverter (mato aberto, lugar 'burro'), você vira um Faz-Tudo comum."},
- medidor:{chave:"controle",nome:"Controle",min:0,tetos:[5,5,8,12],reset:"sessao"},
- st:[
-  [
-   {n:"Intrusão",cst:"—",ac:"Ação",
-    sab:"Toda porta trancada é um convite mal formulado.",
-    ef:"Invada um sistema à vista ou ao alcance (câmera, fechadura, terminal, máquina, rede) e ganhe 1 de Controle sobre a instalação a que ele pertence. O mestre diz o que aquele subsistema permite controlar."},
-   {n:"Comando",cst:"1 Controle",ac:"Ação Livre",
-    sab:"Você não força o sistema. Você só é o novo administrador dele.",
-    ef:"Comande um subsistema já invadido: trancar/destrancar portas, cegar câmeras, luzes, redirecionar energia, disparar/silenciar alarmes, mexer em máquinas."}
-  ],
-  [
-   {n:"Virar a Arma",cst:"2 Controle",ac:"Ação",
-    sab:"A defesa deles tinha um detalhe: agora é minha.",
-    ef:"Assuma uma defesa ou máquina hostil do local — torre automática, drone inimigo, sistema de segurança letal, armadilha — e vire-a contra os donos por [Juízo] turnos."},
-   {n:"Fantasma no Sistema",cst:"—",ac:"Passiva",
-    sab:"Eles sabem que há alguém lá dentro. Não sabem quem, nem onde, nem como tirar.",
-    ef:"Suas intrusões ficam ocultas; expulsá-lo exige um esforço ativo e bem-sucedido. Você mantém Controle sobre uma instalação mesmo à distância e depois de sair fisicamente dela."}
-  ],
-  [
-   {n:"Domínio",cst:"gasta Controle (5+)",ac:"Ação · 1×/cena",
-    sab:"A partir de agora, a casa é minha.",
-    ef:"Teto de Controle sobe para 8. Com Controle 5+ sobre uma instalação, assuma o domínio total: todos os sistemas obedecem sem gasto adicional, o lugar trabalha contra seus inimigos, e o dono original perde acesso ao próprio forte."},
-   {n:"Porta dos Fundos",cst:"—",ac:"Passiva",
-    sab:"Todo sistema por que você passou lembra de você com carinho.",
-    ef:"Você deixa portas dos fundos permanentes em sistemas já invadidos — pode reassumir Controle sobre qualquer instalação onde já esteve, instantaneamente e à distância, a qualquer momento da campanha."}
-  ],
-  [
-   {n:"Onipresença Digital",cst:"—",ac:"Passiva",
-    sab:"Não há mais 'sistema deles'. Há sistemas, e você está em todos.",
-    ef:"Invade sistemas quase instantaneamente e sem teste na maioria dos casos, mantém Controle sobre múltiplas instalações ao mesmo tempo, e sua intrusão alcança até tecnologia anômala.",
-    req:{nv:12}},
-   {n:"Colapso",cst:"gasta todo o Controle (mínimo 6)",ac:"Ação · 1×/campanha",
-    sab:"Você deu uma ordem. E tudo que eles construíram obedeceu, uma última vez, contra eles.",
-    ef:"Queime todo o Controle para orquestrar o colapso total da infraestrutura de um inimigo de grande escala: defesas se voltam para dentro, sistemas se autodestroem, comunicações mentem, cofres se abrem.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Artilheiro",s:"força bruta aplicada",
- regra:{n:"Cargas",ef:"Você monta e carrega Cargas — explosivos, sobrecargas, demolições — mantendo um estoque e posicionando-as com antecedência ou improvisando na hora. As Cargas atingem tudo na área, inclusive aliados mal posicionados, e fazem estrondo que denuncia sua posição."},
- medidor:{chave:"cargas",nome:"Cargas",min:0,tetos:[5,5,10,99],reset:"sessao"},
- st:[
-  [
-   {n:"Arsenal Explosivo",cst:"—",ac:"Passiva (+ preparo para reabastecer)",
-    sab:"Você olha uma parede e já sabe quantos gramas ela pede.",
-    ef:"Você nunca erra o cálculo básico de uma demolição sua, e improvisa explosivos de material comum com tempo. Reabastece no downtime."},
-   {n:"Detonação Controlada",cst:"1 Carga",ac:"Ação",
-    sab:"Precisão é só potência com boas maneiras.",
-    ef:"Posicione e detone uma Carga com controle: abra uma parede/porta/obstáculo com precisão (sem soterrar quem você não quer), ou cause dano numa área pequena com efeito à escolha (empurrão, Caído, Atordoado pelo estrondo)."}
-  ],
-  [
-   {n:"Sobrecarga",cst:"1 Carga",ac:"Ação",
-    sab:"Toda máquina tem um limite. Você o apresenta a ela, violentamente.",
-    ef:"Force qualquer coisa energizada ou mecânica a explodir — painel, motor, gerador, veículo, arma inimiga, dispositivo — causando dano em área ao redor do alvo."},
-   {n:"Campo Minado",cst:"gasta Cargas",ac:"Ação (preparo)",
-    sab:"Você decide, de antemão, quais pedaços do chão são fatais.",
-    ef:"Posicione Cargas ocultas numa área; detonam quando você quiser (remotamente) ou quando um inimigo pisar/cruzar. Detectá-las: Percepção (9)."}
-  ],
-  [
-   {n:"Demolição",cst:"gasta 3 Cargas",ac:"Ação · 1×/cena",
-    sab:"Estruturas são só sugestões de permanência.",
-    ef:"Teto de Cargas sobe para 10. Derrube uma estrutura inteira de forma controlada — parte de um prédio, ponte, teto, torre — sobre os inimigos ou para bloquear/abrir passagem."},
-   {n:"Mestre Artificeiro",cst:"—",ac:"Passiva",
-    sab:"Você tem, de fato, sempre a carga certa. Sempre.",
-    ef:"Nunca fica sem Cargas no momento crítico, e suas detonações passam a ser cirúrgicas o bastante para poupar aliados mesmo em área."}
-  ],
-  [
-   {n:"Força da Natureza",cst:"—",ac:"Passiva",
-    sab:"Não é mais engenharia. É meteorologia.",
-    ef:"Cargas praticamente ilimitadas. Explosões atingem escala devastadora — destruição comparável a artilharia pesada, derruba estruturas grandes num gesto — e você adiciona ou remove terreno, cobertura e obstáculos à vontade.",
-    req:{nv:12}},
-   {n:"Terra Arrasada",cst:"gasta todas as Cargas (mínimo 8)",ac:"Ação · 1×/campanha",
-    sab:"Você aperta o botão. E onde havia um problema, passa a haver uma cratera.",
-    ef:"Queime todo o arsenal para uma detonação de escala apocalíptica sobre uma área enorme: estruturas colapsam, o terreno é reformulado, e a oposição na área é destruída ou soterrada.",
-    req:{nv:12}}
-  ]
- ]}
-]},
-
-"Atirador":{f:"Você termina frases.",vida:2,comb:"fol",cv:2,tre:["Pontaria","Percepção","Furtividade"],profs:"armas de fogo leves, armas Restritas, manutenção de armas",
-regra:{n:"Posição Exposta",ac:"Regra de Fardo",
- sab:"Sem cobertura, você troca a própria pele por precisão.",
- ef:"Ao atacar sem cobertura, escolha antes de rolar — Exposição Calculada: +2 de dano; inimigos têm +1 contra você até seu próximo turno. Na Mira de Todos (declare; fica imóvel): +3 de dano e o tiro ignora cobertura leve do alvo; inimigos têm +2 contra você. Atrás de cobertura, atira normal — seguro, sem bônus."},
-base:[
- {n:"Mira Calma",cst:"—",ac:"Ação (dura até o disparo)",
-  sab:"Você desacelera o mundo até sobrar só o alvo e a respiração.",
-  ef:"Gaste a Ação mirando um alvo visível; o próximo disparo contra ele ganha +2. Se sofrer dano antes de atirar, teste Coragem (7) ou a mira se perde."},
- {n:"Sob Mira",cst:"—",ac:"Ação (segura o tiro até disparar ou o começo do seu próximo turno)",
-  sab:"Você não atira. Ainda. Mas todo mundo sabe onde a sua luneta está apontada.",
-  ef:"Escolha um alvo à vista e segure seu disparo sobre ele. Se ele fizer qualquer coisa ameaçadora antes do seu próximo turno — atacar, correr, sair da cobertura, conjurar — você atira primeiro, como Reação, e o teste dele sai com −2. Enquanto estiver Sob Mira, capangas evitam agir na sua linha; nomeados agem por conta e risco."},
- {n:"Recarga Instintiva",cst:"—",ac:"Passiva",
-  sab:"A arma volta a estar pronta antes de você perceber que atirou.",
-  ef:"Recarregar é Ação Livre fora de um ataque direto; sob fogo, recarrega como parte do Movimento. Você sempre sabe quantas balas restam — nas suas armas e, ouvindo, nas dos outros."}
-],
-esc:[
- {n:"Disparo Preciso",cst:"—",ac:"Ação · Req. Mira Calma · NV 6",
-  sab:"Você não atira torcendo. Você atira sabendo.",
-  ef:"Apenas no turno seguinte a Mira Calma. Parcial: dano +3. Total: dano +3 e escolha — derruba, desarma ou Sangrando. Crítico: contra alvo que nunca o viu, declare incapacitação (fora de combate, vivo) ou cause o dano máximo do acerto.",
-  req:{nv:6,req:"Mira Calma"}},
- {n:"Tiro Perfurante",cst:"1 Fôlego",ac:"Gatilho · 1×/cena",
-  sab:"Blindagem é uma sugestão. A bala discorda.",
-  ef:"Seu ataque ignora a Absorção. Num Crítico, a bala atravessa: quem estiver na linha atrás do alvo sofre dano = margem."},
- {n:"Reposicionar",cst:"—",ac:"Ação Livre · 1×/cena",
-  sab:"O tiro saiu; você já não está mais onde ele veio.",
-  ef:"Após disparar, mova-se até Curto terminando em cobertura. Quem falhar em Percepção (7) perde sua posição."},
- {n:"Tiro de Aviso",cst:"—",ac:"Ação · 1×/cena",
-  sab:"A próxima é na cabeça. Todo mundo entendeu.",
-  ef:"Dispare de propósito para não acertar: capangas testam Coragem (7) ou recuam/congelam; nomeados ficam com −1 na próxima ação."},
- {n:"Domínio de Área",cst:"1 Fôlego",ac:"Ação",
-  sab:"Aquele pedaço do mapa agora pertence à sua mira.",
-  ef:"Varre uma zona Curta: até seu próximo turno, agir ali custa +2 de Limiar. Capangas testam Coragem (7) ou colam na cobertura e perdem a ação. Consome 1 carga extra."}
-],
-mae:[
-{n:"Caçador",s:"o tiro único e perfeito",
- regra:{n:"Foco",ef:"Você acumula Foco (0–5, teto sobe para 8 no Ápice). Ganha 1 ao passar um turno sem atirar (respirar, observar, calcular) e 1 ao mirar um alvo com Ação. O Foco não some entre turnos — só quando você dispara, gastando todo o Foco acumulado de uma vez naquele tiro. Enquanto acumula Foco, sua Defesa cai −1 por ponto."},
- medidor:{chave:"foco",nome:"Foco",min:0,tetos:[5,5,5,8],reset:"cena"},
- st:[
-  [
-   {n:"Respirar",cst:"—",ac:"Ação (ou Ação Livre 1×/turno se imóvel)",
-    sab:"Entre uma batida do coração e a outra, o mundo para.",
-    ef:"Ganhe 1 de Foco e trave um alvo à vista. Cada ponto de Foco que você gastar no próximo disparo contra ele adiciona +2 de dano e +1 para acertar."},
-   {n:"Leitura de Distância",cst:"—",ac:"Passiva",
-    sab:"Vento, queda, distância. Números que os outros nem veem, você já corrigiu.",
-    ef:"Você ignora todas as penalidades de distância, cobertura parcial e condições de tiro. Contra um alvo que não sabe que você está lá, seu primeiro disparo da cena gasta o Foco acumulado com efeito dobrado."}
-  ],
-  [
-   {n:"Tiro Cirúrgico",cst:"gasta o Foco acumulado",ac:"Ação",
-    sab:"Você não atira nele. Atira no que faz ele funcionar.",
-    ef:"Ao disparar com Foco 3+, escolha o efeito além do dano: desarmar, aleijar (deslocamento a 0 e Sangrando), silenciar ([Foco] turnos) ou cegar. Ignora Absorção."},
-   {n:"Ninho",cst:"—",ac:"Ação (estabelece posição)",
-    sab:"Você escolheu este lugar por um motivo. Todos eles.",
-    ef:"Estabeleça uma posição de tiro (dura enquanto você ficar). Nela: ganha Foco +1 extra por turno de espera, não pode ser detectado por quem não vencer Percepção (9) contra sua Furtividade, e tem cobertura total contra a primeira ameaça que o encontrar."}
-  ],
-  [
-   {n:"Um Tiro, Uma Morte",cst:"gasta Foco 5",ac:"Ação · 1×/cena",
-    sab:"A frase inteira em uma bala.",
-    ef:"Ao disparar com Foco máximo (5), acerto automático, ignora Absorção e cobertura, dano máximo triplicado. Contra chefes, além do dano, aplica Atordoado e Sangrando."},
-   {n:"Olho de Deus",cst:"—",ac:"Passiva",
-    sab:"De onde você está, tudo é alcance.",
-    ef:"Não há mais 'longe demais' — acerta qualquer alvo que consiga enxergar, a qualquer distância, e enxerga através de fumaça, folhagem e escuro. Tiros com Foco 3+ atravessam obstáculos leves."}
-  ],
-  [
-   {n:"A Bala Já Saiu",cst:"—",ac:"Passiva",
-    sab:"No instante em que você decide atirar, a coisa já está feita.",
-    ef:"Teto de Foco sobe para 8. Uma vez por rodada, declare um disparo como inevitável: o tiro vai acertar no início do seu próximo turno não importa o que o alvo faça.",
-    req:{nv:12}},
-   {n:"Tiro Impossível",cst:"gasta 8 de Foco",ac:"Ação · 1×/campanha",
-    sab:"Você faz o disparo que não deveria ser possível.",
-    ef:"Gaste 8 de Foco para um tiro que desafia a realidade: um alvo que nunca viu mas sabe existir, um ricochete por [Juízo] alvos, ou uma bala que atinge um conceito tão bem quanto um corpo.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Fuzileiro",s:"o volume de fogo e o controle de área",
- regra:{n:"Supressão",ef:"Você marca Zonas de Fogo — áreas Curto que mantém sob supressão enquanto tiver munição e linha de tiro; sustenta até [Juízo] Zonas ao mesmo tempo. Manter Zonas te prende ao volume de fogo: enquanto suprime, não pode se mover mais que um passo nem fazer tiros precisos."},
- medidor:{chave:"municao",nome:"Munição",min:0,tetos:[6,8,10,16],reset:"cena"},
- st:[
-  [
-   {n:"Abrir Fogo",cst:"2 Munição (+1 por turno mantida)",ac:"Ação",
-    sab:"Não precisa acertar. Precisa que eles não consigam levantar a cabeça.",
-    ef:"Estabeleça uma Zona de Fogo (Curto). Inimigos que entrem ou ajam nela sofrem 1 de dano e ficam com −2 em tudo; capangas testam Coragem (7) ou ficam presos na cobertura."},
-   {n:"Pente Estendido",cst:"—",ac:"Passiva",
-    sab:"Você carrega mais, atira mais, e para menos.",
-    ef:"Sua capacidade de munição é muito maior (já refletida no teto); recarregar é Ação Livre 1×/turno mesmo em rajada."}
-  ],
-  [
-   {n:"Fogo Cruzado",cst:"2 Munição",ac:"Ação · requer 2+ Zonas",
-    sab:"Entre duas linhas de tiro não existe lugar seguro.",
-    ef:"Um inimigo pego entre duas de suas Zonas fica Preso (não pode sair sem sofrer um tiro automático de dano cheio) e perde bônus de cobertura."},
-   {n:"Rajada de Contenção",cst:"3 Munição",ac:"Reação",
-    sab:"Alguém tentou avançar. Você respondeu com uma parede.",
-    ef:"Quando um inimigo tenta atravessar ou sair de uma Zona sua, esvazie um pente para detê-lo: o movimento acaba na hora, sofre dano de rajada e testa contra ficar Caído."}
-  ],
-  [
-   {n:"Terra de Ninguém",cst:"4 Munição (+2 por turno mantida)",ac:"Ação · 1×/cena",
-    sab:"Deste ponto até aquele, o chão pertence às suas balas.",
-    ef:"Transforme uma área Médio em Terra de Ninguém por [Juízo] turnos: nada se move ali sem sofrer dano por metro avançado, conjurações lentas são interrompidas, e todo inimigo dentro age por último."},
-   {n:"Metralhar",cst:"3 Munição",ac:"Ação",
-    sab:"Você para de escolher alvos. Escolhe direções.",
-    ef:"Despeje fogo num arco: inimigos numa linha ou cone (Curto) sofrem dano e ficam Suprimidos (−2 e não podem reagir) até o próximo turno."}
-  ],
-  [
-   {n:"Senhor do Campo",cst:"—",ac:"Passiva",
-    sab:"A batalha inteira acontece dentro das regras que você escreveu com chumbo.",
-    ef:"Sustenta Zonas ilimitadas e pode mantê-las mesmo se mover. Suas Zonas derrubam projéteis (flechas, mísseis, magias) que cruzem sua linha.",
-    req:{nv:12}},
-   {n:"Barragem",cst:"toda a Munição que tiver (mínimo 10)",ac:"Ação · 1×/campanha",
-    sab:"Você chama todo o fogo que existe para um único lugar.",
-    ef:"Queime toda a munição para uma barragem sobre uma área enorme: por uma cena inteira, dano massivo por turno, estruturas cedem, ninguém entra e sobrevive.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Pistoleiro",s:"a velocidade e o gunplay próximo",
- regra:{n:"Momentum",ef:"Você acumula Momentum (0–5, teto sobe para 8 no Ápice) dentro de uma cena de ação. Ganha 1 a cada disparo certeiro, ao derrubar um inimigo, ou ao se mover e atirar no mesmo turno. Se passar um turno inteiro sem atirar nem se mover, o Momentum zera. A partir de Momentum 3, −1 na Defesa."},
- medidor:{chave:"momentum",nome:"Momentum",min:0,tetos:[5,5,5,8],reset:"cena"},
- st:[
-  [
-   {n:"Saque",cst:"—",ac:"Passiva",
-    sab:"A arma já está na sua mão antes de você decidir sacá-la.",
-    ef:"Sacar, trocar de arma ou recarregar nunca gasta ação. Você sempre age primeiro na primeira rodada de um confronto de curta distância. Ao se mover e atirar no mesmo turno, ganhe 1 de Momentum extra."},
-   {n:"Fogo Rápido",cst:"1 Momentum",ac:"Ação",
-    sab:"Um alvo é pouco. Você tem balas para todos.",
-    ef:"Dispare em dois alvos diferentes (ou dois tiros no mesmo), cada um com dano normal. Cada acerto devolve Momentum."}
-  ],
-  [
-   {n:"Giro",cst:"2 Momentum",ac:"Ação",
-    sab:"Você roda, e quando para, todos ao seu redor já caíram.",
-    ef:"Atire em todos os inimigos em Curto ao seu redor, um tiro cada. Se algum cair, o Momentum gasto volta."},
-   {n:"Gatilho Nervoso",cst:"1 Momentum",ac:"Reação",
-    sab:"Alguém se mexeu. Você já atirou.",
-    ef:"Quando um inimigo em Curto se move, saca, ou age contra você ou um aliado, atire nele primeiro — se causar dano, a ação dele sai com −2 ou falha."}
-  ],
-  [
-   {n:"Dança do Revólver",cst:"Momentum sustentado (3+)",ac:"Passiva",
-    sab:"Você não anda pela luta. Você a coreografa.",
-    ef:"Com Momentum 3+, mover-se não provoca reações, você atira entre movimentos, e cada inimigo que erra um ataque contra você abre a guarda para seu próximo tiro (dano dobrado)."},
-   {n:"Recarga no Sangue",cst:"—",ac:"Gatilho",
-    sab:"Cada corpo no chão é uma desculpa para continuar.",
-    ef:"Ao reduzir um inimigo a 0, recupere munição cheia instantaneamente, ganhe 2 de Momentum, e seu próximo tiro nesta rodada ignora Absorção."}
-  ],
-  [
-   {n:"Tempo de Pólvora",cst:"—",ac:"Passiva",
-    sab:"Para você, o segundo entre o gatilho e o impacto é longo o bastante para viver dentro dele.",
-    ef:"Teto de Momentum sobe para 8. Com Momentum 5+, ganha uma Ação extra de disparo por turno, reage a quantos gatilhos quiser (gastando Momentum), e abate projéteis dirigidos a você no ar.",
-    req:{nv:12}},
-   {n:"Seis Balas, Seis Mortes",cst:"todo o Momentum (mínimo 6)",ac:"Ação · 1×/campanha",
-    sab:"Você mira em tudo de uma vez.",
-    ef:"Queime todo o Momentum (6+) para designar até 6 alvos visíveis e disparar em todos simultaneamente, acerto automático e dano máximo, ignorando cobertura e Absorção. Alvos comuns morrem; nomeados ficam Atordoados, Sangrando e desarmados.",
-    req:{nv:12}}
-  ]
- ]}
-]},
-
-"Sobrevivente":{f:"O mato só mata quem não escuta.",vida:2,comb:"fol",cv:2,tre:["Sobrevivência","Atletismo","Percepção"],profs:"armas Restritas (caça), navegação, veículos comuns",
-base:[
- {n:"Instinto de Presa",cst:"—",ac:"Reação · 1×/cena",
-  sab:"Você sentiu o silêncio errado antes de entender o porquê.",
-  ef:"Um instante antes do perigo se manifestar, o mestre avisa que algo vem e de onde. Você (e quem alertar com um gesto) não pode ser surpreendido nesse momento, e você age primeiro na primeira rodada."},
- {n:"Dono do Lugar",cst:"—",ac:"Passiva",
-  sab:"O mato não te obedece. Mas te respeita — e te conta quem manda.",
-  ef:"Terreno natural difícil (mato, lama, pedra solta) não reduz seu deslocamento; +1 contra clima, fome, sede e exaustão; remove Exausto com metade do descanso. Ao entrar numa área nova, o mestre diz se algo grande ou perigoso mora ali."},
- {n:"Vida na Estrada",cst:"—",ac:"Ação (tempo de busca)",
-  sab:"Onde os outros veem fim do caminho, você vê o que ainda dá pra usar.",
-  ef:"Sobrevivência (6 ambiente generoso / 8 hostil). Parcial: o básico para um — água, abrigo precário, rota. Total: para o grupo, com conforto mínimo. Crítico: + algo valioso (atalho, esconderijo, recurso raro). Funciona até em ruína urbana."}
-],
-esc:[
- {n:"Rastrear",cst:"—",ac:"Ação contínua",
-  sab:"O chão é um jornal. Quase ninguém sabe ler.",
-  ef:"Sobrevivência (6 fresca / 8 fria / 10 apagada). Parcial: direção e quantos. Total: + idade da trilha, estado deles e um detalhe. Crítico: + algo que não queriam deixar para trás. Rastros anômalos: Limiar +1, e entendê-los pode custar Lucidez."},
- {n:"Armadilheiro",cst:"1 Fôlego (só na montagem rápida em combate)",ac:"Ação (montagem: 1 cena; rápida em combate: Ação + 1 Fôlego)",
-  sab:"O ambiente já tem tudo que você precisa pra machucar alguém.",
-  ef:"Com material do ambiente, monte: laço (prende; Atletismo 8 solta) · fojo (1d4 + Caído) · alarme natural · espinhos (1 dano + Sangrando ao atravessar). Detectar uma armadilha sua: Percepção (8)."},
- {n:"Faro do Anômalo",cst:"—",ac:"Passiva · NV 4 · Ruído ≥1",
-  sab:"Cheiro errado. Arrepio na direção certa. Você sente antes de ver.",
-  ef:"Sente quando lugar, criatura ou objeto é não-natural — direcional, alcance Curto; concentrando (Ação): Médio. Não diz o quê. Diz que e onde.",
-  req:{nv:4,ruido:1}},
- {n:"Resistência Sobrenatural",cst:"—",ac:"Reação · 1×/sessão · NV 6",
-  sab:"O impossível tentou te derrubar. Escorreu.",
-  ef:"Ignore completamente um efeito ambiental, tóxico ou de exaustão que o incapacitaria — inclusive anômalo (miasma, frio impossível, esporos).",
-  req:{nv:6}},
- {n:"Água Limpa",cst:"—",ac:"Passiva",
-  sab:"O que mata devagar também deixa rastro. Você aprendeu a ver.",
-  ef:"Identifica à vista água ou comida estragada, envenenada ou errada; com tempo, purifica o purificável sem teste."},
- {n:"Nó Certo",cst:"—",ac:"Passiva",
-  sab:"O que você amarra, fica amarrado.",
-  ef:"Cordas, laços e amarras suas não falham; escapar delas exige teste (9). Escalar com corda sua dá +1 a todos."}
-],
-mae:[
-{n:"Guardião do Ermo",s:"o terreno como aliado",
- regra:{n:"Preparar o Campo",ef:"Se você teve qualquer tempo num local antes do confronto (minutos bastam), você o prepara: acumula fichas de Terreno (1 por ação de preparo — armar, estudar, posicionar, esconder). Durante o confronto, gasta Terreno para acionar o que o lugar oferece: armadilhas, cobertura, rotas, perigos naturais. Longe do campo preparado, você é um Sobrevivente comum, sem Terreno para gastar."},
- medidor:{chave:"terreno",nome:"Terreno",min:0,tetos:[5,5,5,8],reset:"cena"},
- st:[
-  [
-   {n:"Leitura do Campo",cst:"—",ac:"Ação (ao chegar num local)",
-    sab:"Num relance, você vê tudo que o lugar pode fazer por você — e contra eles.",
-    ef:"Ao ter tempo num local, ganhe 2 de Terreno e o mestre aponta: rotas, pontos de emboscada, perigos naturais e a melhor posição defensiva. Você nunca é surpreendido num lugar que teve tempo de ler."},
-   {n:"Armadilhas",cst:"gasta 1 Terreno por armadilha",ac:"Ação (preparo) / Gatilho (dispara)",
-    sab:"O lugar já tinha os dentes. Você só os posicionou.",
-    ef:"Monte armadilhas com o ambiente (laço, fojo, pedras, espinhos, alarme). Quando um inimigo aciona: dano + uma condição do tipo (Caído, Preso, Lento, Sangrando). Detectá-las: Percepção (8)."}
-  ],
-  [
-   {n:"O Lugar é Meu",cst:"gasta 1 Terreno",ac:"Reação",
-    sab:"Você conhece cada pedra. Elas trabalham no seu horário.",
-    ef:"Use o campo a seu favor: aparecer de uma cobertura que o inimigo não sabia existir (ataque com Vantagem), sumir numa rota que só você conhece (fica oculto), ou empurrar um inimigo para um perigo natural que você mapeou."},
-   {n:"Emboscada",cst:"gasta 3 Terreno",ac:"Ação · 1×/confronto (abre a luta)",
-    sab:"O primeiro instante da luta já foi vencido antes de ela começar.",
-    ef:"Se você preparou o campo e o inimigo entrou sem saber: todos os seus aliados agem primeiro, com Vantagem, e toda armadilha montada dispara de uma vez. A primeira rodada inteira é sua."}
-  ],
-  [
-   {n:"Fortaleza Natural",cst:"—",ac:"Passiva",
-    sab:"Onde você fica de pé, vira posição fortificada, mesmo que seja só mato e pedra.",
-    ef:"Teto de Terreno sobe para 8. Qualquer lugar onde passe uma cena preparando vira Fortaleza: aliados dentro ganham +2 na Defesa e não podem ser surpreendidos, você regenera Terreno a cada turno lá dentro, e inimigos tratam o espaço como terreno difícil e hostil."},
-   {n:"O Ermo Obedece",cst:"gasta 5 Terreno",ac:"Ação · 1×/cena",
-    sab:"Você pede, e a terra faz.",
-    ef:"Comande o ambiente num gesto de escala: um desmoronamento numa passagem, uma enchente que arrasta inimigos, um incêndio que fecha metade do campo, o teto de uma ruína cedendo sobre quem você escolher."}
-  ],
-  [
-   {n:"Senhor do Lugar",cst:"—",ac:"Passiva",
-    sab:"Não existe mais 'campo alheio'. Onde você está, o lugar é seu.",
-    ef:"Você prepara o campo instantaneamente — chegar já conta como tê-lo preparado (ganha Terreno máximo ao entrar em qualquer lugar). Suas armadilhas e comandos funcionam mesmo em ambientes urbanos ou artificiais.",
-    req:{nv:12}},
-   {n:"Terra Arrasada",cst:"gasta todo o Terreno (mínimo 6)",ac:"Ação · 1×/campanha",
-    sab:"Se você não pode vencer aqui, ninguém vence. O lugar inteiro vai embora junto.",
-    ef:"Queime todo o Terreno para transformar uma região numa armadilha apocalíptica que você detona de uma vez: o local desmorona, inunda, queima, engole. Tudo que não for seu aliado sofre dano massivo e é preso, soterrado ou arrastado; a geografia muda para sempre.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Catador",s:"nada se perde",
- regra:{n:"Ferro-Velho",ef:"O mundo inteiro é uma despensa de peças. Você mantém um estoque de Sucata — fichas abstratas de material recolhido (vasculhar um corpo, uma ruína, destroços, uma carcaça rende 1–3 cada). Gasta Sucata para improvisar na hora o que precisar. Todo item improvisado é instável: o mestre pode pedir um teste ao usá-lo; numa falha, quebra no pior momento, sai mais fraco, ou tem um efeito colateral grotesco."},
- medidor:{chave:"sucata",nome:"Sucata",min:0,tetos:[10,10,15,99],reset:"sessao"},
- st:[
-  [
-   {n:"Vasculhar",cst:"—",ac:"Ação",
-    sab:"Onde os outros veem um cadáver, você vê um kit de primeiros socorros, três balas e um pé de cabra.",
-    ef:"Revistar qualquer fonte de material (corpo, ruína, destroço, lixo, carcaça) rende 1–3 de Sucata e, às vezes, um item concreto útil. Você sempre acha mais do que deveria haver ali."},
-   {n:"Improviso",cst:"gasta Sucata (1–3 conforme a complexidade)",ac:"Ação",
-    sab:"Dá um tempo. Eu faço um.",
-    ef:"Monte na hora um item improvisado: 1 = simples (tocha, corda, curativo, gazua); 2 = útil (arma branca, ferramenta específica, remédio caseiro, bomba de fumaça); 3 = complexo (explosivo, antídoto, dispositivo). Some depois de usado ou ao fim da cena."}
-  ],
-  [
-   {n:"Remendo de Guerra",cst:"gasta 2 Sucata",ac:"Ação (ou Reação)",
-    sab:"Nada está quebrado demais pra durar mais cinco minutos.",
-    ef:"Conserte na hora algo quebrado (arma, veículo, porta, equipamento) ou remende um aliado ferido (cura improvisada: 1d4 + remove Sangrando, mas deixa uma 'gambiarra' no corpo que dói). Temporário e feio, mas aguenta."},
-   {n:"Arsenal de Lata",cst:"gasta Sucata",ac:"Ação",
-    sab:"Você abre a mochila e ela tem, de algum jeito, exatamente o que faltava.",
-    ef:"Declare que já tinha improvisado de antemão um item específico (dentro do plausível) e gaste a Sucata correspondente. 1×/cena, esse item vem estável (sem o risco da instabilidade)."}
-  ],
-  [
-   {n:"Engenhoca",cst:"gasta 4 Sucata",ac:"Ação (preparo curto)",
-    sab:"Você não faz uma ferramenta. Faz uma máquina.",
-    ef:"Teto de Sucata sobe para 15. Construa dispositivos de verdade: uma torreta de sucata que atira sozinha por [Juízo] turnos, um drone de reconhecimento, uma armadilha automática, um gerador, um veículo remendado. A engenhoca age por conta própria depois de montada."},
-   {n:"Tudo é Arma",cst:"—",ac:"Passiva",
-    sab:"Na sua mão, um garfo é uma faca, um cano é um rifle, e um relógio é uma bomba.",
-    ef:"Você nunca está desarmado nem sem ferramenta: qualquer objeto vira o que você precisar, sem gastar Sucata para o básico. Improvisos simples (1 de Sucata) deixam de ser instáveis."}
-  ],
-  [
-   {n:"Alquimista do Lixo",cst:"—",ac:"Passiva",
-    sab:"A diferença entre entulho e milagre é só quem está montando.",
-    ef:"Teto de Sucata praticamente ilimitado (recolhe de tudo, o tempo todo). Improvisos complexos deixam de ser instáveis por padrão, e você pode improvisar coisas quase-mágicas — um remédio para o incurável, uma arma contra o anômalo — pagando Sucata alta.",
-    req:{nv:12}},
-   {n:"A Máquina do Fim do Mundo",cst:"gasta toda a Sucata (mínimo 10)",ac:"Ação · 1×/campanha (preparo de uma cena)",
-    sab:"Você junta tudo que já catou na vida numa única coisa. E ela resolve o problema. Todo ele.",
-    ef:"Queime todo o estoque para construir um dispositivo definitivo do tamanho do problema: uma bomba que arrasa uma fortaleza, um veículo que atravessa o impossível, um aparelho que neutraliza uma ameaça anômala inteira. Funciona uma vez, gloriosamente — depois vira sucata de novo.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Andarilho",s:"a mobilidade impossível",
- regra:{n:"O Caminho + Impulso",ef:"Você nunca é atrasado por terreno (nenhum tipo), e sempre que se move de verdade num turno (mais que um passo) ganha Impulso: +1 acumulativo (até o teto) em Defesa e testes físicos, que dura enquanto continuar em movimento. Parar zera o Impulso. Manter Impulso alto significa nunca se entrincheirar nem descansar na ação; travessias extremas custam Fôlego, e falhar numa pode custar Vida."},
- medidor:{chave:"impulso",nome:"Impulso",min:0,tetos:[3,3,5,5],reset:"cena"},
- st:[
-  [
-   {n:"Passo que Não Para",cst:"—",ac:"Passiva",
-    sab:"Lama, gelo, escombro, ladeira. Para os seus pés, é tudo chão plano.",
-    ef:"Nenhum terreno reduz seu deslocamento; você escala, nada, salta e se equilibra sem teste no que barraria outros. Ganha Impulso ao se mover. É sempre o primeiro a chegar e o último a ser alcançado."},
-   {n:"Atalho Impossível",cst:"1 Fôlego",ac:"Ação",
-    sab:"Existe um caminho. Sempre existe. Você só precisa querer passar por ele.",
-    ef:"Atravesse um obstáculo que deveria ser intransponível numa única ação — uma parede a escalar, um vão a saltar, uma correnteza, uma fenda. Você e quem estiver colado em você passam. O mestre pode pedir teste em travessias extremas."}
-  ],
-  [
-   {n:"Vento",cst:"—",ac:"Ação",
-    sab:"Você não corre pelo campo. Você aparece do outro lado dele.",
-    ef:"Mova-se o dobro do seu deslocamento e, se terminar adjacente a um inimigo, seu primeiro ataque tem Vantagem. Com Impulso 3, esse movimento não provoca reações de ninguém."},
-   {n:"Ninguém me Prende",cst:"—",ac:"Reação",
-    sab:"Corda, cela, agarrão, atolamento. Você já saiu antes de perceberem que te pegaram.",
-    ef:"Ignore ou escape automaticamente de qualquer coisa que tente restringir seu movimento — Agarrado, Preso, amarras, terreno que prende, uma cela improvisada. 1×/cena, tira um aliado adjacente junto."}
-  ],
-  [
-   {n:"Levar o Grupo",cst:"—",ac:"Passiva",
-    sab:"Você não escapa sozinho. Você abre o caminho e puxa todo mundo por ele.",
-    ef:"Aliados que te seguem ignoram terreno e restrições como você, e 1×/cena você conduz o grupo inteiro por um Atalho Impossível de uma vez (uma fuga por onde ninguém os seguiria, uma travessia coletiva do intransponível)."},
-   {n:"Incansável",cst:"—",ac:"Passiva",
-    sab:"O corpo devia ter desistido há muito tempo. Ele não recebeu o aviso.",
-    ef:"Teto de Impulso sobe para 5. Você é imune a Exausto e a efeitos que dependam de te deter (Lento, raízes, redução de deslocamento), e com Impulso 3+, reduz todo dano recebido em [Impulso]."}
-  ],
-  [
-   {n:"Onipresente",cst:"—",ac:"Passiva",
-    sab:"Perguntar 'onde ele está' não faz mais sentido. Ele está indo.",
-    ef:"Com Impulso máximo, você se move rápido o bastante para agir, reagir e se reposicionar múltiplas vezes por rodada, atravessar o campo inteiro entre ações, e nenhum ataque de área ou cerco te alcança (você nunca está parado onde ele cai).",
-    req:{nv:12}},
-   {n:"A Jornada Impossível",cst:"—",ac:"Ação · 1×/campanha",
-    sab:"Existe um lugar aonde ninguém pode chegar. Você chega. E leva quem precisar.",
-    ef:"Empreenda uma travessia impossível de qualquer escala: alcançar um lugar inacessível (o fundo de um abismo, o coração de uma fortaleza selada, o outro lado de uma barreira anômala), levando o grupo junto e chegando a tempo, não importa a distância ou o obstáculo. O mestre não pode dizer 'vocês não conseguem chegar lá'.",
-    req:{nv:12}}
-  ]
- ]}
-]},
-
-"Operador":{f:"Você não existe. É exatamente isso que te torna útil.",vida:2,comb:"fol",cv:2,tre:["Furtividade","Pilotagem","Enganação"],profs:"armas de fogo leves, veículos especiais, sistemas de segurança",
-base:[
- {n:"Disfarce",cst:"—",ac:"Ação (preparo: minutos a horas)",
-  sab:"Você não engana ninguém. Você simplesmente é outra pessoa.",
-  ef:"Com preparo, assume identidade crível; só rola Enganação quando alguém tem motivo para duvidar. Parcial: passa, mas fica um fio solto. Total: passa limpo. Crítico: alguém o confunde com exatamente quem você queria ser. Sem disfarce ativo: +1 para não ser reconhecido."},
- {n:"Olho Periférico",cst:"—",ac:"Ação Livre · 1×/cena",
-  sab:"Antes de sentar, você já contou as saídas.",
-  ef:"Ao entrar num lugar, o mestre lista: saídas, câmeras, guardas e a ameaça mais imediata. Se o quadro mudar depois, você nota primeiro."},
- {n:"Fantasma Operacional",cst:"—",ac:"Passiva",
-  sab:"Ninguém te prende, ninguém te segue sem você saber, e você sente a hora que o plano vira.",
-  ef:"+1 em Furtividade e invasão de locais controlados; +1 contra surpresa; algemas, cordas e fechaduras simples não o seguram (escapa com tempo, sem teste); sente quando é seguido ou observado (Intuição 6 confirma e localiza); e o mestre te avisa uma rodada antes de uma complicação estourar."}
-],
-esc:[
- {n:"Eliminação Silenciosa",cst:"—",ac:"Ação · alvo desprevenido adjacente",
-  sab:"Um som só. E nem esse, se você fizer certo.",
-  ef:"Briga ou Mãos Hábeis vs defesa. Parcial: incapacita, mas há ruído ou rastro. Total: silêncio — escolha apagado ou morto. Crítico: silêncio total e você arruma a cena (ganha tempo antes da descoberta)."},
- {n:"Identidade Falsa",cst:"—",ac:"Downtime · Req. Disfarce",
-  sab:"Ela tem nome, documento e passado. Só não tem alma.",
-  ef:"Mantém até 2 identidades documentadas que passam em verificações comuns. Verificação profunda exige teste do verificador contra 9. Queimou uma? Downtime para recriar.",
-  req:{req:"Disfarce"}},
- {n:"Mãos Limpas",cst:"—",ac:"1×/sessão · NV 8",
-  sab:"Você esteve lá. Só que ninguém consegue provar — nem lembrar direito.",
-  ef:"Após uma cena, apaga sua presença: testemunhas lembram vagamente, registros somem, câmeras falharam. Não apaga as consequências. Apaga você delas.",
-  req:{nv:8}},
- {n:"Protocolo de Fuga",cst:"—",ac:"1×/sessão · NV 6",
-  sab:"A rota já estava pronta antes de a coisa dar errado.",
-  ef:"Num cerco, declare a rota que já estava preparada. O grupo escapa da cena imediata; o mestre define o custo — o que fica para trás, quem viu.",
-  req:{nv:6}},
- {n:"Extração",cst:"1 Fôlego",ac:"Ação",
-  sab:"Tirar gente da linha de fogo é ofício.",
-  ef:"Agarra um aliado adjacente e move o deslocamento total com ele, sem provocar reações."},
- {n:"Queima de Arquivo",cst:"—",ac:"Ação (downtime curto)",
-  sab:"O papel some. A foto some. Você faz a memória do sistema falhar.",
-  ef:"Apaga ou corrompe um registro específico sobre alguém: papel, foto, ficha, fita."}
-],
-mae:[
-{n:"Fantasma",s:"a identidade como recurso",
- regra:{n:"Fachadas",ef:"Você não improvisa quem é; você tem um guarda-roupa de pessoas. Mantém um conjunto de Fachadas — identidades construídas, cada uma com um nível de Solidez (1 a 5). Solidez sobe com preparação e cai quando é testada e quase pega. Vestir uma Fachada é Ação Livre; enquanto a veste, você é aquela pessoa para todos os efeitos sociais. Queimar uma Fachada de Solidez 3+ testa contra perder 1 de Lucidez — viver como tanta gente diferente corrói a noção de quem você era."},
- medidor:{chave:"fachadas",nome:"Fachadas",min:0,tetos:[3,4,5,99],reset:"permanente"},
- st:[
-  [
-   {n:"Guarda-Roupa",cst:"—",ac:"Passiva (+ Downtime para construir)",
-    sab:"Cada pessoa que você inventa é real o bastante para outra pessoa acreditar.",
-    ef:"Construa Fachadas no downtime — cada uma com nome, história, documentos e Solidez inicial 2 (ou 3 com preparo caprichado). Vesti-las é Ação Livre. Numa Fachada, você não rola Enganação a menos que alguém tenha motivo concreto para duvidar."},
-   {n:"Ler a Sala",cst:"—",ac:"Ação Livre · 1×/cena",
-    sab:"Antes de decidir quem ser, você descobre quem eles precisam que você seja.",
-    ef:"Ao observar um grupo ou pessoa, o mestre diz que tipo de pessoa aquele ambiente confia por instinto. Se você tiver uma Fachada que encaixe, ela ganha +1 de Solidez temporária naquela cena."}
-  ],
-  [
-   {n:"Vestir Mais Fundo",cst:"—",ac:"Ação (uma cena de imersão)",
-    sab:"Você não finge o sotaque. Você passa a sonhar nele.",
-    ef:"Eleve a Solidez de uma Fachada em +1 (até 5). Numa Fachada de Solidez 4+, até íntimos do impersonado testam contra 9 para notar algo errado, e você extrai um segredo por cena de uma organização infiltrada sem suspeita."},
-   {n:"Troca Rápida",cst:"—",ac:"Ação",
-    sab:"Um casaco vira outro. A postura muda. Quem estava aqui já não está.",
-    ef:"Troque de Fachada no meio de uma cena, na frente das pessoas, sem que percebam a transição. Reconectar essas figuras entre si exige Percepção (10) de quem tentar."}
-  ],
-  [
-   {n:"Agente Duplo",cst:"—",ac:"1×/arco",
-    sab:"Você não se infiltrou agora. Você já estava dentro. Sempre esteve.",
-    ef:"Revele retroativamente que uma de suas Fachadas esteve infiltrada num lugar/grupo o tempo todo — e que você já plantou, copiou ou sabotou algo relevante durante esse período (dentro do plausível, definido com o mestre)."},
-   {n:"Sou Quem Eu Quiser",cst:"—",ac:"Ação (preparo: uma cena)",
-    sab:"Não uma pessoa como você. A pessoa. Exata.",
-    ef:"Assuma a identidade de um indivíduo específico e real por uma cena — rosto, voz, assinatura, trejeitos (Fachada temporária de Solidez 5). Apenas os mais íntimos testam Intuição (9), uma vez, para sentir que 'há algo estranho hoje'."}
-  ],
-  [
-   {n:"Ninguém Real",cst:"—",ac:"Passiva",
-    sab:"Pergunte a dez pessoas quem você é. Terá dez respostas. Nenhuma verdadeira.",
-    ef:"Não existe mais prova estável da sua identidade real: fotos saem 'não parecidas', registros se contradizem, biometria falha. Até meios sobrenaturais têm Desvantagem. Fachadas ilimitadas, e queimar uma não custa mais Lucidez — você já aceitou que não há um 'você' original a proteger.",
-    req:{nv:12}},
-   {n:"O Homem de Mil Faces",cst:"—",ac:"Ação · 1×/campanha",
-    sab:"Por um dia, você pode ser todos ao mesmo tempo.",
-    ef:"Orquestre uma operação em que você é várias pessoas simultaneamente aos olhos do mundo — em salas diferentes, para grupos diferentes, no mesmo período, cada Fachada com álibi e ações próprias. O mestre trata como se houvesse múltiplos de você operando em paralelo por uma cena estendida ou um dia inteiro.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Lâmina",s:"o abate cirúrgico",
- regra:{n:"Preparação",ef:"O assassino não vence na hora. Vence antes. Você acumula fichas de Preparação montando o abate antes do golpe: estudar o alvo, isolá-lo, aplicar veneno, posicionar-se. Cada ação de setup rende 1 Preparação sobre um alvo específico. O golpe gasta a Preparação toda de uma vez. A Preparação é frágil: só existe enquanto o alvo não sabe que é alvo — se ele te detecta, é alertado, ou vira combate aberto antes do golpe, toda a Preparação sobre ele evapora."},
- medidor:{chave:"preparacao",nome:"Preparação",min:0,tetos:[5,5,5,8],reset:"cena"},
- st:[
-  [
-   {n:"Estudar a Presa",cst:"—",ac:"Ação (setup)",
-    sab:"Rotina, ponto cego, o momento em que ele baixa a guarda. Você anota tudo.",
-    ef:"Observe um alvo e ganhe 1 Preparação sobre ele; o mestre revela uma vulnerabilidade explorável. Ações furtivas contra esse alvo (envenenar, sabotar, aproximar-se) rendem Preparação adicional."},
-   {n:"Golpe Furtivo",cst:"—",ac:"Passiva",
-    sab:"Contra quem não te espera, você não erra o lugar.",
-    ef:"+2 de dano contra alvos desprevenidos ou incapazes de reagir, e cada ponto de Preparação sobre o alvo adiciona +1 de dano contra ele. Furtividade não reduz seu deslocamento; vigilância casual não rola contra você, só atenção ativa."}
-  ],
-  [
-   {n:"Toxinas",cst:"—",ac:"Ação (aplicar; 3 doses por preparo)",
-    sab:"A morte já está no corpo dele. Só falta você dizer quando.",
-    ef:"Aplique um veneno preparado. No acerto ou ingestão, o alvo testa Resistência (8) ou sofre, à escolha: Sangrando persistente, Lento, Paralisia parcial, ou −1 cumulativo por turno. Aplicar veneno rende +1 Preparação. Venenos podem ser montados para agir depois."},
-   {n:"Eliminação Cirúrgica",cst:"gasta Preparação",ac:"Ação",
-    sab:"Todo o trabalho, num só movimento.",
-    ef:"Desfira o golpe gastando a Preparação. 1–2: dano massivo, ignora Absorção. 3–4: o acima + Resistência (Limiar = Preparação) ou incapacita. 5: abate automático contra comuns e a maioria dos nomeados; contra chefes, dano catastrófico + Atordoado + Sangrando."}
-  ],
-  [
-   {n:"Janela",cst:"—",ac:"Passiva",
-    sab:"Existe um segundo em que ele está sozinho, distraído e ao seu alcance. Você sempre o encontra.",
-    ef:"1×/cena, o mestre é obrigado a te apontar uma 'janela' — um momento em que um alvo fica isolado e vulnerável. Se você agir nela, o golpe conta com +2 de Preparação de graça."},
-   {n:"Sem Rastro",cst:"—",ac:"Reação (após um abate)",
-    sab:"O corpo, o som, a testemunha, a pista. Tudo resolvido antes de alguém pensar em procurar.",
-    ef:"Ao concluir um abate, apague-o: sem ruído, sem rastro imediato, e você já não está mais ali. A descoberta acontece muito depois, e a investigação começa fria. Contra o sobrenatural que 'sente' mortes, você abafa até isso por uma cena."}
-  ],
-  [
-   {n:"Morte Anunciada",cst:"—",ac:"Passiva",
-    sab:"A partir do momento em que você decide que alguém vai morrer, é só questão de quando.",
-    ef:"Teto de Preparação sobe para 8, e você mantém Preparação sobre vários alvos ao mesmo tempo. A Preparação não evapora mais só porque ele te detectou uma vez — agora só some se ele escapar completamente do seu alcance por uma cena inteira.",
-    req:{nv:12}},
-   {n:"Sentença",cst:"gasta 8 de Preparação",ac:"Ação · 1×/campanha",
-    sab:"Você pronuncia o nome. E o mundo executa a sentença que você preparou a vida inteira.",
-    ef:"Contra um único alvo sobre o qual montou Preparação 8, execute o abate definitivo: não há teste, defesa, ou escape, não importa o poder ou proteção do alvo — se você o alcança, ele morre, agora, do jeito que você planejou.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Titereiro",s:"a manipulação de pessoas",
- regra:{n:"Ganchos",ef:"Você não move as pessoas. Você planta as razões para elas se moverem sozinhas. Cada Gancho é uma alavanca instalada numa pessoa ou organização: um favor devido, um medo semeado, uma crença falsa, um segredo, um agente seu. Plantar leva tempo e interação; depois você puxa o Gancho para fazê-los agir como quer, sem aparecer. Puxar forte demais faz a pessoa perceber que foi usada, virando um inimigo que sabe do seu jogo."},
- medidor:{chave:"ganchos",nome:"Ganchos",min:0,tetos:[5,5,10,99],reset:"permanente"},
- st:[
-  [
-   {n:"Plantar Gancho",cst:"—",ac:"Ação (interação social / downtime)",
-    sab:"Uma frase na hora certa. Um favor pequeno. Uma mentira que ninguém checa. Sementes.",
-    ef:"Instale um Gancho numa pessoa ou grupo com quem interagiu — favor devido, medo plantado, crença falsa, ou segredo em mãos. O mestre diz que tipo de ação aquele Gancho consegue motivar. Ficam guardados até você puxá-los."},
-   {n:"Boa Impressão",cst:"—",ac:"Passiva",
-    sab:"Ninguém desconfia de quem parece inofensivo, útil e por perto.",
-    ef:"As pessoas subestimam suas intenções por padrão. +1 para plantar Ganchos sem levantar suspeita, e ninguém associa eventos convenientes a você sem prova concreta."}
-  ],
-  [
-   {n:"Puxar o Gancho",cst:"gasta 1 Gancho",ac:"Ação Livre (mesmo à distância / fora de cena)",
-    sab:"Você não pede. Você aciona o que já estava lá.",
-    ef:"Ative um Gancho: a pessoa/grupo age como o Gancho permite — te avisa, abre uma porta, atrasa um inimigo, entrega informação, cria distração, obedece uma ordem plausível. Acontece mesmo que você não esteja presente. Um Gancho pequeno pode não se gastar."},
-   {n:"Boato",cst:"—",ac:"Ação (uma cena para se espalhar)",
-    sab:"Você diz uma coisa para uma pessoa. Em dois dias, uma cidade acredita.",
-    ef:"Solte uma informação (verdadeira ou falsa) na rede certa e ela se propaga sozinha, ganhando credibilidade. Pode virar um Gancho coletivo sobre um grupo inteiro. Rastrear a origem até você exige esforço investigativo sério."}
-  ],
-  [
-   {n:"Rede",cst:"—",ac:"Passiva",
-    sab:"Você não tem contatos. Você tem um organismo, e cada célula deve algo a você.",
-    ef:"Teto de Ganchos sobe muito, e Ganchos podem ser plantados através de outros Ganchos — um agente seu planta por você, à distância, em pessoas que você nunca conheceu. 1×/sessão, declare que 'alguém que te deve' está exatamente onde você precisa."},
-   {n:"Guerra Psicológica",cst:"gasta 2 Ganchos",ac:"Ação (campanha de pressão)",
-    sab:"Você não ataca a pessoa. Ataca a confiança dela em tudo ao redor.",
-    ef:"Contra um alvo importante, desestabilize-o por dentro: aliados dele duvidam, decisões saem erradas por informação envenenada, a paranoia se instala. O alvo sofre penalidades crescentes em seus planos e pode ser levado a erros graves — sem saber que foi você."}
-  ],
-  [
-   {n:"Eminência Parda",cst:"—",ac:"Passiva",
-    sab:"Reis acham que reinam. Você os deixa pensar assim.",
-    ef:"Seus Ganchos alcançam qualquer nível de poder. Puxar Ganchos raramente os gasta agora (sua influência é estrutural), e você pode ter Ganchos plantados em alguém através de camadas de intermediários, tornando quase impossível traçar a manipulação de volta.",
-    req:{nv:12}},
-   {n:"O Mundo é Meu Títere",cst:"gasta todos os Ganchos (mínimo 5)",ac:"Ação · 1×/campanha",
-    sab:"Um gesto. E tudo que você plantou, por anos, acontece de uma vez, na ordem exata.",
-    ef:"Queime toda a teia (5+) para orquestrar um acontecimento de escala histórica — uma revolução, a queda de uma organização, a coroação ou destruição de uma figura. Cada pessoa que te devia, cada boato, cada crença dispara na sequência perfeita, e o mundo muda de forma. Ninguém sabe que foi você.",
-    req:{nv:12}}
-  ]
- ]}
-]},
-
-"Sintonizador":{f:"Todo mundo paga para saber. Você é o que sobra depois do pagamento.",vida:1,comb:"sin",cv:3,tre:["Ocultismo","Intuição","Fé"],profs:"idioma morto, etiqueta de cultos, ferramentas rituais",
-regra:{n:"Maestria Imposta",
- ef:"O Sintonizador não escolhe sua maestria. No primeiro ponto de Ruído, a fonte da exposição define o elemento que o marcou — para sempre. São seis maestrias, uma por elemento — e só uma delas será sua. (Na ficha: o elemento da aba Sintonizar define a trilha.)"},
-base:[
- {n:"Conhecimento Proibido",cst:"—",ac:"Passiva",
-  sab:"Você sabe nomes que deviam ter morrido com quem os inventou.",
-  ef:"+1 em Ocultismo; reconhece símbolos, ritos e nomes que não deveria conhecer. 1×/sessão, pergunte ao mestre o que a tradição diz sobre isto? — a resposta vem inteira. E pode estar errada: tradição não é prova."},
- {n:"Sentir o Véu",cst:"—",ac:"Ação Livre · 1×/cena",
-  sab:"Onde o mundo está fino, você sente a corrente de ar.",
-  ef:"Sente presença, resíduo ou ponto fraco anômalo em Curto: direção e intensidade. Concentrando (Ação · 1 Sintonia): também o elemento envolvido."},
- {n:"Mente Resignada",cst:"—",ac:"Passiva",
-  sab:"Você já viu. Já pagou. A próxima vez dói menos.",
-  ef:"+1 contra a primeira perda de Lucidez de cada cena; diante do seu próprio elemento, toda perda cai em 1 (mín. 0)."}
-],
-esc:[
- {n:"Contramágica",cst:"2 Sintonia",ac:"Reação · NV 6",
-  sab:"Você conhece a forma da magia dele. E sabe onde ela racha.",
-  ef:"Contra uma conjuração que você percebe, teste oposto (ou contra Grau +2). Total: interrompe — e o Refluxo é dele. Crítico: interrompe e ganha +2 na próxima ação contra a fonte.",
-  req:{nv:6}},
- {n:"Selo de Proteção",cst:"1 Sintonia",ac:"Ação (ritual: 1 minuto)",
-  sab:"Giz, sal, uma palavra que não devia ser dita. E o lado de dentro fica seu.",
-  ef:"Desenhe um círculo em Curto. Pela cena, quem está dentro tem +2 contra efeitos anômalos, e nada de Grau 1–2 atravessa a borda sem vencer sua Sintonia num teste oposto. Sair quebra o selo."},
- {n:"Oferenda",cst:"1 Lucidez ou 2 Vida",ac:"Ação Livre (declare antes de rolar) · 1×/cena",
-  sab:"O Outro Lado não faz crédito. Mas aceita adiantamento.",
-  ef:"Pague o custo e sua próxima conjuração desta cena não pode dar Refluxo — no pior caso, apenas falha sem consequência. Alternativamente, transforme um Parcial dela em Total."},
- {n:"Pacto Sussurrado",cst:"1 Lucidez, 1 Sina, ou uma Dívida (escolha ao usar)",ac:"1×/sessão · NV 6 · Ruído ≥2",
-  sab:"Você sussurra. E, dessa vez, algo sussurra de volta com a resposta.",
-  ef:"+3 num teste, ou uma informação verdadeira do Outro Lado. O preço é escolhido na hora, entre os três acima.",
-  req:{nv:6,ruido:2}},
- {n:"Foco Ritual",cst:"—",ac:"Passiva · 1×/cena",
-  sab:"Um objeto que você consagrou com algo que não se recupera.",
-  ef:"Uma conjuração sua custa −1 de Sintonia, 1×/cena. Se o foco for destruído, você sente: perde 1 Lucidez."}
-],
-mae:[
-{n:"Marcado pela Observação",el:"obs",s:"o que registra",
- regra:{n:"Registro",ef:"Atenção total é posse, e ser o alvo dela é enlouquecedor. Você acumula Marcas de Registro. Ganha 1 ao Observar e 1 ao passar um turno sem agir ofensivamente. Enquanto mantém Marcas sobre um alvo, ele sofre Vigiado (paranoia crescente): 1–2 Marcas −1 em concentração/furtividade; 3–4 −1 em tudo e não surpreende ninguém; 5 age por último e não mente na sua presença. A faca: fechar uma cena com 4+ Marcas acumuladas custa 1 de Lucidez que descanso comum não recupera."},
- medidor:{chave:"marcas",nome:"Marcas",min:0,tetos:[5,5,5,9],reset:"cena"},
- st:[
-  [
-   {n:"Olho que Registra",cst:"—",ac:"Passiva + Ação Livre (1×/turno)",
-    sab:"Sua atenção não tem ponto cego. Sua memória não tem apagador. E sua presença não tem alívio.",
-    ef:"Passiva: imune a surpresa e emboscada; percebe o oculto, o disfarçado, o deslocado; memória perfeita e permanente do que já observou. Ação Livre (1×/turno): Observe um alvo/cena/objeto — ganhe 1 Marca e o mestre responde uma pergunta sobre ele. Marcas sobre uma criatura impõem Vigiado."},
-   {n:"Compartilhar o Olhar",cst:"1 Marca",ac:"Ação Livre",
-    sab:"O que você vê, seus aliados passam a ver pelos seus olhos.",
-    ef:"Dê a um aliado à vista, até o fim da cena: +2 em qualquer teste contra um alvo que você Observou, e imunidade a surpresa enquanto puder te ver."}
-  ],
-  [
-   {n:"Reconstruir",cst:"2 Marcas (3 para o porquê)",ac:"Ação (cena de análise)",
-    sab:"Você olha os fragmentos e o antes se remonta diante de você.",
-    ef:"Reconstrua com precisão o que aconteceu num local, corpo, objeto ou cena — a sequência, quem esteve presente, o que foi dito ou levado. Por 3 Marcas, o mestre também revela o porquê. É dedução sobre-humana, não magia."},
-   {n:"Sob Vigia",cst:"1 a 3 Marcas",ac:"Ação Livre (declare no início do turno)",
-    sab:"Você fixa o olhar. E ele começa a rachar sob o peso dele.",
-    ef:"Concentre o olhar num alvo e aposte Marcas (1–3). Até o fim do seu próximo turno, ele trata seu nível de Vigiado como +[Marcas apostadas] mais alto (podendo ir à certeza sufocante de 5 na hora), e você reage a qualquer coisa que ele faça antes dele."}
-  ],
-  [
-   {n:"Ponto Exato",cst:"2 Marcas",ac:"Ação · contra alvo Observado",
-    sab:"Você não acerta em algum lugar. Acerta no único lugar que importa.",
-    ef:"Contra um alvo Observado nesta cena: acerto automático, ignora Absorção, dano máximo, e aplica uma condição à escolha (Sangrando, Cego, Lento, Atordoado)."},
-   {n:"Leitura Completa",cst:"3 Marcas",ac:"Ação · 1×/cena",
-    sab:"Você o observou o bastante. Agora você já leu o final dele.",
-    ef:"Sobre um alvo Observado: pelo resto da cena (chefes: [Juízo] turnos) você sabe cada ação dele antes que aconteça — ele não te acerta com ataques normais, não te engana, e suas ações contra ele são acerto automático. O alvo fica automaticamente em Vigiado 5."}
-  ],
-  [
-   {n:"Olho que Tudo Vê",cst:"—",ac:"Passiva",
-    sab:"Você não está mais num ponto do espaço. Está em todos os que importam. E todos sentem.",
-    ef:"Teto de Marcas sobe para 9; ganha 1 Marca no início de cada turno. Percebe tudo simultaneamente numa área ampla, através de paredes e no escuro. Todo inimigo na área sente-se observado o tempo todo (Vigiado mínimo 1, sem gastar Marcas).",
-    req:{nv:12}},
-   {n:"A Memória do Mundo",cst:"8 Marcas",ac:"Ação · 1×/campanha",
-    sab:"Você acumulou observação suficiente para consultar o registro da própria realidade.",
-    ef:"Reviva qualquer evento já ocorrido em qualquer lugar; ou observe o presente em qualquer ponto que já pisou; ou preveja o desenrolar total de uma situação (o mestre narra o fim, você age para mudá-lo). O que essa consulta tira de você é permanente, definido com o mestre.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Marcado pelo Eco",el:"eco",s:"o que repete",
- regra:{n:"Ecos Gravados",ef:"Nada é único; tudo pode acontecer de novo. Você mantém até 3 Ecos gravados por vez (permanecem até serem usados ou substituídos). Como Reação, grava um evento NOTÁVEL que acabou de ocorrer — um Crítico, um sucesso de grande margem, um efeito, uma condição aplicada, um instante-chave (não ataques/testes comuns). Depois, gasta o Eco para reproduzi-lo. A faca — Dissonância: cada Eco reproduzido numa cena dá 1 de Dissonância; ao fim da cena, teste contra ela — se falhar, na próxima cena o mestre pode 1× fazer você reagir a um Eco antigo como se fosse o presente."},
- medidor:{chave:"ecos",nome:"Ecos",min:0,tetos:[3,3,5,5],reset:"cena"},
- st:[
-  [
-   {n:"Gravar",cst:"—",ac:"Reação",
-    sab:"Você prende o instante extraordinário antes que ele passe. Ele não passa mais.",
-    ef:"Grave como Eco um evento notável que acabou de ocorrer à sua vista — um Crítico, um sucesso de grande margem, um efeito, uma condição, um instante-chave (até 3 guardados). Ataques e testes comuns não valem gravação."},
-   {n:"Reproduzir",cst:"gasta 1 Eco",ac:"Ação (ou Reação, conforme o Eco)",
-    sab:"Já aconteceu uma vez, de verdade. Vai acontecer de novo, por sua mão.",
-    ef:"Solte um Eco gravado e faça-o acontecer de novo, por você: repita aquele Crítico como acerto garantido de mesmo efeito, reproduza aquele sucesso num teste equivalente, reaplique aquele efeito ou condição."}
-  ],
-  [
-   {n:"Reverberação",cst:"gasta 1 Eco",ac:"Gatilho (ao você acertar um ataque)",
-    sab:"O golpe bate num. E a onda dele encontra os outros.",
-    ef:"Ao acertar um ataque, o impacto se propaga: o mesmo dano ecoa imediatamente para até [Juízo] inimigos próximos do alvo, como uma onda que se repete pelo espaço. Não é o mesmo golpe repetido no tempo; é um golpe que acontece em vários lugares ao mesmo tempo."},
-   {n:"Devolver",cst:"gasta 1 Eco (gravado de um ataque notável do inimigo)",ac:"Reação",
-    sab:"O que ele fez de pior, você guardou. E devolve com o nome dele ainda gravado.",
-    ef:"Se você gravou um ataque notável de um inimigo (um Crítico dele, um golpe especial), reproduza-o contra ele: sofre o próprio ataque, com o próprio dano e efeito, muitas vezes sem a defesa que teria contra si mesmo."}
-  ],
-  [
-   {n:"Laço",cst:"gasta 2 Ecos",ac:"Ação · 1×/cena",
-    sab:"Você prende alguém num instante que não termina.",
-    ef:"Prenda um alvo num laço temporal por [Juízo] turnos: a cada turno dele, ele é forçado a repetir exatamente a última ação que fez antes do laço (agora previsível para todos). Alvos poderosos podem gastar a ação inteira para quebrar o laço em vez de repetir."},
-   {n:"Eco Persistente",cst:"—",ac:"Passiva",
-    sab:"Suas melhores jogadas não morrem. Ficam ressoando.",
-    ef:"O teto de Ecos gravados sobe para 5, e um Eco reproduzido tem chance de não se gastar — ao reproduzir, role: num resultado alto, ele permanece gravado. Ecos que ressoam sozinhos contam normal para Dissonância."}
-  ],
-  [
-   {n:"Momento Congelado",cst:"gasta 3 Ecos",ac:"Ação · 1×/cena",
-    sab:"Você grava o agora inteiro. E o solta quando quiser que ele volte.",
-    ef:"Grave o estado completo de uma cena num instante (posições, Vida, condições de todos). A qualquer momento até o fim da cena, reproduza aquele instante: tudo volta ao estado gravado, exceto o conhecimento de todos (você e aliados lembram o que aprenderam; inimigos não). A Dissonância disso conta como 3 reproduções.",
-    req:{nv:12}},
-   {n:"A Primeira Vez Nunca Existiu",cst:"todos os Ecos (mínimo 5)",ac:"Ação · 1×/campanha",
-    sab:"Você deixou de saber qual era o original. Talvez nunca tenha havido um.",
-    ef:"Gaste todos os Ecos (5+) para reescrever um evento por repetição: pegue algo que aconteceu — uma morte, uma derrota, uma catástrofe — e faça a realidade repeti-lo diferente, como se a versão que você reproduz sempre tivesse sido a verdadeira. Ninguém além de você lembra que houve outra. O preço é a certeza de qual é o real, para sempre.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Marcado pelo Vazio",el:"vaz",s:"o que subtrai",
- regra:{n:"Erosão",ef:"O Vazio não gasta Sintonia nos efeitos maiores; gasta Erosão, um contador permanente que sobe e não volta com descanso. Cada ponto apaga algo de você (uma memória, um afeto, um sentido, um laço — definido na ficção). Marcos: a 3, perde acesso a uma perícia social ou gancho pessoal; a 6, emoções distantes (−1 em tudo que dependa de se importar, mas imune a Apavorado); a 10, você se completa — some da realidade como os que apagou (fim de arco). Os efeitos do Vazio não permitem resistência: você não resiste à ausência."},
- medidor:{chave:"erosao",nome:"Erosão",min:0,tetos:[10,10,10,10],reset:"permanente"},
- st:[
-  [
-   {n:"Silêncio",cst:"—",ac:"Ação · Curto",
-    sab:"Você não faz barulho. Você faz o barulho parar de ter existido.",
-    ef:"Crie uma zona de Silêncio (Curto) por 1 cena. Dentro dela nenhum som existe — nada de fala, conjuração verbal, alarme. Não há teste; som simplesmente não acontece. Você e todos ali ficam igualmente mudos."},
-   {n:"O que Falta",cst:"—",ac:"Passiva",
-    sab:"Você enxerga os buracos que o mundo finge não ter.",
-    ef:"Você percebe ausências — o que foi apagado, a passagem que não deveria estar tapada, a pessoa de quem ninguém lembra, a mentira dita por omissão. Custo: você começa com 1 de Erosão. Ver o Vazio já é ser um pouco dele."}
-  ],
-  [
-   {n:"Subtrair",cst:"—",ac:"Ação · Curto",
-    sab:"Você não bloqueia o poder dele. Você tira do contrato o direito de tê-lo.",
-    ef:"Escolha uma capacidade de um alvo à vista — um bônus ativo, uma resistência, um sentido, a habilidade de conjurar, a força de erguer algo. Por 1 turno, ela não existe para ele. Sem teste. Contra um poder verdadeiramente grande (Ápice inimigo, magia de Grau alto), custa 1 de Erosão."},
-   {n:"Zona Morta",cst:"1 de Erosão",ac:"Ação · Médio · concentração",
-    sab:"Aqui dentro, nada ajuda ninguém. Nem a esperança.",
-    ef:"Uma esfera (Médio) por [Juízo] turnos onde nenhum efeito funciona — magia não conjura, bônus não contam, cura não cura, condições não progridem, itens mágicos ficam inertes. Inclusive os seus."}
-  ],
-  [
-   {n:"Apagar",cst:"2 de Erosão",ac:"Ação · Curto",
-    sab:"Não é morte. Morte deixa corpo. Isto não deixa nada.",
-    ef:"Remova um alvo pequeno da existência por [Juízo] turnos — uma criatura, um objeto, uma porta, um trecho de parede. Não está lá em sentido nenhum: não pode ser tocado, visto, lembrado ou afetado, e não pode agir. Ao voltar, volta confuso e sem saber onde esteve. Contra alvos poderosos, dura só 1 turno."},
-   {n:"Entorpecimento",cst:"—",ac:"Passiva",
-    sab:"Você já não sente o frio. Nem o medo. Nem a falta que os outros fazem.",
-    ef:"A partir de Erosão 6, você é imune a medo, dor, e a qualquer efeito mental ou emocional — não há 'você' suficiente para atingir. 1×/cena, transfira essa vacância para um inimigo que te ataque psicologicamente: ele testa contra ficar Apavorado e Confuso."}
-  ],
-  [
-   {n:"O Vão Entre as Coisas",cst:"—",ac:"Passiva",
-    sab:"Você não caminha mais pelo mundo. Caminha pelos buracos dele.",
-    ef:"Você existe parcialmente na ausência. Pode passar por onde não há passagem, não é detectado por meios que dependam de você 'estar' em algum lugar, e o primeiro ataque contra você a cada cena simplesmente erra (você não estava lá). O custo é constante: a Erosão sobe 1 a cada sessão, use poder ou não.",
-    req:{nv:12}},
-   {n:"O Nada que Resta",cst:"5 de Erosão",ac:"Ação · 1×/campanha",
-    sab:"Você pensa no nome. E o mundo esquece que ele um dia significou algo.",
-    ef:"Apague algo grande e permanente da existência — uma cidade, uma linhagem, um evento histórico, uma entidade, um conceito. Não é destruído: nunca terá existido. O mundo se reorganiza em volta do buraco. Não há teste, defesa, ou desfazer. Os 5 de Erosão de uma vez quase certamente te levam a 10 — o ato te apaga junto.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Marcado pela Ascensão",el:"asc",s:"o que acumula",
- regra:{n:"Perfeição",ef:"Um medidor permanente (0–10, sobe para 15 no Ápice) que sobe e não desce com descanso. Sobe quando você se refina (ação, gastando Sintonia) ou supera um limite humano de forma extraordinária (um Crítico, um feito impossível). Cada ponto faz duas coisas para sempre: a cada 2 graus, +1 em TUDO (testes, dano, Defesa, deslocamento); e cada grau reduz sua Lucidez máxima em 1. Quanto mais perfeito, menos sanidade cabe em você. Ao chegar a 10 (Lucidez máxima perto de zero), você transcende — sai da escala do jogo (fim de arco)."},
- medidor:{chave:"perfeicao",nome:"Perfeição",min:0,tetos:[10,10,10,15],reset:"permanente"},
- st:[
-  [
-   {n:"Refinar-se",cst:"1 Sintonia",ac:"Ação",
-    sab:"Você olha o que é e apara o que sobra.",
-    ef:"Suba 1 grau de Perfeição. Você pode fazer isso a qualquer momento que tenha Sintonia — o poder está sempre disponível, a decisão é sempre sua."},
-   {n:"Corpo Depurado",cst:"—",ac:"Passiva",
-    sab:"As pequenas falhas da carne já não são suas.",
-    ef:"Você não sente fome, sede, cansaço comum nem dor menor; imune a doença mundana; recupera o dobro em descanso. O bônus de Perfeição (+1 a cada 2 graus) já corre por baixo."}
-  ],
-  [
-   {n:"Mente Expandida",cst:"—",ac:"Passiva",
-    sab:"Você pensa em direções que não têm nome.",
-    ef:"1×/cena, refaça qualquer teste mental ou de percepção e fique com o melhor; você resolve enigmas na hora (o mestre dá a resposta), e percebe padrões, mentiras e intenções antes que sejam ditos. Cada grau de Perfeição acima de 3 dá +1 nisso."},
-   {n:"Impor-se",cst:"1 Sintonia",ac:"Ação",
-    sab:"Você é evidentemente superior. Basta deixarem de fingir que não veem.",
-    ef:"Projete sua superioridade: todos os presentes 'inferiores' a você (Perfeição mais alta que a Vontade/Juízo deles) hesitam — inimigos comuns podem ficar Atordoados ou recuar; PNJs tendem a obedecer ou reverenciar. Contra os fortes, só um arrepio de estar diante de algo maior."}
-  ],
-  [
-   {n:"Forma Superior",cst:"2 Sintonia",ac:"Ação · 1×/cena",
-    sab:"Por um momento, você é o que está se tornando.",
-    ef:"Por [Juízo] turnos, aja como se sua Perfeição fosse +3 do que é, e ganhe uma capacidade sobre-humana à escolha pela duração — mover-se rápido demais para reagirem, sentidos que atravessam paredes, força que dobra metal, regeneração visível."},
-   {n:"Além da Dor",cst:"—",ac:"Passiva",
-    sab:"Ferir você é discutir com uma estátua sobre por que ela deveria rachar.",
-    ef:"A partir de Perfeição 6, você ignora a primeira condição que sofreria a cada turno e reduz todo dano recebido em [metade da sua Perfeição]. (O reverso: seu teto de Lucidez a esta altura é tão baixo que uma única cena ruim pode te despedaçar.)"}
-  ],
-  [
-   {n:"Quase Divino",cst:"—",ac:"Passiva",
-    sab:"Você já não melhora aos poucos. Você melhora em tudo, o tempo todo.",
-    ef:"O teto de Perfeição sobe para 15 (a Lucidez máxima continua caindo junto). O bônus passa a ser +1 a cada grau, não a cada 2. 1×/cena, declare que simplesmente é bom demais para falhar numa única coisa: um sucesso automático, de qualquer escala, sem rolar.",
-    req:{nv:12}},
-   {n:"A Última Evolução",cst:"leva a Perfeição a 15 (Lucidez máxima a ~0)",ac:"Ação · 1×/campanha",
-    sab:"O último degrau não tem volta. E você vai subir mesmo assim.",
-    ef:"Complete a ascensão: por uma cena, você é essencialmente um deus menor — reescreve o resultado de qualquer coisa ao seu redor, sua vontade acontece, nada humano te alcança. Ao fim, Perfeição em 15, Lucidez máxima em zero, e você transcende para sempre: sai da escala do jogo, vira força/entidade/lenda que a mesa narra mas não controla mais.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Marcado pelo Pacto",el:"pac",s:"o que troca",
- regra:{n:"Dívida",ef:"As habilidades do Pacto não gastam Sintonia — adicionam Dívida (começa cada sessão em 0). Com Dívida ≥5, o Outro Lado fica interessado e o mestre pode complicar seus momentos. Ao chegar ao teto, o credor coleta (Cobrança maior) e a Dívida volta a 5. Pagar é ativo: 1 Vida, 1 Lucidez ou uma Sina abatem 2 de Dívida. A espinha é OFERECER PACTO: você aluga, emprestado, um efeito de outra classe ou domínio; ganha Dívida = o Grau (1–5) do efeito; o Grau máximo sobe por nível (2→3→4→5), por Ruído, e com Dívida ≥5 (+1 de Grau grátis)."},
- medidor:{chave:"divida",nome:"Dívida",min:0,tetos:[10,10,10,15],reset:"sessao"},
- st:[
-  [
-   {n:"Primeiro Trato",cst:"—",ac:"Passiva",
-    sab:"Você assinou antes de ler. E descobriu que gostava da caneta.",
-    ef:"Oferecer Pacto está liberado (Grau máx. 2). Você sempre sabe sua Dívida exata e sente quando ela cruza 5. 1×/cena, um trato de Grau 1 não adiciona Dívida — a primeira dose é sempre cortesia da casa."},
-   {n:"Fiador",cst:"adiciona 2 de Dívida",ac:"Reação",
-    sab:"A letra miúda, dessa vez, trabalha pra você.",
-    ef:"Anule um dano ou condição que acabou de atingir você ou um aliado à vista — o Outro Lado cobre a ferida, a conta é sua. Com Dívida já ≥5, custa 3 em vez de 2."}
-  ],
-  [
-   {n:"Transferência",cst:"adiciona 2 de Dívida",ac:"Ação · Toque/Curto",
-    sab:"Nada se cura. Nada some. Só muda de dono.",
-    ef:"Mova um dano recente, uma condição, ou um efeito ativo de um alvo para outro ao alcance. Num trato maior (+2 Dívida), transfira também algo bom: roube um bônus, uma postura, ou a próxima ação preparada de um inimigo."},
-   {n:"Credor",cst:"—",ac:"Passiva",
-    sab:"Você parou de só dever. Agora empresta — e cobra juros.",
-    ef:"Quando você aplica um efeito negativo a um inimigo via Pacto, ele passa a carregar uma Dívida sua. 1×/cena por inimigo endividado, chame a conta: ele sofre uma Cobrança e você abate 2 da sua Dívida. Grau máx. de Oferecer Pacto sobe para 3."}
-  ],
-  [
-   {n:"Usurário",cst:"—",ac:"Passiva",
-    sab:"O mercado é seu. Você define as taxas.",
-    ef:"Grau máx. sobe para 4. Quando você quita Dívida pagando com Vida/Lucidez/Sina, abate 3 por ponto em vez de 2. 1×/cena, empurre até 4 pontos da sua Dívida para um inimigo que carregue sua Dívida (Credor): ele sofre 1 de dano verdadeiro por ponto e testa Resistência (Limiar = pontos) ou fica Apavorado."},
-   {n:"Contrato Aberto",cst:"adiciona 3 de Dívida",ac:"Ação · 1×/cena",
-    sab:"Por que alugar uma coisa quando a prateleira inteira está à venda?",
-    ef:"Mantenha até dois efeitos alugados de Oferecer Pacto ativos ao mesmo tempo por uma cena. Por essa cena, você é literalmente duas classes de uma vez. A conta dobrada é o preço da onipresença."}
-  ],
-  [
-   {n:"Sócio Majoritário",cst:"—",ac:"Passiva",
-    sab:"Vocês dois querem as mesmas coisas agora. É o que apavora.",
-    ef:"Grau máx. sobe para 5 — você aluga milagres. O teto de Dívida sobe para 15 e a coleta automática em 10 some: entre 10 e 15, você escolhe quando o credor age, e cada vez que permite ganha um benefício (um trato grátis, um sucesso garantido). Acima de 15, ele coleta tudo de uma vez — catastrófico.",
-    req:{nv:12}},
-   {n:"O Grande Contrato",cst:"adiciona 8 de Dívida (ou vai a 15, o que for maior)",ac:"Ação · 1×/campanha",
-    sab:"Você pede a coisa impossível. Ela vem. Que Deus te ajude na hora de cobrarem.",
-    ef:"Um único efeito de escala quase divina, dentro do tema — desfazer uma morte recente, forçar qualquer criatura a um acordo vinculante, alugar o poder pleno de qualquer classe por uma cena, reescrever um 'não' do mundo em 'sim'. O mestre concede, sem regatear. A Dívida resultante vai coletar ao fim da cena, sem apelação.",
-    req:{nv:12}}
-  ]
- ]},
-{n:"Marcado pelo Germe",el:"ger",s:"o que infecta",
- regra:{n:"A Carne é Adubo",ef:"As habilidades do Germe custam Carne (Vida) em vez de Sintonia. Você sacrifica pontos de Vida para conjurar, de bom grado — a carne é matéria-prima. Tudo é úmido, grotesco, invasivo. O Germe é o elemento que mais ajuda os outros (cura, protege, salva), mas sempre de formas repugnantes que dão nojo em quem recebe. Como paga em Vida, vive perto da própria morte, contando com sua regeneração grotesca para não cair."},
- st:[
-  [
-   {n:"Primeira Semente",cst:"—",ac:"Passiva",
-    sab:"Algo cresce em você. Você aprendeu a gostar.",
-    ef:"Você conhece a magia Broto Faminto automaticamente (não conta no limite) e a conjura com +1. Seus efeitos do Germe que crescem sozinhos continuam crescendo mesmo se você cair inconsciente ou morrer. Sente doença, infecção e carne morta em Curto; carniça não o enjoa."},
-   {n:"Enxerto",cst:"1 de Vida",ac:"Ação · Toque",
-    sab:"Você abre a própria mão, arranca o que cresce lá dentro e planta no outro. Funciona. É horrível, mas funciona.",
-    ef:"Enfie uma semente sua em alguém. Em inimigo: 2 de dano por turno até ser extraída (Medicina 8) e −1 enquanto durar. Em aliado disposto: remove veneno, infecção ou condição física e cura 1d4. Você mantém até [Juízo] sementes ativas ao mesmo tempo."}
-  ],
-  [
-   {n:"Casca de Fungo",cst:"2 de Vida",ac:"Ação · dura a cena",
-    sab:"Uma couraça úmida e viva cresce sobre a sua pele, respirando por você.",
-    ef:"Absorção 4 enquanto durar. Quando absorve um golpe corpo a corpo, os esporos reagem: o atacante sofre 1 de dano e testa contra ficar coberto de fungo (−1 até se limpar). Estender a um aliado adjacente não custa Vida extra — a casca cresce nos dois."},
-   {n:"Colheita de Carne",cst:"—",ac:"Ação",
-    sab:"Tudo que suas sementes comeram, volta para você. Vivo.",
-    ef:"Recupere Vida igual a todo o dano que suas sementes, enxertos e jardins causaram desde seu último turno, sem teto. O transbordo (Vida além do seu máximo) pode ser distribuído entre vários aliados à vista como enxerto de cura."}
-  ],
-  [
-   {n:"Jardim de Carniça",cst:"3 de Vida",ac:"Ação · área Média",
-    sab:"O chão respira. Devagar. E tem dentes.",
-    ef:"Infeste uma área Média por [Juízo] turnos: terreno difícil e vivo para inimigos, e quem começar o turno ali sofre 3 de dano (sem teste) e fica coberto de esporos. Aliados no jardim regeneram 1d4 de Vida por turno e têm +1 na Defesa."},
-   {n:"Hospedeiro",cst:"—",ac:"Passiva",
-    sab:"O Germe cuida do que é dele. E você é dele agora.",
-    ef:"Imune a doença e veneno. Enquanto abaixo da metade da Vida, regenera 1d4+[Juízo] no início de todo turno. Ao cair a 0, 1×/cena você não morre: brota de volta a 1d4 de Vida no próximo turno, se houver carne/jardim seu por perto. Cura de terceiros rende metade em você."}
-  ],
-  [
-   {n:"Mãe da Carne",cst:"—",ac:"Passiva",
-    sab:"Você parou de ser uma pessoa que planta. Você é o solo agora.",
-    ef:"O custo em Vida de todas as suas habilidades do Germe cai pela metade (mín. 1), e a Colheita de Carne passa a curar você e todos os aliados à vista pelo valor colhido. Seus efeitos ativos agem sozinhos no início de cada turno. Você pode ter dois jardins ativos ao mesmo tempo.",
-    req:{nv:12}},
-   {n:"Floração",cst:"5 de Vida (pode descer até 1 de Vida para pagar; não pode morrer para pagar)",ac:"Ação · 1×/cena",
-    sab:"Você se abre inteiro. Não sobra quase nada de humano — mas o que floresce salva ou condena tudo ao redor.",
-    ef:"Rasgue-se e transforme uma área ampla num organismo vivo por [Juízo] turnos. Inimigos na área: −2 em tudo, 2 de dano por turno, e Coragem (8) ao entrar ou ficam Apavorados. Aliados: regeneram 1d4 de Vida por turno, imunes a medo e a novas condições físicas. Você: sua regeneração do Hospedeiro dispara todo turno. Ao fim, você fica Exausto pela cena.",
-    req:{nv:12}}
-  ]
- ]}
-]}
-};
-
-/* ---- ELEMENTOS (Grimório dos Seis) ---- */
-/* obs (piloto de escopofobia): sussurros escalonados — impessoal → pessoal → íntimo */
+/* ---------- os seis Riscos: só o que a ficha mostra por fora ----------
+   g = o glifo; at = o atributo do Risco (regra 25); sint = usa Sintonia (regra 24).
+   a Lei, a maldição, o combustível, a árvore e as Distorções estão cifrados (RISCO_CIFRADO). */
+/* obs: sussurros escalonados — impessoal → pessoal → íntimo */
 const SUS_OBS={
 lo:["há algo na porta","você não fechou a cortina","isto não estava assim antes","a sala parece diferente quando você não olha","alguém esteve aqui"],
 mid:["ele te viu chegar","continue. estou anotando.","não olhe para trás","você está sendo observado agora","por que você parou de digitar?"],
@@ -1421,20 +52,18 @@ const SUS_ECO={
 lo:["você já leu isso","isto já aconteceu","de novo","você reconhece este momento","já estava assim"],
 mid:["você já esteve exatamente aqui","a resposta veio antes da pergunta","quantas vezes já?","você não saiu daqui","outra vez. outra vez. outra vez."],
 hi:["você lembra. eu sei que lembra.","aconteceu de novo, como sempre acontece","você já viveu isto e vai viver outra vez","não foi a primeira vez. não vai ser a última.","volte ao começo. você sabe o caminho."]};
-/* asc: nada aqui ameaça nem lamenta — é sereno, superior, com certeza absoluta de estar certo.
-   soa quase gentil, e é exatamente isso que arrepia */
+/* asc: nada aqui ameaça nem lamenta — é sereno, superior, com certeza absoluta de estar certo */
 const SUS_ASC={
 lo:["a carne é lenta","você pode ser melhor que isto","a dor é só um sinal mal projetado","por que ainda sente?","a carne é fraca, substitua-a"],
 mid:["remova o que falha","emoção é ineficiência","o metal não hesita","você não precisa mais dormir","um parafuso a mais"],
 hi:["não sinto mais falta de nada. você também não vai.","a carne era o rascunho","eu me consertei. você ainda pode.","logo você vai agradecer","não dói mais. nada mais dói."]};
-/* pac: as únicas frases dirigidas A VOCÊ. não são clima — são resposta, oferta e negociação.
-   {nome} é trocado na hora de falar (ver pacTx): personagem, jogador, ou o fallback neutro */
+/* pac: as únicas frases dirigidas A VOCÊ: resposta, oferta e negociação.
+   {nome} é trocado na hora de falar (ver pacTx): personagem, jogador, ou nada */
 const SUS_PAC={
 lo:["eu ouvi isso","continue. estou interessado.","você queria dizer outra coisa","sei que você está aí","fale. eu escuto."],
 mid:["posso fazer isso valer a pena","é só pedir","você já sabe o preço","deixa eu ajudar","nós podemos resolver isso agora"],
 hi:["{nome}. eu sei o que você quer.","aceite e acabou, {nome}","você me chamou primeiro","não foi você que começou esta conversa?","diga sim. só isso."]};
-/* ger: o nojo é de TEXTURA e de INVASÃO — úmido, morno, algo criando raiz sob a pele.
-   nada de sangue nem víscera: o que embrulha é a ideia de já estar hospedando aquilo */
+/* ger: o nojo é de TEXTURA e de INVASÃO — úmido, morno, algo criando raiz sob a pele */
 const SUS_GER={
 lo:["está quente aqui dentro","algo se mexeu sob a sua pele","você sente coçar?","está germinando","não coce. vai espalhar.",
  "tem algo crescendo aí","o cheiro é seu","está úmido","isso não é sujeira","já criou raiz"],
@@ -1444,105 +73,289 @@ mid:["está dentro de você agora","não adianta lavar","você já faz parte","s
 hi:["você é solo fértil, {nome}","obrigado por hospedar","não vai doer. só vai abrir.","estamos quase prontos para florescer",
  "você nunca esteve sozinho aí dentro","sinta as raízes","isto sempre foi um jardim","seu corpo já não é só seu",
  "respire fundo. nós respiramos junto.","quase lá. mais um pouco e brotamos.","você vai gostar do que nasce","não resista. floresça."]};
-const ELEMS=[
-{id:"obs",g:"⊙",n:"Observação",v:"registra",fr:"O que você vê fica registrado. O que registra você, também.",
-lei:["Lei do Registro","O que você vê através da Observação fica registrado — revisitável mentalmente e transmissível: um toque na testa compartilha o registro em flash. E espiar o anômalo tem preço: a coisa pode notar o olhar."],
-marca:["Você pisca pouco demais; quem conversa com você sente que está sendo anotado — −1 em interações calorosas, +1 em Percepção passiva.","Seus olhos refletem luz como vidro; em fotos, você está sempre olhando para a lente — mesmo de costas. Quem repara de perto testa Coragem (7) ou perde 1 Lucidez.","Você enxerga o quadro inteiro antes das pessoas nele — −1 para inspirar confiança, e 1×/cena o mestre aponta de graça o detalhe fora do lugar."],
-sus:["estão te observando","isso ficou registrado","não pisque","alguém consulta o seu arquivo","você está sempre olhando para a lente"],susB:SUS_OBS},
-{id:"eco",g:"☊",n:"Eco",v:"repete",fr:"O Eco não cria. Devolve — meio segundo atrasado.",
-lei:["Lei do Retorno","O Eco não cria — devolve. Toda magia do Eco exige uma fonte: algo que aconteceu, foi dito, foi feito. Sem fonte, não conjura. E o Sulco: repetir a mesma magia na mesma cena dá +1 cumulativo (máx +2)."],
-marca:["Você repete baixinho a última palavra dos outros, meio segundo depois — −1 em primeiras impressões, +1 para recordar diálogos com exatidão.","Seus passos ecoam duas vezes; relógios atrasam no seu pulso. Quem anda com você no silêncio, na primeira vez, testa Coragem (7).","Você responde perguntas um instante antes de serem feitas — −1 em interações calorosas, +1 para agir primeiro em qualquer confronto."],
-sus:SUS_ECO.lo,susB:SUS_ECO},
-{id:"vaz",g:"◌",n:"Vazio",v:"subtrai",fr:"O que se aproxima volta com menos do que tinha.",
-lei:["Lei da Subtração","O Vazio não adiciona — remove. Contra dano do Vazio, Absorção conta pela metade. E o que o Vazio apaga — luz, som, calor, memória — não volta sozinho: precisa ser reaceso, refeito, relembrado."],
-marca:["As pessoas esquecem seu rosto rápido demais — −1 para ser lembrado ou reconhecido, +1 para passar despercebido.","Sua sombra atrasa um instante; falta um reflexo seu no espelho de vez em quando — quem repara perde 1 Lucidez.","O silêncio te segue; sons somem ao seu redor — −1 em qualquer interação calorosa, +1 em Furtividade e Intimidação pela frieza."],
-sus:["sobra menos","o que faltava aqui?","ninguém lembra","o silêncio anda com você","onde foi parar"],susB:SUS_VAZ},
-{id:"asc",g:"⌬",n:"Ascensão",v:"acumula",fr:"A carne é um rascunho. A Ascensão não teve paciência de esperar a versão final.",
-lei:["Sem Regra","A Ascensão é o único elemento cuja Sobrecarga não tem teto de Juízo — empilhe quanto quiser. Mas cada ponto além do seu Juízo soma +2 ao Refluxo. E a carne lembra: toda magia da Ascensão sobre si mesmo deixa um traço físico visível enquanto durar."],
-marca:["Um zumbido baixo sob a pele; relógios adiantam perto de você — −1 em contato gentil (mãos frias, duras demais), +1 em testes técnicos.","Uma junta range ao acordar; há algo duro sob o antebraço que médicos querem examinar — −1 social com quem nota o errado; máquinas simples funcionam melhor na sua mão.","Seu peso está errado para o seu tamanho; a voz carrega um sopro de estática — −1 com estranhos, e 1×/cena uma máquina próxima “coopera” de graça."],
-sus:SUS_ASC.lo,susB:SUS_ASC},
-{id:"pac",g:"⚖",n:"Pacto",v:"troca",fr:"Tudo se anota. Nada se esquece.",
-lei:["Lei do Consentimento","O Pacto prefere acordos. Sobre alvos voluntários: conjure com +1 e sem resistência. Involuntários resistem, e a maioria dos efeitos exige o Nome, sangue ou algo pessoal. Forçar é possível — e sempre mancha. Cada barganha fica registrada."],
-marca:["Uma marca fina e elegante na pele, que ninguém lembra de ter visto surgir — −1 para esconder o que você é de quem entende, +1 em negociação formal.","As pessoas sentem, sem saber por quê, que devem algo a você — −1 em convívio casual; papéis e contratos que você toca não se perdem nem rasgam por acidente.","Sua assinatura aparece onde você nunca assinou — −1 em amizade desinteressada (tudo soa cláusula), e 1×/sessão você sabe o preço exato de alguém."],
-sus:SUS_PAC.lo,susB:SUS_PAC},
-{id:"ger",g:"❋",n:"Germe",v:"infecta",fr:"O que você planta fica plantado.",
-lei:["Lei da Semeadura","O Germe não conjura efeitos: planta sementes. Todo efeito contínuo compõe sozinho, turno a turno, e não expira por tempo: precisa ser tratado, queimado ou arrancado. E a Sobrecarga do Germe não come Sintonia: come Vida."],
-marca:["Cheiro de terra molhada e de algo doce; plantas se inclinam de leve para você — −1 em ambientes assépticos e formais, imune a enjoo por cheiro.","Suas feridas fecham com um musgo fino; comida estraga rápido perto de você — −1 para dividir mesa e teto, +1 em Resistência contra doença e veneno.","Algo verde se move sob a sua pele quando ninguém olha; flores pequenas nascem onde você dorme — quem repara testa Coragem (7); venenos comuns não fazem mais efeito."],
-sus:SUS_GER.lo,susB:SUS_GER}];
+/* a ordem é a do livro: Germe, Vazio, Pacto, Ascensão, Observação e Eco */
+const RISCOS=[
+{id:"ger",g:"❋",n:"Germe",at:"car",sint:false,sus:SUS_GER.lo,susB:SUS_GER},
+{id:"vaz",g:"◌",n:"Vazio",at:"tem",sint:true,sus:SUS_VAZ.lo,susB:SUS_VAZ},
+{id:"pac",g:"⚖",n:"Pacto",at:"lab",sint:false,sus:SUS_PAC.lo,susB:SUS_PAC},
+{id:"asc",g:"⌬",n:"Ascensão",at:"car",sint:true,sus:SUS_ASC.lo,susB:SUS_ASC},
+{id:"obs",g:"⊙",n:"Observação",at:"jui",sint:false,sus:SUS_OBS.lo,susB:SUS_OBS},
+{id:"eco",g:"☊",n:"Eco",at:"ner",sint:true,sus:SUS_ECO.lo,susB:SUS_ECO}];
+const RSC=id=>RISCOS.find(e=>e.id===id)||null;
+/* a cor de cada Risco: só em detalhe (o glifo ao lado do título, um filete, a borda) */
+const EC={obs:"#c9a227",eco:"#7fb8a8",vaz:"#7c8fb5",asc:"#c15a45",pac:"#c13a52",ger:"#8dbb62"};
 
-const GRAUS=[{g:1,lim:6,rq:"⟑⋏⊙⌖◊ ≥1"},{g:2,lim:8,rq:"⟑⋏⊙⌖◊ ≥2 · nível 4"},{g:3,lim:10,rq:"⟑⋏⊙⌖◊ ≥4 · nível 8"},{g:4,lim:12,rq:"⟑⋏⊙⌖◊ ≥6 · nível 12"}];
-function grauOK(g,ru,nv){if(g===1)return ru>=1;if(g===2)return ru>=2&&nv>=4;if(g===3)return ru>=4&&nv>=8;return ru>=6&&nv>=12;}
+/* ---------- os Graus (regra 27) e as faixas do Ruído ---------- */
+const GRAUS=[{g:1,lim:6,ru:1,nv:1},{g:2,lim:8,ru:2,nv:4},{g:3,lim:10,ru:4,nv:8},{g:4,lim:12,ru:6,nv:12}];
+function grauOK(g,ru,nv){const G=GRAUS[g-1];return !!G&&ru>=G.ru&&nv>=G.nv;}
+/* as faixas do clima: seis, sem nome. a ficha só mostra a faixa da Marca (regra 21) */
+const BANDS=[[0,0],[1,3],[4,7],[8,12],[13,16],[17,20]];
+function bandOf(r){r=r||0;for(let i=BANDS.length-1;i>=0;i--)if(r>=BANDS[i][0])return i;return 0;}
+/* a faixa da Marca: 0 = sem Marca; 1 = Ruído 1–2; 2 = 3–4; 3 = 5–6; 4 = acima de 6 */
+function marcaFaixa(r){return r<=0?0:r<=2?1:r<=4?2:r<=6?3:4;}
 
-const MAGIAS_AUTO=["Reviver","Lança do Nada","Broto Faminto"];
-/* magias embutidas (parcial — o Grimório completo entra por fases; o editor cobre o resto) */
-const MAGIAS=[
-{el:"obs",g:1,n:"Catalogar",tipo:"INVENTÁRIO",cst:"1 Sintonia",exe:"Ação Livre",alc:"Visível (um ambiente)",dur:"Instantânea",p:"Inventário geral — o mestre lista os objetos notáveis.",t:"Inventário completo e anotado: tudo contado e classificado; o fora do lugar fica destacado.",c:"E o catálogo aponta uma ausência — o que deveria estar ali e não está.",sob:"+1 Sintonia = cataloga o interior de recipientes fechados não-trancados.",fal:"Excesso de Dados: tudo vira lista, até o irrelevante. Atordoado 1 turno."},
-{el:"obs",g:1,n:"Olho Emprestado",tipo:"SENSOR",cst:"1 Sintonia + 1 Lucidez",exe:"Ação",alc:"Toque (um ponto)",dur:"[Juízo] horas",p:"O olho registra; você confere o material ao voltar a Curto dele.",t:"Espia por ele à distância (Ação, mesma cidade) — cone fixo, sem som.",c:"Tem som, gira, e te alerta quando algo cruza o campo.",sob:"+1 Sintonia = +[Juízo] horas. Máx [Juízo] olhos; achá-lo: Percepção (10).",fal:"Olho Vadio: registros inúteis — e, num deles, algo olha de volta. 1 Lucidez."},
-{el:"obs",g:1,n:"Linha de Visão",tipo:"CANAL",cst:"1 Sintonia",exe:"Ação Livre",alc:"Curto (aliado voluntário)",dur:"Cena",p:"Flashes — 1×/turno, um de vocês “pisca” e vê 2 segundos pelo outro.",t:"Canal contínuo — qualquer um olha pelo outro como Ação Livre; dá até para mirar pelo que ele vê (−1).",c:"Canal perfeito: ambos veem ambos sem custo, e mirar pela visão alheia perde o −1.",sob:"+1 Sintonia = alcance Médio; +2 = +1 aliado na linha.",fal:"Linha Cruzada: por 1 turno, vocês dois só veem pelos olhos do outro."},
-{el:"obs",g:1,n:"Realçar",tipo:"FORENSE",cst:"1 Sintonia",exe:"Ação",alc:"Curto",dur:"Cena",p:"Escolha uma categoria — sangue e fluidos · toques recentes · coisas movidas · passagens dissimuladas — e ela brilha fraco.",t:"Duas categorias, brilho claro, com idade (mais recente = mais vivo).",c:"Todas, e o realce aponta a anomalia-mestra: a única coisa que não bate com o resto.",sob:"+1 Sintonia = alcance Médio. Não revela o magicamente oculto.",fal:"Brilho Errado: tudo acende igual — −1 em Percepção e Investigação na cena."},
-{el:"obs",g:3,n:"Ver de Verdade",tipo:"VISÃO VERDADEIRA",cst:"3 Sintonia + 2 Lucidez",exe:"Ação",alc:"Pessoal",dur:"Sustentada (1 Sintonia/turno)",p:"Vê através de disfarces mundanos e ilusões fracas; o invisível aparece como contorno trêmulo.",t:"O oculto inteiro: invisibilidade, disfarces sobrenaturais, Espelhos fora de registro, possessões.",c:"E a natureza: o elemento de cada coisa anômala presente, como assinatura visual.",sob:"+2 Sintonia = estende a um aliado em contato. Cada coisa revelada custa a Lucidez que custaria ao ser vista; o Olhar de Volta é automático.",fal:"Viu Demais: por 1 turno você vê tudo de tudo — 1d4 Lucidez e Atordoado."},
-{el:"obs",g:3,n:"Panóptico Menor",tipo:"REDE DE OLHOS",cst:"3 Sintonia + 2 Lucidez",exe:"Ação",alc:"Até 3 pontos em Médio",dur:"Sustentada (1 Sintonia/turno)",p:"Monitora um por vez (alterna como Ação Livre); os demais gravam.",t:"Monitora todos simultaneamente — aliados avisados não podem ser surpreendidos nessas zonas.",c:"E os olhos miram: ataques à distância contra alvos nos campos ganham +1 e ignoram cobertura parcial.",sob:"+1 Sintonia = +1 olho (máx 5). Olhos invisíveis (Percepção 10).",fal:"Realimentação: o loop volta para você — Atordoado 1 turno, e tudo colapsa."},
-{el:"obs",g:4,n:"O Arquivo",tipo:"CONSULTA AO REGISTRO",cst:"5 Sintonia + 3 Lucidez",exe:"Ritual (cena; espelhos em círculo; silêncio)",alc:"Pessoal",dur:"[Juízo] consultas",p:"Cada consulta retorna um registro visual relevante, sem índice: você pesca com palavras-chave.",t:"Registros completos e datados — “mostre a última vez que [X] foi visto” funciona, se algum olho da Observação esteve lá.",c:"Uma consulta pode ser sobre algo que nenhum humano jamais viu (1d4 Lucidez).",sob:"Nenhuma. Ao fim, 1d6 por consulta: qualquer 1 = os Olheiros abrem um registro sobre você.",fal:"Ficha Solicitada: o Arquivo nega — e consulta você. 1d4 Lucidez."},
-{el:"obs",g:4,n:"Visto por Todos",tipo:"A SENTENÇA",cst:"5 Sintonia + 4 Lucidez",exe:"Ação (apontar e sentenciar)",alc:"Visível",dur:"[Têmpera] horas",p:"Ele perde furtividade, disfarce e invisibilidade pela duração; anômalos em Longo sentem a posição dele.",t:"A transmissão é regional — tudo de anômalo na cidade recebe o registro: rosto, cheiro de medo, posição.",c:"A sentença gruda: mesmo depois, a primeira tentativa de ocultação dele por dia falha, por um arco.",sob:"Nenhuma. Em você mesmo: vira a isca absoluta — e ganha +2 em Coragem enquanto durar.",fal:"—"},
-{el:"ger",g:2,n:"Jardim Súbito",tipo:"ÁREA SEMEADA",cst:"2 Sintonia + 1 Lucidez",exe:"Ação",alc:"Área Curta em Médio",dur:"Até ser queimado ou tratado",p:"A área vira terreno difícil (espinho, cipó, chão mole) para quem você não nomear.",t:"E quem termina o turno lá dentro fica Semeado (1) (Resistência 8 nega, a cada turno).",c:"E o jardim cresce: +1 área Curta adjacente por rodada, até o dobro.",sob:"+1 de Vida = o Total aplica Semeado (2). Fogo limpa uma área por turno.",fal:"Canteiro Invasor: nasce centrado em você — e não te reconhece como jardineiro."},
-{el:"ger",g:2,n:"Praga Menor",tipo:"DEBUFF CONTAGIOSO",cst:"2 Sintonia + 1 Lucidez",exe:"Ação",alc:"Curto",dur:"Cena",p:"O alvo testa Resistência (8) ou fica −1 em tudo pela cena — febril, suando frio.",t:"E a praga contagia: o primeiro que tocá-lo testa também.",c:"−2 em vez de −1, e ele sabe que está doente de um jeito errado — Coragem (7) ou perde a próxima ação em pânico.",sob:"+1 de Vida = +1 alvo inicial.",fal:"Paciente Zero: a febre estreia em você — −1 por 2 turnos."},
-{el:"ger",g:2,n:"Sugar a Doença",tipo:"REMOÇÃO MAIOR",cst:"2 Sintonia + 1 Lucidez",exe:"Ação",alc:"Toque",dur:"Instantânea",p:"Remove uma doença, veneno ou infecção não-anômala do alvo — ela passa a você em forma branda (−1) até o fim da cena.",t:"Igual, sem o desconto: o Germe come na hora, satisfeito.",c:"E o alvo cura 1d4 — o corpo dele agradece a desocupação.",sob:"+1 de Vida = alcança uma aflição anômala de Grau ≤2 (o aluguel vira Semeado (1) em você por 2 turnos).",fal:"Hóspede Teimoso: não sai dele — e uma versão fraca pega em você."},
-{el:"ger",g:2,n:"Casca de Musgo",tipo:"DEFESA QUE PLANTA",cst:"2 Sintonia + 1 de Vida",exe:"Ação",alc:"Pessoal ou toque",dur:"Cena",p:"Absorção 1.",t:"Absorção 2, e quem te acertar corpo a corpo fica Semeado (1).",c:"Absorção 2 e imune a Sangrando enquanto durar.",sob:"+1 de Vida = também em um aliado tocado. Você range e cheira a mato: −1 em Furtividade e social fino.",fal:"Casca Verde Demais: Absorção 1, mas gruda — remover no fim da cena custa 1 de dano."},
-{el:"asc",g:3,n:"Arsenal da Carne",tipo:"TRANSMUTAÇÃO",cst:"3 Sintonia + 2 Lucidez",exe:"Ação",alc:"Pessoal",dur:"Cena",p:"Sai instável (−1 com ela).",t:"Plena.",c:"Plena e viciada em servir: +1 com ela, e o primeiro golpe da cena tem Vantagem.",sob:"+2 Sintonia = duas formas ao mesmo tempo. Escolha: Lâmina (dano +2, Sangrando em Total) · Disparador (Curto, dano +2, 1 de Vida por tiro) · Escudo (+2 Limiar).",fal:"Parto Seco: nasce pela metade — −1 em tudo até gastar uma Ação empurrando de volta."},
-{el:"asc",g:3,n:"Colheita de Força",tipo:"DRENAGEM",cst:"3 Sintonia + 2 Lucidez",exe:"Ação",alc:"Toque (alvo agarrado, caído ou incapacitado)",dur:"Até o fim da cena",p:"Rouba 1 ponto de atributo físico por uma cena (ele −1, você +1).",t:"Rouba 2 pontos, ou 1 físico + a perícia treinada que ele mais usa.",c:"Rouba 2, e a devolução é incompleta: ele fica −1 até descansar.",sob:"+2 Sintonia = rouba à distância Curta. A extração dói: 1 de dano no alvo.",fal:"Refluxo de Carne: ganha o bônus, mas com espasmos — 1–2 num d6 = a ação sai violenta demais ou errada."},
-{el:"asc",g:3,n:"Fusão",tipo:"UNIÃO",cst:"3 Sintonia + 2 Lucidez",exe:"Ação (tocando o veículo)",alc:"Toque",dur:"Cena, ou até sair",p:"Fusão rasa — opera com +1, mas colisões doem: metade do dano estrutural vira seu.",t:"Fusão plena — +2 para operar, manobras impossíveis viram possíveis, +2 Percepção ao redor do casco.",c:"O veículo desperta junto: +1 numa característica dele pela cena.",sob:"+2 Sintonia = a fusão dura até você dormir. Sair: Ação.",fal:"Engrenado: sair exige Têmpera (9), e cada falha custa 1 Lucidez. Ela gostou de ter mãos."},
-{el:"asc",g:4,n:"Despertar a Fábrica",tipo:"DOMÍNIO",cst:"5 Sintonia + 3 Lucidez",exe:"Ação",alc:"Médio",dur:"Cena · Sustentada (1 Sintonia/turno)",p:"O ambiente vira hostil aos inimigos — terreno difícil, e 1 ataque ambiental por turno (1d4).",t:"2 ataques/turno, e você sela ou abre qualquer passagem como Ação Livre.",c:"—",sob:"—",fal:"—"},
-{el:"pac",g:4,n:"Audiência",tipo:"COMUNHÃO",cst:"4 Sintonia + 2 Lucidez",exe:"Ritual (cena; círculo selado; oferta digna)",alc:"O círculo",dur:"[Têmpera] perguntas, ou 10 min",p:"Audiência curta, contraparte impaciente: meias-respostas, preços um degrau acima.",t:"Audiência plena; respostas verdadeiras (e literais); preço de tabela.",c:"Você impressionou — uma resposta gratuita, ou um desconto real num acordo fechado agora.",sob:"+2 Sintonia = convoca uma potência específica que você saiba nomear. Dentro do círculo ninguém mente — cada mentira: 1d4.",fal:"Protocolo Quebrado: nada respondido, oferta consumida, e sua próxima magia do Pacto custa +1 Lucidez."},
-{el:"eco",g:1,n:"Reviver",tipo:"AUTOMÁTICA DO MARCADO",cst:"—",exe:"—",alc:"—",dur:"—",p:"",t:"Magia automática de quem é Marcado pelo Eco — não conta no limite de conhecidas. (Texto completo no Grimório.)",c:"",sob:"",fal:"",auto:true},
-{el:"vaz",g:1,n:"Lança do Nada",tipo:"AUTOMÁTICA DO MARCADO",cst:"—",exe:"—",alc:"—",dur:"—",p:"",t:"Magia automática de quem é Marcado pelo Vazio — não conta no limite de conhecidas. (Texto completo no Grimório.)",c:"",sob:"",fal:"",auto:true},
-{el:"ger",g:1,n:"Broto Faminto",tipo:"AUTOMÁTICA DO MARCADO",cst:"—",exe:"—",alc:"—",dur:"—",p:"",t:"Magia automática de quem é Marcado pelo Germe — não conta no limite de conhecidas. (Texto completo no Grimório.)",c:"",sob:"",fal:"",auto:true}];
+/* ---------- os links para o livro ---------- */
+const LIVRO="../Sistema/livro_de_regras.html";
+const LK={teste:"#regra-2",duplas:"#regra-3",vantagem:"#regra-4",treino:"#regra-5",insistir:"#regra-6",
+ folego:"#regra-8",defesas:"#regra-13",vida:"#regra-14",lucidez:"#regra-15",ancoras:"#regra-17",
+ recuperacao:"#regra-19",ruido:"#regra-20",marca:"#regra-21",vinculo:"#regra-22",arvore:"#regra-23",
+ sintonia:"#regra-24",atributoRisco:"#regra-25",conjurar:"#regra-26",grau:"#regra-27",aprender:"#regra-28",
+ condicoes:"#condicoes",efeitos:"#efeitos-de-risco",absorcao:"#absorcao",raiz:"#a-raiz",
+ atributos:"#os-atributos",pericias:"#pericias",defesa:"#a-defesa",manejo:"#manejo",contas:"#as-contas",
+ ancorasComeco:"#as-ancoras-do-comeco",fardo:"#capitulo-6",dom:"#o-dom",maestria:"#a-maestria",
+ embalo:"#o-embalo",obraPrima:"#a-obra-prima",ferida:"#a-ferida",lista:"#a-lista-do-fardo",
+ niveis:"#capitulo-7",escolhaLivre:"#a-escolha-livre",escolhaMaestria:"#a-escolha-de-maestria",
+ talentos:"#capitulo-10",heresia:"#a-heresia",calos:"#os-calos",auge:"#o-auge",distorcoes:"#as-distorcoes",
+ risco:"#capitulo-9"};
+const FARDO_LK={"Investigador":"#investigador","Casca-Grossa":"#casca-grossa","Médico":"#medico","Atirador":"#atirador",
+ "Sobrevivente":"#sobrevivente","Operador":"#operador","Faz-Tudo":"#faz-tudo","Sintonizador":"#sintonizador"};
+const CAT_LK={"Ofício":"#oficio","Combate":"#combate","Investigação":"#investigacao","Fuga":"#fuga","Medo":"#medo",
+ "Laços":"#lacos","Sorte":"#sorte","Tocados":"#tocados","Heresia":"#heresia"};
 
-/* ---- TALENTOS (Cap. 14) ---- */
+/* ---------- o que o jogador lê: gerado do livro ---------- */
+/* <livro> */
+/* gerado do livro_de_regras_completo.md: não edite à mão, rode a extração de novo */
+/* as perícias (capítulo 5): [nome, atributo, para quê] */
+const PERICIAS=[
+["Briga","car","lutar de perto, de mão ou com arma branca"],
+["Atletismo","car","correr, saltar, escalar, nadar"],
+["Força","car","erguer, segurar, empurrar, quebrar no tranco"],
+["Sobrevivência","car","se virar no mato e na rua: rastro, abrigo, água, caminho"],
+["Pontaria","ner","acertar de longe: atirar, arremessar"],
+["Furtividade","ner","passar sem ser visto, se esconder"],
+["Mãos Hábeis","ner","trabalho fino de mão: abrir fechadura, furtar, plantar ou trocar um objeto"],
+["Acrobacia","ner","equilíbrio, queda, contorção"],
+["Pilotagem","ner","dirigir e pilotar"],
+["Investigação","jui","investigar documentos, arquivos e cenas; com Lábia, gente"],
+["Percepção","jui","notar: ver, ouvir, achar o que está escondido"],
+["Medicina","jui","tratar, socorrer, examinar um corpo"],
+["Ciências","jui","química, biologia, física: o saber do laboratório"],
+["Técnica","jui","máquinas, eletricidade, eletrônica, computador: montar, consertar, invadir, desarmar"],
+["Erudição","jui","história, línguas e o saber dos livros"],
+["Ocultismo","tem","símbolos, ritos e nomes do oculto; conjurar, se você for Riscado"],
+["Fé","tem","rezar, benzer, o que se faz pela crença"],
+["Intuição","tem","sentir o que não se vê: a mentira, o perigo, o olhar em você"],
+["Persuasão","lab","convencer, negociar, liderar"],
+["Enganação","lab","mentir, disfarçar, se passar por outro"],
+["Intimidação","lab","ameaçar, impor medo"],
+["Atuação","lab","representar e se apresentar: palco, papel, plateia"],
+["Burocracia","lab","a papelada e quem cuida dela: repartição, cartório, protocolo"]];
+/* os atributos: o que permitem, do que são donos, a Sombra */
+const ATTR_TX={
+"car":{"permite":"continuar e carregar: seguir cansado, segurar, tirar alguém de lá, lutar quando lutar funciona","dono":"lutar de perto","sombra":"enfrentar o que não se enfrenta"},
+"ner":{"permite":"distância e janela: sair do alcance, chegar antes, tirar da mão","dono":"lutar de longe; escapar","sombra":"fugir do que cobra"},
+"jui":{"permite":"achar a brecha: na regra, no termo, no roteiro, no ciclo","dono":"investigar pelos papéis e Sinais","sombra":"olhar demais"},
+"tem":{"permite":"recusar por dentro: não olhar, não responder, não ficar, não aceitar","dono":"recusar e aguentar o horror","sombra":"aguentar onde ficar é o perigo"},
+"lab":{"permite":"fazer a palavra agir: negociar, dizer o adeus, fingir ser outro","dono":"falar; investigar pela gente","sombra":"responder, pedir, aceitar"}};
+/* as treze condições e os seis efeitos de Risco (capítulo 3) */
+const CONDICOES=[
+["Exposto","Normalmente só a sua Falha traz o golpe inteiro da ameaça. Exposto, o seu Parcial também traz.","Depois do seu próximo teste, ou quando você sai do alcance dela."],
+["Caído","Levantar gasta a sua ação. Quem está de pé perto de você te tem Exposto. Atirar do chão tem Desvantagem.","Levantar."],
+["Atordoado","Você perde a próxima ação: só pode se mexer devagar ou dizer uma frase.","Depois dessa ação perdida."],
+["Agarrado","Você não sai do lugar e só age contra quem te agarra.","Força ou Acrobacia contra o Ataque de quem agarra, ou alguém te soltar."],
+["Lento","Tudo que depende de rapidez (fugir, esquivar, chegar antes) tem Desvantagem.","Quando a causa passa: o frio, a perna machucada, o veneno."],
+["Cego","Tudo que depende de ver tem Desvantagem, e você fica Exposto.","Luz, ou o efeito passar."],
+["Confuso","Ações que pedem pensar ou mirar têm Desvantagem. Quando você falha, o mestre pode trocar o alvo da sua ação pelo mais próximo.","O fim da cena, ou um aliado gastar a ação dele te puxando de volta."],
+["Apavorado","Enquanto a fonte do medo estiver à vista: Desvantagem em tudo, e você não chega perto dela por vontade própria.","Sair da vista da fonte, ou usar uma Âncora."],
+["Em Pânico","Você só consegue fugir ou congelar; não age contra a fonte.","Sair da vista da fonte, ou usar uma Âncora."],
+["Exausto","Testes de Carne e Nervo têm Desvantagem.","Uma noite de sono."],
+["Sangrando","Perde 1 de Vida por rodada em combate, ou 1 por hora fora dele.","Ser tratado (Medicina)."],
+["Envenenado","Conforme o veneno: Desvantagem em tudo, ou 1 de Vida por rodada.","Antídoto, Medicina, ou o tempo do veneno passar."],
+["Abatido","Vida 0. Você está vivo, mas não age. Sem socorro até o fim da cena, ou se a ameaça te acertar de novo, morre.","Socorro com Medicina (8, ou 6 em lugar seguro): você volta com 1 de Vida."]];
+const EFEITOS=[
+["Semeado (X)","Germe","Uma semente cresce em você. No começo de cada rodada, você perde X de Vida, e o X sobe 1, até o teto que diz quem plantou (a Distorção ou a ameaça). Fora de combate, a cada hora.","Arrancada: uma ação e Medicina (8), ou Resistência (8) se for em você mesmo. Queimada: o fogo tira a semente e queima quem a carrega. Tratada: Tratar. O tempo não tira."],
+["Esvaziado (de algo)","Vazio","Algo seu deixou de existir para você: um sentido, uma capacidade, uma vantagem. Não dá para usar, contornar nem compensar. O card diz de quê, e por quanto tempo.","Quando acaba o que o card diz, ou quando alguém de fora repõe o que falta: reacende, refaz, devolve, faz lembrar. Antes do prazo, nem o tempo nem a cura devolvem."],
+["Vigiado","Observação","Alguém não tira os olhos de você, e você sabe de onde vem. Baixo: Desvantagem para se esconder e para se concentrar. Médio: além disso, você não surpreende ninguém e não consegue dar as costas para quem vigia. Alto: além disso, não consegue mentir para quem vigia, e uma noite de sono não descansa (não devolve Fôlego nem tira Exausto).","Cai um nível a cada cena fora da vista de quem vigia. Some se quem vigia fecha os olhos: dorme, desmaia, é abatido."],
+["Ecoado","Eco","Na sua próxima vez, você repete a sua última ação: a mesma, do mesmo jeito, no mesmo alvo, mesmo que ela já não sirva. Todo mundo sabe o que você vai fazer.","Depois da ação repetida. Para não repetir, você gasta a vez inteira se segurando, ou um aliado gasta a ação dele te chamando de volta."],
+["Devedor","Pacto","Você deve, e a dívida tem dono. Toda vez que você age contra quem cobra, ou faz o que o trato proíbe, ele cobra antes: um preço médio, que ele escolhe.","Pagando o que deve, cumprindo o trato, ou quando quem cobra te solta."],
+["Acuado","Ascensão","Algo mais forte te escolheu como presa. Quem te caça sempre sabe onde você está, e você tem Desvantagem para fugir dele e para se esconder dele.","Quando você fere quem te caça e deixa de ser o mais fraco, ou quando ele come outra coisa."]];
+/* as dezessete Raízes (capítulo 5) */
+const RAIZES=[
+{"n":"Acadêmico","per":["Ciências","Erudição"],"hab":{"n":"Biblioteca de Cabeça","tx":"1×/sessão, sabe um fato acadêmico sem teste."},"manejo":"idioma extra, etiqueta acadêmica","rs":"R$ 4.000","item":"laptop velho + credencial universitária"},
+{"n":"Detetive Particular","per":["Investigação","Percepção"],"hab":{"n":"Campana","tx":"sabe seguir alguém; numa campana, a falha nunca é ser visto, é perder o alvo."},"manejo":"arrombamento, etiqueta do submundo","rs":"R$ 3.500","item":"distintivo falso + câmera + caderninho"},
+{"n":"Ex-Policial","per":["Pontaria","Intimidação"],"hab":{"n":"Contatos na Corporação","tx":"1×/sessão, uma informação ou um favor de alguém na ativa."},"manejo":"armas de fogo leves, armas restritas, veículos comuns","rs":"R$ 5.000","item":"arma registrada + colete usado"},
+{"n":"Profissional de Saúde","per":["Medicina","Intuição"],"hab":{"n":"Sangue-Frio de Plantão","tx":"ferimento comum, sangue e morte não anômala nunca te custam Lucidez."},"manejo":"ferramentas médicas","rs":"R$ 8.000","item":"kit médico + acesso a hospital"},
+{"n":"Hacker / TI","per":["Técnica","Investigação"],"hab":{"n":"Pegada Digital","tx":"1×/sessão, acha na rede algo trabalhoso."},"manejo":"ferramentas técnicas, inglês técnico","rs":"R$ 6.000","item":"setup potente + HDs suspeitos"},
+{"n":"Operário / Técnico","per":["Técnica","Força"],"hab":{"n":"Jeitinho","tx":"1×/cena, improvisa um conserto ou uma solução mecânica."},"manejo":"ferramentas técnicas, veículos comuns","rs":"R$ 2.500","item":"caixa de ferramentas + veículo velho"},
+{"n":"Religioso","per":["Fé","Persuasão"],"hab":{"n":"Conforto Espiritual","tx":"1×/sessão, uma conversa sua vale, para um aliado, como cena com Âncora (devolve 2 de Lucidez)."},"manejo":"etiqueta religiosa, idioma litúrgico","rs":"R$ 2.000","item":"símbolo religioso + texto sagrado"},
+{"n":"Artista","per":["Atuação","Persuasão"],"hab":{"n":"Plateia na Mão","tx":"1×/cena, Vantagem para cativar um público."},"manejo":"etiqueta artística, idioma extra","rs":"R$ 3.000","item":"equipamento de palco + guarda-roupa"},
+{"n":"Herdeiro","per":["Persuasão","Erudição"],"hab":{"n":"Carteira Recheada","tx":"1×/sessão, resolve com dinheiro, dentro do plausível."},"manejo":"etiqueta da alta sociedade, veículos comuns","rs":"R$ 60.000","item":"carro bom + contatos influentes"},
+{"n":"Lutador","per":["Briga","Atletismo"],"hab":{"n":"Queixo de Ringue","tx":"numa briga, o primeiro golpe que você leva é só meio golpe."},"manejo":"armas brancas","rs":"R$ 3.000","item":"equipamento de treino + troféus"},
+{"n":"Motorista","per":["Pilotagem","Percepção"],"hab":{"n":"Atalho","tx":"1×/sessão, conhece uma rota mais rápida ou uma saída."},"manejo":"veículos comuns e especiais","rs":"R$ 2.000","item":"veículo confiável + as ruas na cabeça"},
+{"n":"Ex-Militar","per":["Furtividade","Força"],"hab":{"n":"Treinamento","tx":"quando algo te ataca de surpresa, você rola com Vantagem para escapar."},"manejo":"armas restritas, explosivos, etiqueta militar","rs":"R$ 5.000","item":"equipamento tático + documentos antigos"},
+{"n":"Jornalista","per":["Investigação","Persuasão"],"hab":{"n":"Fonte Confiável","tx":"1×/sessão, conhece quem sabe do assunto."},"manejo":"idioma extra, etiqueta da imprensa","rs":"R$ 4.000","item":"credencial + gravador + contatos"},
+{"n":"Sobrevivente das Ruas","per":["Furtividade","Sobrevivência"],"hab":{"n":"Rede da Rua","tx":"em qualquer bairro, sabe onde dormir, comer e se esconder, e quem não faz perguntas."},"manejo":"arrombamento, etiqueta do submundo","rs":"R$ 500","item":"mochila + uma rede marginal"},
+{"n":"Funcionário Genérico","per":["Burocracia","Persuasão"],"hab":{"n":"Sobrevivente Corporativo","tx":"1×/sessão, sabe a papelada ou a pessoa que resolve."},"manejo":"etiqueta corporativa, veículos comuns","rs":"R$ 3.500","item":"crachá + conhecimento de processos"},
+{"n":"Interior / Mateiro","per":["Sobrevivência","Percepção"],"hab":{"n":"Filho da Terra","tx":"em mato, rio ou bicho, Vantagem em Sobrevivência e Percepção."},"manejo":"armas restritas (de caça), veículos comuns","rs":"R$ 1.500","item":"facão + o saber do mato e dos bichos"},
+{"n":"Investigador do Oculto","per":["Ocultismo","Erudição"],"hab":{"n":"Fórum de Madrugada","tx":"1×/sessão, o mestre conta dois boatos sobre uma ameaça, um verdadeiro e um falso, sem dizer qual é qual. Começa com Ruído 1 (capítulo 9)."},"manejo":"idioma morto, etiqueta de cultos","rs":"R$ 2.500","item":"anotações + amuleto duvidoso"}];
+/* os oito Fardos (capítulo 8). h = {n, cab, tx, sub?}: nome, cabeçalho, texto e itens */
+const FARDOS={
+"Investigador":{lema:"Todo mundo vê. Quase ninguém olha.",robustez:4,per:["Investigação","Percepção","Intuição"],manejo:"arrombamento, fotografia e escuta, etiqueta do submundo",dom:{"n":"papéis e cenas","tx":"Sinais num documento ou no arranjo de uma cena chegam a você sem teste."},
+ feridas:[{"n":"Preciso saber","comp":"não deixa pergunta aberta para trás","preco":"ir embora sem a resposta","sust":"se arriscar só para saber","linha":"não consegue desver"},{"n":"Não confio em ninguém","comp":"confere tudo o que te dizem","preco":"agir pela palavra de alguém sem conferir","sust":"desmascarar uma mentira","linha":"nunca conta tudo o que sabe, nem ao grupo"},{"n":"O caso é meu","comp":"há um caso que você não larga","preco":"trocar uma pista dele por outra coisa","sust":"um avanço nele","linha":"não entrega o caso a ninguém"}],
+ regras:[],
+ base:[{"n":"Linha de Raciocínio","cab":"1×/cena","tx":"Ligue dois Sinais ou duas pistas.","sub":["Se a ligação for plausível, o mestre confirma e dá um rumo concreto: um lugar, um nome, o próximo passo.","Se for um salto, role Juízo (8). Um sucesso confirma. Uma Falha diz que a ligação é real, mas falta uma peça, e de que tipo."]},{"n":"Olhar Treinado","cab":"1×/cena","tx":"Investigação ou Percepção feita com calma, com Vantagem. E pergunte \"o que aqui está fora do lugar?\": a resposta é honesta mesmo num Parcial."},{"n":"Nunca Esquece o Caso","cab":"sempre","tx":"Memória perfeita das pistas da campanha; 1×/sessão, o mestre recita uma, palavra por palavra. Contra o que tenta mexer na sua memória, você resiste com Vantagem, e ainda pode perder."}],
+ lista:[
+  {"n":"Vasculhar","cab":"ação longa","tx":"Percepção (8). Parcial: o óbvio escondido. Total: o que foi guardado com cuidado. 6-6: o que o próprio dono esqueceu que tinha."},
+  {"n":"Pressão Psicológica","cab":"interrogatório, com Vantagem","tx":"Parcial: o alvo entrega uma verdade. Total: e você descobre o que ele teme perder."},
+  {"n":"Perfil","cab":"nível 4 · uma cena","tx":"Contra o suspeito estudado, Vantagem para antecipar ou se opor. 1×/cena, pergunte \"qual o próximo passo dele?\": resposta honesta, numa frase."},
+  {"n":"Faro de Mentira","cab":"nível 4 · sempre","tx":"Quando mentem diretamente para você, você sente a mentira (não a verdade). Contra mentirosos anômalos: Intuição."},
+  {"n":"Arquivista","cab":"sempre","tx":"Documento que passa pelas suas mãos aguenta um uso a mais antes de degradar: as fitas, as fotos, o papel de 2002."},
+  {"n":"Rede","cab":"sempre","tx":"Seu Dom passa a incluir gente: testemunhas e boatos de um bairro que você frequenta chegam sem teste."},
+  {"n":"Quadro de Cortiça","cab":"nível 4 · uma cena","tx":"Diante do seu quadro de pistas, ligue duas Verdades conhecidas: o mestre diz o que as duas, juntas, permitem fazer que nenhuma permite sozinha."},
+  {"n":"Conexões Improváveis","cab":"nível 6 · 1×/sessão","tx":"Ligue duas coisas da campanha que parecem não ter nada a ver: um nome e uma morte, um lugar e uma data, duas pessoas que nunca se viram.","sub":["Se a ligação existe, o mestre confirma e diz o que une as duas.","Se não existe, você ganha uma pista real sobre por que não se ligam.","Nunca cria o que não estava lá."]}],
+ mae:[
+  {"n":"Detetive","lema":"As hipóteses do Detetive custam menos para testar.","embalo":null,"regra":"","preco":"","st":[[{"n":"Raciocínio","cab":"1×/cena","tx":"Faça ao mestre uma pergunta dedutiva sobre uma cena, pessoa ou objeto (\"o que está errado aqui?\", \"o que ele esconde?\", \"o que veio antes?\"). A resposta é honesta."},{"n":"Elementar","cab":"1×/cena","tx":"Diga uma hipótese sobre uma Verdade de uma ameaça. O mestre responde quente, frio ou certo. Você não precisa agir na ficção para testá-la."}],[{"n":"Palácio Mental","cab":"sempre","tx":"Quando o grupo já descobriu duas Verdades de uma ameaça, você sabe de que tipo é a próxima (Fraqueza, Barreira, Alimento, Caça, Reação ou Fim) e onde procurar o Sinal dela."},{"n":"A Única Explicação","cab":"1×/sessão","tx":"O mestre entrega uma Verdade de uma ameaça presente, do tipo que você escolher. Custa 1 de Lucidez. Nunca revela o que está por trás das ameaças."}],[{"n":"O Fio da Meada","cab":"sempre","tx":"Quando o grupo descobre uma Verdade de uma ameaça, você recebe também um Sinal que aponta para outra Verdade dela."},{"n":"Sempre um Passo à Frente","cab":"1×/sessão","tx":"Revele que já tinha se preparado para o que acabou de acontecer (o antídoto no bolso, alguém de vigia, a saída destrancada), se a preparação coubesse no seu dia. O preço é o tempo que ela custou: o mestre diz o que aconteceu enquanto você preparava."}],[{"n":"A Mente que Não Erra","cab":"sempre","tx":"Errar uma hipótese ao testá-la na ficção não provoca a Reação da ameaça: ela não percebe que você tentou."},{"n":"Caso Encerrado","cab":"Obra-prima","tx":"Reúna todos numa sala e conte o caso inteiro: culpado, método, lugar e motivo. Tudo o que é gente cai: a polícia age, o culpado se entrega ou foge. Se há uma ameaça no caso, todas as Verdades dela ficam conhecidas pelo grupo. Nunca explica o que está por trás das ameaças."}]]},
+  {"n":"Forense","lema":"A cena fala; o corpo é a porta.","embalo":null,"regra":"","preco":"","st":[[{"n":"Exame","cab":"ação","tx":"Examine uma cena, corpo ou objeto: o mestre entrega um fato concreto (como, com o quê, há quanto tempo, por quem). Se houver um Sinal ali, ele vem junto, sem teste."},{"n":"A Cena Remontada","cab":"1×/cena","tx":"Investigação (8). Parcial: um quadro congelado. Total: a sequência, o quê e em que ordem. 6-6: a cena inteira em movimento. Reviver o violento ou o anômalo custa 1 de Lucidez: você não lê o massacre, você o revive."}],[{"n":"O Corpo Não Mente","cab":"sempre","tx":"O que uma ameaça com corpo deixa para trás (rastro, vítima, pedaço) te dá, num Exame, uma Fraqueza ou uma Barreira dela, uma vez por ameaça."},{"n":"Prova Irrefutável","cab":"1×/sessão","tx":"O que você remontou vira prova que gente não consegue negar: a testemunha cede, a polícia age, a mentira cai. Vale só entre gente; o anômalo não liga para prova."}],[{"n":"Autópsia do Impossível","cab":"1×/sessão, uma cena","tx":"No que sobrou de uma ameaça (a carcaça, a gosma, o rastro de um rito), o mestre revela o Fim dela, ou como ela foi ferida da última vez. Custa 2 de Lucidez."},{"n":"A Cena Completa","cab":"1×/cena","tx":"A Cena Remontada mostra tudo, de todos os ângulos, com pausa: nada que deixou rastro escapa. Reviver o anômalo continua custando Lucidez."}],[{"n":"A Cidade Tem Memória","cab":"sempre","tx":"Em Porto Alegre, nenhuma cena é velha demais: rastros de anos atrás contam no seu Exame como se fossem de ontem, se ainda houver matéria. O que o Vazio apagou não deixa rastro."},{"n":"Reconstituição Absoluta","cab":"Obra-prima","tx":"Um evento inteiro que aconteceu na cidade, por mais antigo e escondido, volta a acontecer diante de você, sem lacunas. Custa também 3 de Lucidez. Mostra o que aconteceu, nunca o que está por trás das ameaças."}]]},
+  {"n":"Caçador do Oculto","lema":"O dossiê é a lista de Verdades.","embalo":null,"regra":"","preco":"","st":[[{"n":"Dossiê","cab":"sempre","tx":"Você mantém um dossiê por ameaça, com as Verdades e os Sinais que o grupo achou. Diante de uma ameaça com dossiê, você rola a primeira visão com Vantagem."},{"n":"A Rachadura","cab":"1×/cena","tx":"Aponte uma Fraqueza já conhecida de uma ameaça presente: até o fim da cena, quem a explora tem Vantagem contra ela."}],[{"n":"Protocolo de Contenção","cab":"1×/sessão · uma cena","tx":"Com uma Barreira conhecida, você prepara a contramedida (o sal, a luz, a palavra certa). Ela segura a ameaça pela cena, enquanto ninguém quebrar a regra."},{"n":"Eu Já Vi Isso Antes","cab":"sempre","tx":"Diante de uma ameaça nova parecida com uma do seu dossiê (mesmo Risco ou mesmo hábito), o mestre te dá um Sinal dela logo de cara."}],[{"n":"O Ponto Final","cab":"1×/campanha por ameaça","tx":"O mestre revela o Fim de uma ameaça, nunca do que está por trás das ameaças. Custa 2 de Lucidez."},{"n":"Caçador Experiente","cab":"sempre","tx":"Contra ameaças com dossiê completo, as perdas de Lucidez que elas te causam caem 1."}],[{"n":"O Arquivo Vivo","cab":"sempre","tx":"Diante de qualquer ameaça nova, o mestre te diz quantas Verdades ela tem e de que tipo, nunca o conteúdo."},{"n":"A Última Página","cab":"Obra-prima","tx":"Escreva a última página do dossiê de uma ameaça e leia em voz alta, diante dela. Pela cena, as Verdades que a protegem deixam de protegê-la, e ela pode ser ferida e acabada como qualquer coisa que sangra. Nunca funciona contra o que está por trás das ameaças."}]]}]},
+"Casca-Grossa":{lema:"Quando o mundo mostra os dentes, alguém mostra os punhos.",robustez:6,per:["Briga","Atletismo","Força"],manejo:"armas brancas, armas de fogo leves, proteções",dom:{"n":"o confronto","tx":"Sinais que só aparecem quando alguém enfrenta a coisa de perto (\"ela não sangra\", \"ela recua do fogo\") chegam a você sem teste."},
+ feridas:[{"n":"Eu fico na frente","comp":"quando alguém vai se machucar perto de você, você entra na frente","preco":"alguém do grupo é abatido, e você podia ter entrado na frente","sust":"tomar um golpe por alguém","linha":"não foge na frente dos outros"},{"n":"Eu resolvo na mão","comp":"quando a conversa trava, você parte para a força","preco":"recuar de uma briga que podia comprar","sust":"resolver algo na força, se arriscando","linha":"não implora, nem para salvar a pele"},{"n":"Eu não sinto","comp":"aguenta calado e não mostra dor","preco":"pedir ajuda ou ser tratado na frente dos outros","sust":"passar uma cena inteira de pé abaixo da metade da Vida","linha":"não chora na frente de ninguém"}],
+ regras:[],
+ base:[{"n":"Não Passa","cab":"sempre","tx":"Arma improvisada nunca te dá Desvantagem. Numa porta, corredor ou passagem em que você estiver de pé, nada passa sem antes passar por você. Você não é empurrado nem derrubado contra a vontade, a não ser por algo que uma Verdade diga que derruba."},{"n":"Investida","cab":"ação","tx":"Corra até a ameaça e bata. Parcial: você chega Exposto. Total: o dado a mais vem junto com o efeito (ela fica Caída ou Atordoada), em vez de você escolher entre os dois."},{"n":"Encaixar o Golpe","cab":"1×/cena (2× a partir do nível 8)","tx":"Quando alguém perto de você vai sofrer um golpe, o golpe vem para você, como meio golpe."}],
+ lista:[
+  {"n":"Muralha","cab":"1×/cena","tx":"Você se planta. Até a sua próxima vez, quando um aliado atrás de você falhar e a ameaça for bater nele, o golpe vem em você."},
+  {"n":"Empurrão de Guerra","cab":"ação","tx":"Bata para mover, com meio golpe. Parcial: ela é empurrada para longe ou fica Caída (você escolhe). Total: as duas coisas; se ela bater numa parede, um dado a mais."},
+  {"n":"Desarme Brutal","cab":"1×/cena","tx":"Força contra o Ataque de quem está armado: num sucesso, a arma voa longe."},
+  {"n":"Rugir","cab":"1×/cena","tx":"Role Intimidação contra o Limiar do alvo. Parcial: ele hesita e perde a próxima ação contra você. Total: fica Apavorado de você. O que não sente medo não ouve o rugido."},
+  {"n":"Castigo","cab":"1×/rodada, fora da sua vez","tx":"Quando a ameaça bate num aliado perto de você, você bate nela."},
+  {"n":"Quebra-Guarda","cab":"nível 6 · 1×/cena","tx":"Seu golpe ignora a Absorção. Num Total, a Absorção dela cai 1 até o fim da cena."},
+  {"n":"Tirar de Lá","cab":"ação","tx":"Você carrega um aliado Abatido ou Agarrado para fora do alcance da ameaça, sem que ela te acerte na saída, se a Verdade dela deixar alguém sair."},
+  {"n":"Segurar a Porta","cab":"ação","tx":"Você segura uma porta, grade ou passagem contra o que tenta passar: Força contra o Ataque da ameaça. Cada sucesso segura uma rodada; num Parcial, segura e você leva meio golpe."}],
+ mae:[
+  {"n":"Berserker","lema":"Embalo: Fúria.","embalo":"Fúria","regra":"a Fúria sobe 1 quando você leva um golpe ou abate alguém, e zera no fim da cena. A cada 2 de Fúria, seus golpes de perto ganham +1 de dano. Teto 5.","preco":"com Fúria 4 ou mais, você fica Exposto. No começo de cada vez sua, você rola Vontade contra 4 + Fúria; se falhar, ataca quem estiver mais perto, amigo ou não.","st":[[{"n":"Entrar em Fúria","cab":"1×/cena","tx":"Liga a Fúria, já em 1. Enquanto ela está ligada, o medo não te trava: Apavorado e Em Pânico viram só Exposto. Desligar zera a Fúria."},{"n":"Primeiro Sangue","cab":"sempre","tx":"Quem te acertou desde a sua última vez vira alvo preferido: seu próximo golpe nele tem Vantagem."}],[{"n":"Golpe de Maré","cab":"gasta 2 de Fúria, ao acertar de perto","tx":"O alvo fica Caído, e o dano vem no máximo."},{"n":"Ignorar a Dor","cab":"1×/cena","tx":"Uma condição que te pegaria (Atordoado, Lento, Sangrando) espera e só começa no fim da cena. Você ganha 1 de Fúria."}],[{"n":"Não Vou Cair","cab":"sempre, com Fúria ligada","tx":"Quando ficaria Abatido, você continua de pé até o fim da sua próxima vez. Se abater alguém nesse tempo, ganha mais uma vez. Quando parar, fica Abatido."},{"n":"Frenesi","cab":"ao abater alguém","tx":"Corra até outro alvo e bata nele: é uma ação a mais."}],[{"n":"Maré Vermelha","cab":"sempre","tx":"O teto da Fúria sobe para 9, e o dano continua subindo. O preço também: com Fúria 7 ou mais, quando a Vontade falha, você bate em todos que estiverem perto."},{"n":"Avatar da Carnificina","cab":"Obra-prima","tx":"Com Fúria 6 ou mais, queime toda. Por uma rodada, você dá um golpe em cada coisa ao seu alcance, todos com dano máximo e ignorando Absorção. No fim, você fica Exausto. As Verdades continuam valendo: o que nenhuma pancada fere, a carnificina também não fere."}]]},
+  {"n":"Sentinela","lema":"Embalo: Vigília.","embalo":"Vigília","regra":"assumir a Guarda é a sua ação. Até a sua próxima vez, tudo o que está perto de você é a sua Guarda. A Vigília começa em 1 e sobe 1 cada vez que a ameaça entra na Guarda, bate em alguém dentro dela ou tenta atravessá-la. Ela some quando a Guarda cai. Teto 5.","preco":"","st":[[{"n":"Assumir a Guarda","cab":"ação","tx":"Ativa a Guarda. Dentro dela, nada te empurra para fora."},{"n":"Interpor","cab":"1 Vigília","tx":"Quando a ameaça vai bater num aliado na Guarda, o golpe vem em você."}],[{"n":"Castigo de Guarda","cab":"1 Vigília","tx":"Quando a ameaça entra na Guarda ou tenta atravessá-la, você bate primeiro. Se acertar, ela para onde está e fica Lenta até a próxima vez dela."},{"n":"Prender","cab":"2 Vigília","tx":"A ameaça na Guarda fica Agarrada por você: só age contra você ou tenta se soltar."}],[{"n":"Muralha Viva","cab":"sempre","tx":"A Guarda passa a cobrir até longe e anda com você. Aliados dentro dela, quando falham, levam só meio golpe."},{"n":"Revide em Cadeia","cab":"3 Vigília, 1×/rodada","tx":"Quando seu Castigo de Guarda acerta, toda ameaça na Guarda fica Lenta e não avança na próxima vez dela."}],[{"n":"Zona de Execução","cab":"sempre","tx":"Dentro da Guarda, você responde a cada entrada, golpe ou travessia, enquanto tiver Vigília. O teto da Vigília deixa de existir."},{"n":"A Última Linha","cab":"Obra-prima","tx":"Quando um aliado na Guarda seria abatido, o golpe muda de dono: vem inteiro em você, e você devolve, fora da sua vez, com dano máximo."}]]},
+  {"n":"Duelista","lema":"Embalo: Ímpeto.","embalo":"Ímpeto","regra":"marque uma ameaça como seu Adversário; trocar é livre. Contra o Adversário, você nunca tem Desvantagem por estar em menor número, e cada acerto nele dá 1 de Ímpeto. Teto 5.","preco":"com duas ou mais coisas em cima de você, você fica Exposto.","st":[[{"n":"En Garde","cab":"sempre","tx":"Com arma leve, andar perto do Adversário nunca te deixa Exposto."},{"n":"Finta","cab":"1 Ímpeto, antes de atacar o Adversário","tx":"Você ataca com Vantagem; se acertar, o próximo aliado que atacar o Adversário nesta rodada também tem Vantagem."}],[{"n":"Riposte","cab":"1 Ímpeto","tx":"Quando você falha contra o Adversário e o golpe dele vem, ele vem como meio golpe, e você bate de volta, fora da sua vez."},{"n":"Ponto Fraco","cab":"2 Ímpeto","tx":"O golpe ignora a Absorção do Adversário. Num Total, ele fica Sangrando, Lento ou Cego (você escolhe)."}],[{"n":"Tempo Perfeito","cab":"sempre","tx":"Num duelo de verdade (só você e o Adversário), você ganha 1 de Ímpeto no começo de cada vez sua."},{"n":"Desarme Magistral","cab":"2 Ímpeto","tx":"Num acerto, a arma do Adversário voa longe, e ele age com Desvantagem até recuperá-la. Contra o que não tem arma, o próximo golpe dele em você é meio golpe."}],[{"n":"Mestre de Armas","cab":"sempre","tx":"Duas manobras na mesma vez, pagando as duas. Cada acerto no Adversário dá 2 de Ímpeto."},{"n":"Golpe de Mestre","cab":"Obra-prima","tx":"Com 5 de Ímpeto, o golpe acerta, com dano máximo e ignorando Absorção.","sub":["Se o Adversário é gente ou bicho, ele fica Abatido ou morre, você escolhe.","Se é outra coisa, o golpe só conta se uma Verdade dela deixar."]}]]}]},
+"Médico":{lema:"Você decide quem vira cadáver.",robustez:4,per:["Medicina","Ciências","Intuição"],manejo:"ferramentas médicas, veículos comuns, acesso hospitalar",dom:{"n":"corpos","tx":"Sinais num corpo (vítima, ferimento, a carne da coisa) chegam a você sem teste."},
+ feridas:[{"n":"Ninguém morre na minha frente","comp":"não deixa alguém morrer sem tentar","preco":"alguém morre perto de você sem você ter tentado tudo","sust":"tirar alguém de Abatido","linha":"não abandona um ferido, nem inimigo"},{"n":"Eu decido quem vive","comp":"numa crise, escolhe na hora quem salvar primeiro","preco":"hesitar, ou deixar outro escolher por você","sust":"salvar quem você escolheu, se arriscando","linha":"não trata quem decidiu que não tem chance"},{"n":"O juramento","comp":"trata quem precisa, de qualquer lado","preco":"negar socorro a alguém, mesmo inimigo","sust":"tratar um inimigo, se arriscando","linha":"não mata quem está indefeso"}],
+ regras:[{"n":"Tratar","cab":"ação","tx":"Tratar é Medicina: Limiar 6 em lugar seguro, 8 sob pressão, e uma Falha sob pressão te deixa Exposto. Parcial devolve 2 de Vida; Total, 4. Cada um trata uma pessoa por dia; o Médico, duas.","sub":[]}],
+ base:[{"n":"Estabilizar","cab":"ação","tx":"Você socorre alguém Abatido com Vantagem: Medicina (8, ou 6 em lugar seguro), e num sucesso ele volta com 1 de Vida (regra 14). Sem kit, você tem Desvantagem, que anula a Vantagem."},{"n":"Triagem","cab":"1×/cena","tx":"Olhe um ferido: o mestre diz exatamente o que ele tem (Vida, condições, venenos, o que mata mais rápido). Com vários feridos, você sabe a ordem certa, e quem segue a sua ordem socorre com Vantagem."},{"n":"Mãos Firmes","cab":"sempre","tx":"Sob pressão, Tratar usa o Limiar de lugar seguro (6), e Medicina ignora escuro, chuva e veículo em movimento."}],
+ lista:[
+  {"n":"Tratamento Intensivo","cab":"1×/cena por pessoa · uma cena","tx":"Devolve 4 de Vida e tira uma condição grave, sem rolar."},
+  {"n":"Calmante","cab":"ação","tx":"Tira Apavorado, Confuso ou Em Pânico de um aliado. O próximo teste de Vontade dele na cena tem Vantagem."},
+  {"n":"Farmacologia","cab":"requer Triagem · uma cena","tx":"Duas doses que duram a sessão, entre:","sub":["Estimulante: ignora Exausto por uma cena; depois, Exausto de novo.","Sedativo: o alvo rola Resistência (8) ou fica Lento; dose dupla apaga.","Antídoto improvisado: tira Envenenado."]},
+  {"n":"Estoque de Emergência","cab":"nível 4 · 1×/sessão","tx":"Você tem à mão o suprimento certo: antídoto comum, soro, kit completo. Raros e anômalos ficam de fora."},
+  {"n":"Cirurgia de Campo","cab":"nível 6 · 1×/sessão · ação longa","tx":"Medicina (8). Parcial: tira uma condição grave, mas o paciente perde 1 de Vida e fica Exausto. Total: tira limpo. Falha: 2 de dano, e a condição fica."},
+  {"n":"Última Tentativa","cab":"1×/sessão · custa 1 de Lucidez","tx":"Uma reanimação onde não devia dar certo: Medicina (10). Total: funciona, com um preço que o mestre diz. Falha: não funciona, e você perde mais 1 de Lucidez."},
+  {"n":"Transfusão","cab":"ação longa, com kit","tx":"Um aliado disposto perde 3 de Vida, e outro ganha 3."},
+  {"n":"Atestado","cab":"1×/sessão","tx":"Você assina o que aconteceu com um corpo: um óbito, um laudo, uma internação, uma alta. Gente comum acredita."}],
+ mae:[
+  {"n":"Cirurgião","lema":"Embalo: Procedimento.","embalo":"Procedimento","regra":"o Procedimento sobe 1 a cada ação de cuidado seguida no mesmo paciente e zera se você muda de paciente, entra em combate ou é interrompido. Teto 5.","preco":"enquanto opera, você não se protege. Se algo vier, você está Exposto.","st":[[{"n":"Mãos Precisas","cab":"sempre","tx":"Cada Tratar seguido no mesmo paciente devolve 1 de Vida a mais por ponto de Procedimento, até +3."},{"n":"Estancar","cab":"1×/cena, fora da sua vez","tx":"Quando um aliado à vista começa a sangrar ou cai abaixo de um quarto da Vida, você age: tira o Sangrando e devolve 2."}],[{"n":"Operação","cab":"1×/cena","tx":"Devolve 4 de Vida e tira uma condição.","sub":["Com Procedimento 2 ou mais, tira uma condição grave; com 4 ou mais, devolve 8 e tira duas.","Sob ataque, exige Medicina (8), e o Parcial cura metade."]},{"n":"Reparo Profundo","cab":"gasta 3 de Procedimento · ação longa","tx":"Restaura a função de algo danificado: um membro, um sentido, uma condição física que ficou. Não desfaz o que uma Verdade diz que não volta."}],[{"n":"Cirurgia Estável","cab":"1×/cena, em lugar seguro","tx":"Sua cura sai como Total, sem rolar."},{"n":"De Volta da Beira","cab":"1×/sessão","tx":"Alguém que morreu há menos de um minuto: Medicina (10). Nunca duas vezes no mesmo corpo.","sub":["Total: volta Abatido e estável, com uma Sequela.","Parcial: volta com 1 de Vida, uma Sequela e Exausto pela sessão.","Falha: foi de vez."]}],[{"n":"Mão que Não Erra","cab":"sempre","tx":"O Procedimento sobe 2 por ação, e o teto vai a 8. Num dia de descanso, você remove uma Sequela com Medicina (10), uma por vez, nunca uma que uma Verdade deixou."},{"n":"Ressurreição","cab":"Obra-prima","tx":"Alguém que morreu nesta sessão volta, com o corpo inteiro. Mas não volta inteiro: o mestre diz o que ficou para trás. O que o Vazio apagou, ou uma Verdade levou, não volta."}]]},
+  {"n":"Paramédico","lema":"Sem Embalo: atendimentos por rodada.","embalo":null,"regra":"","preco":"","st":[[{"n":"Protocolo de Triagem","cab":"sempre","tx":"No começo de cada rodada de combate, você tem tantos atendimentos quanto o seu Juízo (mínimo 1). O que sobra some no fim da rodada. Cada atendimento é uma ação a mais, perto ou gritada:","sub":["deixar estável quem foi Abatido;","devolver 1 de Vida;","ou tirar uma condição leve (Atordoado, Confuso, Apavorado)."]},{"n":"Olho Clínico","cab":"sempre","tx":"Você vê a Vida e as condições de todos os aliados à vista, e o mestre te avisa quando um deles está a um golpe de ser Abatido."}],[{"n":"Intervenção","cab":"2 atendimentos, fora da sua vez","tx":"Quando um aliado à vista levaria um golpe que o abateria, ou uma condição grave, o golpe vem como meio golpe, e a condição espera até o fim da cena."},{"n":"Remanejar","cab":"2 atendimentos","tx":"Um aliado inteiro e disposto passa a cobrir quem está para ser abatido: o próximo golpe que seria do ferido vem nele, como meio golpe. O Paramédico move gente, não ferimento."}],[{"n":"Maestro do Caos","cab":"sempre","tx":"Você passa a ter Juízo + 2 atendimentos por rodada e não precisa ver para atender: grita a instrução. 1×/cena, dá uma ordem de triagem: cada aliado tem Vantagem no próximo teste, e a próxima condição dele espera o fim da cena."},{"n":"Ninguém Morre Hoje","cab":"1×/cena, 4 atendimentos","tx":"Quando um ou mais aliados seriam Abatidos na mesma rodada, eles ficam em 1 de Vida, de pé, até o fim da rodada seguinte. Se nada mudar até lá, ficam Abatidos."}],[{"n":"Coração do Grupo","cab":"sempre","tx":"Enquanto você estiver de pé, o golpe que abateria um aliado à vista o deixa em 1 de Vida, uma vez por aliado por cena."},{"n":"Hora Dourada","cab":"Obra-prima","tx":"Por uma cena, ninguém perto de você morre: quem for Abatido fica estável, e ser acertado Abatido não mata. A morte espera o fim da cena. No fim, você fica Exausto, com 2 de Lucidez a menos."}]]},
+  {"n":"Boticário","lema":"Doses são itens.","embalo":null,"regra":"você prepara Doses num dia de descanso (até 4, ou 8 a partir do Perito) e gasta cada uma ao usar. Elas agem devagar: começam fracas e pioram a cada rodada, e quem percebe pode reagir. Veneno é química, não vida: não se espalha sozinho e não cresce.","preco":"","st":[[{"n":"Farmacologia Sombria","cab":"sempre","tx":"Você identifica venenos e doenças, sabe a dose exata de qualquer coisa, para curar ou para o contrário, e resiste aos seus próprios agentes com Vantagem."},{"n":"Aplicar Dose","cab":"1 Dose, ação","tx":"Por lâmina, contato ou bebida. Os efeitos:","sub":["Febre: Desvantagem que piora; na terceira rodada, Exausto.","Torpor: Lento; depois o corpo trava, e o alvo não sai do lugar.","Hemorragia: Sangrando que dobra.","Náusea: o alvo só age contra alguém se antes vencer Resistência (8)."]}],[{"n":"Nuvem","cab":"1 Dose","tx":"A dose vira gás: todos num cômodo pequeno rolam Resistência (8) ou recebem uma versão mais fraca dela."},{"n":"Coquetel","cab":"2 Doses","tx":"Duas doses num só golpe, com os efeitos somados: Febre com Torpor, o corpo desliga; Hemorragia com Náusea, ele não consegue nem fugir."}],[{"n":"Mitridatismo","cab":"sempre","tx":"Você aguenta veneno e doença com Vantagem. Num Exame de uma cena, tira uma Dose nova de qualquer criatura peçonhenta, doente ou envenenada, anômala inclusive, pagando 1 de Lucidez."},{"n":"Bloqueio","cab":"3 Doses","tx":"Uma parte do corpo para por uma cena: o braço não obedece, a voz não sai, a visão escurece. Antídoto reverte."}],[{"n":"Mão de Boticário","cab":"sempre","tx":"Suas doses agem uma rodada mais cedo, e você aplica por sopro ou borrifo, perto."},{"n":"Surto","cab":"Obra-prima","tx":"Um lugar fechado (um prédio, um navio, um hospital) adoece de algo que a medicina comum não reverte por uma semana. Quem estava lá dentro carrega a doença, e você sabe disso."}]]}]},
+"Atirador":{lema:"Você termina frases.",robustez:4,per:["Pontaria","Percepção","Furtividade"],manejo:"armas de fogo leves, armas restritas, manutenção de armas",dom:{"n":"o que se vê pela mira","tx":"Sinais que só aparecem de longe, olhando com calma por uma mira ou uma luneta (o jeito como a coisa se move, onde ela para, o que ela evita), chegam a você sem teste."},
+ feridas:[{"n":"Eu lembro de todos","comp":"cada pessoa que você abate fica com você: o nome, o rosto, o último gesto","preco":"abater alguém e ir embora sem saber quem era","sust":"dar um fim digno a alguém que você abateu (devolver o nome à família, enterrar, contar a verdade)","linha":"não atira em quem se rendeu"},{"n":"Um tiro só","comp":"você só atira quando tem certeza","preco":"atirar com Desvantagem","sust":"esperar o momento certo, se arriscando, e acertar","linha":"não atira no que não consegue ver"},{"n":"Eu atiro primeiro","comp":"quando o perigo aparece, você atira antes de pensar","preco":"segurar o tiro quando podia atirar","sust":"atirar primeiro, se arriscando, e acertar","linha":"não abaixa a arma diante de uma ameaça"}],
+ regras:[{"n":"Posição Exposta","cab":"sempre","tx":"Antes de atirar sem cobertura, você pode se expor de propósito. O tiro traz um dado a mais da arma, mesmo num Parcial, e você fica Exposto até a sua próxima vez. Atrás de cobertura, você atira normal.","sub":[]}],
+ base:[{"n":"Mira Calma","cab":"ação","tx":"Você mira um alvo à vista, e o seu próximo tiro nele tem Vantagem. Se você levar um golpe antes de atirar, a mira se perde."},{"n":"Sob Mira","cab":"ação","tx":"Você segura o tiro sobre um alvo à vista até a sua próxima vez.","sub":["Gente comum na sua mira não se mexe, a não ser que tenha muito a perder.","Se uma ameaça na sua mira agir, você atira antes dela, fora da sua vez. Se acertar, o golpe dela vem como meio golpe."]},{"n":"Recarga Instintiva","cab":"sempre","tx":"A sua arma não trava nem fica sem bala na hora errada: quando o preço de um teste seria esse, o mestre escolhe outro do mesmo peso. E, ouvindo um tiroteio, você sabe quantas armas são e de onde atiram."}],
+ lista:[
+  {"n":"Disparo Preciso","cab":"nível 6 · requer Mira Calma","tx":"O tiro depois de uma Mira Calma, se acertar, também deixa o alvo Caído, desarmado ou Sangrando, você escolhe. No 6-6, se o alvo é gente e não sabia que você estava lá, ele é abatido na hora."},
+  {"n":"Tiro Perfurante","cab":"1×/cena","tx":"O tiro ignora a Absorção. No 6-6, ele atravessa, e quem estiver logo atrás do alvo, na linha, leva meio golpe."},
+  {"n":"Reposicionar","cab":"1×/cena, depois de atirar","tx":"Você muda para um lugar coberto, perto. Quem não te viu sair perde a sua posição."},
+  {"n":"Tiro de Aviso","cab":"1×/cena","tx":"Você atira para não acertar. Gente comum à vista rola Vontade (8); na Falha, recua ou congela até a próxima vez. O que não sente medo não entende o aviso."},
+  {"n":"Domínio de Área","cab":"ação, 1×/cena","tx":"Você varre de tiros um lugar perto. Até a sua próxima vez, quem age ali tem Desvantagem, e gente comum se joga atrás de cobertura e perde a ação."},
+  {"n":"Vigia","cab":"uma cena","tx":"Você escolhe um ponto alto e vigia. Durante a cena, você vê antes o que chega perto do grupo, se aquilo puder ser visto, e o grupo tem Vantagem para não ser pego de surpresa."},
+  {"n":"Cobrir o Recuo","cab":"1×/cena, fora da sua vez","tx":"Quando um aliado foge de uma ameaça, você atira para cobrir. Se acertar, ela não acerta esse aliado na saída, se a Verdade dela deixar."},
+  {"n":"Balística","cab":"sempre","tx":"Pela cápsula, pelo buraco na parede ou pelo ferimento, você sabe a arma, a distância e de onde veio o tiro. Num tiroteio que já passou, o mestre te conta onde cada um estava."}],
+ mae:[
+  {"n":"Caçador","lema":"Embalo: Paciência. O tiro único e perfeito.","embalo":"Paciência","regra":"a Paciência sobe 1 em cada rodada em que você não atira (respira, observa, calcula). Uma tocaia sem pressa, fora de luta, já começa a luta com 3. O tiro gasta toda a Paciência de uma vez: com 2 ou mais, ele tem Vantagem; com 4 ou mais, também ignora a Absorção. Teto 5; zera no fim da cena.","preco":"com Paciência 3 ou mais, você está Exposto.","st":[[{"n":"Respirar","cab":"ação","tx":"Você ganha 2 de Paciência nesta rodada, em vez de 1, e trava um alvo à vista. Um golpe perto de você não quebra essa mira."},{"n":"Leitura de Distância","cab":"sempre","tx":"Distância, vento, chuva e cobertura parcial nunca te dão Desvantagem. Contra quem não sabe que você está lá, o primeiro tiro da cena conta a Paciência em dobro."}],[{"n":"Tiro Cirúrgico","cab":"com Paciência 3 ou mais","tx":"Além do dano, você escolhe o que tirar do alvo: a arma, as pernas (Lento e Sangrando), a voz (não fala nem grita até o fim da cena) ou a vista (Cego). Numa ameaça, só o que uma Verdade dela deixar."},{"n":"Ninho","cab":"ação","tx":"Você monta uma posição de tiro e fica nela. Enquanto ficar, ganha 1 de Paciência a mais por rodada e rola com Vantagem para não ser achado. O primeiro golpe que te achar ali vem como meio golpe."}],[{"n":"Um Tiro, Uma Morte","cab":"1×/cena, com Paciência 5","tx":"O tiro tem Vantagem e, se acertar, vem com o dano máximo da arma, dobrado, ignorando Absorção e cobertura. Gente comum que leva esse tiro é abatida."},{"n":"Olho de Deus","cab":"sempre","tx":"Se você enxerga, você alcança. Você vê através de fumaça, folhagem e escuro parcial, e com Paciência 3 ou mais o tiro atravessa porta de madeira, vidro e lata."}],[{"n":"A Bala Já Saiu","cab":"sempre","tx":"O teto da Paciência sobe para 8. Uma vez por rodada, você atira para onde o alvo vai estar: rola agora, e o resultado vale na próxima rodada, onde ele estiver, mesmo que tenha se movido ou se escondido."},{"n":"Tiro Impossível","cab":"Obra-prima, com Paciência 8","tx":"Um tiro que não devia existir:","sub":["num alvo que você nunca viu, mas sabe que existe;","num ricochete que acerta tantos alvos quanto o seu Juízo;","ou numa coisa que não é corpo (uma voz, um contrato, uma promessa).","As Verdades continuam valendo: ele só fere o que pode ser ferido."]}]]},
+  {"n":"Fuzileiro","lema":"Sem Embalo: a Zona de Fogo. O volume de fogo e o controle de área.","embalo":null,"regra":"suprimir é a sua ação. Você escolhe um lugar perto (uma porta, um corredor, um trecho da rua) e o mantém sob fogo até a sua próxima vez. Ali, gente comum não sai da cobertura, e quem se defende do que está na Zona tem Vantagem. As Zonas nunca se sobrepõem, e nada leva o dano de mais de uma Zona por rodada.","preco":"enquanto suprime, você não sai do lugar, e o barulho chama o que estiver por perto.","st":[[{"n":"Abrir Fogo","cab":"sempre","tx":"A sua Zona também fere: o que estiver dentro dela no fim da rodada leva 1d6."},{"n":"Pente Estendido","cab":"1×/cena","tx":"Manter a Zona por mais uma rodada não gasta a sua ação."}],[{"n":"Fogo Cruzado","cab":"sempre","tx":"Você mantém duas Zonas ao mesmo tempo. Quem tenta sair do meio das duas leva um tiro seu, fora da sua vez."},{"n":"Rajada de Contenção","cab":"1×/rodada, fora da sua vez","tx":"Quando algo tenta atravessar ou sair de uma Zona sua, você descarrega nele. Se acertar, ele para onde está e fica Caído."}],[{"n":"Terra de Ninguém","cab":"1×/cena, ação","tx":"Até o fim da cena, uma Zona cobre um lugar grande (uma rua, um salão). O que estiver dentro no fim de cada rodada leva 1d6, e quem se defende do que está lá dentro tem Vantagem."},{"n":"Metralhar","cab":"ação","tx":"Você atira num arco à sua frente: tudo o que estiver perto, nessa direção, leva o dano da arma (aliados também), e gente comum fica Atordoada."}],[{"n":"Senhor do Campo","cab":"sempre","tx":"Você mantém até quatro Zonas, e elas andam com você. O que é atirado ou arremessado através de uma Zona sua (bala, pedra, faca) cai antes de chegar."},{"n":"Barragem","cab":"Obra-prima","tx":"Você chama todo o fogo que existe para um lugar. Até o fim da cena, quem entra ali leva 3d6 por rodada, e as paredes cedem. As Verdades continuam valendo."}]]},
+  {"n":"Pistoleiro","lema":"Embalo: Ritmo. A velocidade e o tiroteio de perto.","embalo":"Ritmo","regra":"o Ritmo sobe 1 a cada tiro que acerta e a cada rodada em que você se move e atira. Zera se passar uma rodada sem você atirar nem se mover, e no fim da cena. Teto 5.","preco":"com Ritmo 3 ou mais, você está Exposto.","st":[[{"n":"Saque","cab":"sempre","tx":"Sacar, trocar de arma ou recarregar não gasta a sua ação. Num confronto que começa de surpresa, você rola com Vantagem na primeira rodada."},{"n":"Fogo Rápido","cab":"1 de Ritmo","tx":"Dois tiros na mesma ação, em dois alvos ou no mesmo. É um teste só, e cada tiro faz o seu dano."}],[{"n":"Giro","cab":"2 de Ritmo, ação","tx":"Um tiro em cada coisa perto de você, com um teste só. Se você abate alguma, o Ritmo gasto volta."},{"n":"Gatilho Nervoso","cab":"1 de Ritmo, fora da sua vez","tx":"Quando algo perto se mexe para agir contra você ou um aliado, você atira antes. Se acertar, o golpe dele vem como meio golpe."}],[{"n":"Dança do Revólver","cab":"sempre","tx":"Com Ritmo 3 ou mais, você não fica Exposto pelo Ritmo. E cada vez que um golpe não te pega (num Total ou num Limite), o seu próximo tiro vem com dano máximo."},{"n":"Recarga no Sangue","cab":"sempre","tx":"Quando você abate alguém, ganha 2 de Ritmo, e o seu próximo tiro nesta rodada ignora a Absorção."}],[{"n":"Tempo de Pólvora","cab":"sempre","tx":"O teto do Ritmo sobe para 8. Com Ritmo 5 ou mais, você atira duas vezes por rodada, uma na sua ação e outra fora da sua vez. E, uma vez por rodada, o que é atirado ou arremessado em você vem como meio golpe."},{"n":"Seis Balas, Seis Mortes","cab":"Obra-prima, com Ritmo 6 ou mais","tx":"Você marca até seis alvos à vista e atira em todos de uma vez, com um teste só e Vantagem. Quem você acertar leva o dano máximo da arma, ignorando cobertura e Absorção. Gente comum é abatida; numa ameaça, as Verdades decidem."}]]}]},
+"Sobrevivente":{lema:"O mato só mata quem não escuta.",robustez:4,per:["Sobrevivência","Atletismo","Percepção"],manejo:"armas restritas (de caça), navegação, veículos comuns",dom:{"n":"o terreno","tx":"Sinais no terreno (rastros, marcas, o caminho que os bichos evitam, o que mudou no chão, na água, no mato ou na rua) chegam a você sem teste."},
+ feridas:[{"n":"Eu sempre saio","comp":"você sempre sabe por onde sair, e, quando a coisa aperta, procura a saída antes de tudo","preco":"ficar e enfrentar, quando havia saída","sust":"sair deixando para trás algo que importava (uma pista, uma coisa sua, uma chance)","linha":"não entra onde não há saída"},{"n":"A natureza não perdoa","comp":"você decide pelo que mantém o grupo vivo, e não pelo que é certo","preco":"arriscar o grupo por uma pessoa só","sust":"tomar a decisão dura, se arriscando, e manter o grupo vivo","linha":"não mata o que não precisa matar"},{"n":"Este lugar é meu","comp":"você defende o seu canto (a ilha, a vila, a rua) e a gente dele","preco":"fugir quando o seu lugar é ameaçado","sust":"defender o seu canto ou a gente dele, se arriscando","linha":"não entrega ninguém do seu lugar a quem vem de fora: polícia, prefeitura, gente de terno"}],
+ regras:[],
+ base:[{"n":"Instinto de Presa","cab":"1×/cena, fora da sua vez","tx":"Um instante antes de o perigo aparecer, o mestre te avisa que algo vem e de onde. Você e quem você avisar com um gesto têm Vantagem na primeira rodada."},{"n":"Dono do Lugar","cab":"sempre","tx":"Mato, lama, pedra solta e escombro não te atrasam, e você tem Vantagem contra frio, calor, fome, sede e cansaço. Ao entrar num lugar novo, o mestre diz se mora ali algo grande ou perigoso."},{"n":"Vida na Estrada","cab":"uma cena","tx":"Sobrevivência, contra 6 num lugar que dá, ou 8 num lugar hostil. Funciona também na cidade: na ruína, no terreno baldio, na beira do rio.","sub":["Parcial: o básico para você (água, abrigo, um caminho).","Total: o mesmo, para o grupo todo.","6-6: e algo a mais (um atalho, um esconderijo, um recurso raro)."]}],
+ lista:[
+  {"n":"Rastrear","cab":"ação longa","tx":"Sobrevivência, contra 6 num rastro fresco, 8 num frio e 10 num quase apagado.","sub":["Parcial: a direção e quantos são.","Total: também há quanto tempo, como eles estavam e um detalhe.","6-6: e algo que não queriam deixar para trás.","O rastro do que não é deste mundo conta como quase apagado, e entender o que ele diz custa 1 de Lucidez."]},
+  {"n":"Armadilheiro","cab":"uma cena, ou ação, 1×/cena, numa versão rápida","tx":"Com o que tem no lugar, você monta uma armadilha. Numa ameaça, ela só pega se uma Verdade dela deixar. As armadilhas são:","sub":["laço: quem cai fica Agarrado até vencer Força ou Acrobacia contra 8;","fojo: 1d4 de dano, e a vítima fica Caída;","estacas: quem atravessa fica Sangrando;","alarme: ninguém passa sem você saber."]},
+  {"n":"Faro do Anômalo","cab":"nível 4, requer Ruído 1 · sempre","tx":"Você sente quando um lugar, uma coisa ou alguém por perto não é natural, e o arrepio aponta a direção. Não diz o quê; diz que existe e onde. Parado e concentrado, você sente mais longe."},
+  {"n":"Corpo Curtido","cab":"nível 6 · 1×/sessão","tx":"Quando um efeito do ambiente, um veneno ou o cansaço ia te derrubar, mesmo um anômalo (miasma, frio impossível, esporos), ele espera e só começa no fim da cena."},
+  {"n":"Água Limpa","cab":"sempre","tx":"Você reconhece à vista água ou comida estragada, envenenada ou errada, e, com tempo, limpa o que dá para limpar."},
+  {"n":"Nó Certo","cab":"sempre","tx":"Corda, laço e amarra feitos por você não soltam sozinhos, e escapar deles pede Força ou Acrobacia contra 9. Quem escala com uma corda sua tem Vantagem."},
+  {"n":"Fogo de Chão","cab":"uma cena","tx":"Você acende fogo em qualquer lugar, mesmo na chuva, e o mantém a noite inteira. Perto do seu fogo, o grupo descansa como em lugar seguro, e o Tratar usa o Limiar 6."},
+  {"n":"Isca","cab":"ação longa","tx":"Com comida, sangue, barulho ou cheiro, você atrai o que tem fome para o lugar que escolher: bichos, gente, ou outra coisa, se uma Verdade dela deixar."}],
+ mae:[
+  {"n":"Guardião do Ermo","lema":"Embalo: Preparo. O terreno como aliado.","embalo":"Preparo","regra":"o Preparo sobe 1 a cada ação gasta preparando um lugar (armar, estudar, posicionar, esconder), antes ou durante a luta. Você gasta Preparo para usar o que o lugar oferece. Teto 5; zera no fim da cena.","preco":"longe do lugar que você preparou, o Preparo não serve para nada.","st":[[{"n":"Leitura do Campo","cab":"ação, ao chegar num lugar com tempo","tx":"Você ganha 2 de Preparo, e o mestre aponta as rotas, os pontos de emboscada, os perigos e a melhor posição para se defender. Num lugar que você leu, você tem Vantagem para não ser pego de surpresa."},{"n":"Dentes do Lugar","cab":"1 de Preparo, fora da sua vez","tx":"Uma armadilha que você deixou pronta dispara agora, onde você quiser no lugar preparado. A vítima leva 1d6 e fica Caída, Agarrada, Lenta ou Sangrando, você escolhe. Numa ameaça, só pega se uma Verdade dela deixar."}],[{"n":"O Lugar é Meu","cab":"1 de Preparo, fora da sua vez","tx":"Você escolhe uma destas:","sub":["aparece de uma cobertura que ninguém sabia, e o seu próximo golpe tem Vantagem;","some por um caminho que só você conhece;","ou empurra uma ameaça para um perigo que você mapeou, e ela leva o dano dele, se a Verdade dela deixar."]},{"n":"Emboscada","cab":"3 de Preparo, 1×/cena, abrindo a luta","tx":"Se o lugar estava preparado e o que vem entrou sem saber, o grupo inteiro rola com Vantagem na primeira rodada, e todas as armadilhas prontas disparam de uma vez."}],[{"n":"Fortaleza Natural","cab":"sempre","tx":"O teto do Preparo sobe para 8. Um lugar onde você passa uma cena preparando vira fortaleza. Lá dentro:","sub":["quem se defende tem Vantagem;","você ganha 1 de Preparo no começo de cada rodada;","o que entra fica Lento."]},{"n":"O Ermo Obedece","cab":"5 de Preparo, 1×/cena","tx":"O lugar faz uma coisa grande, se tiver como: a passagem desmorona, a água sobe, o fogo fecha metade do caminho, ou o teto cede sobre quem você escolher (3d6). As Verdades continuam valendo."}],[{"n":"Senhor do Lugar","cab":"sempre","tx":"Chegar a um lugar já conta como prepará-lo: você entra com o Preparo cheio, em qualquer lugar, de mato, pedra ou concreto."},{"n":"Terra Arrasada","cab":"Obra-prima, gastando todo o Preparo (pelo menos 6)","tx":"O lugar inteiro vira armadilha, e você o detona: ele desmorona, inunda, queima, engole. Tudo o que não é aliado leva 3d6+2 e fica preso, soterrado ou arrastado, e o lugar nunca mais é o mesmo. As Verdades continuam valendo."}]]},
+  {"n":"Catador","lema":"Sem Embalo: a Sucata. Nada se perde.","embalo":null,"regra":"a Sucata é estoque, como as Doses do Boticário: você carrega até 10, e ela não zera no fim da cena. Revirar uma fonte de material (um corpo, uma ruína, um ferro-velho, uma carcaça) rende de 1 a 3, conforme o lugar, e você gasta Sucata para improvisar na hora o que precisa.","preco":"todo improviso é instável. Num Parcial de quem usa, o mestre pode cobrar com ele: quebra na pior hora, sai mais fraco ou tem um efeito colateral feio.","st":[[{"n":"Revirar","cab":"ação","tx":"Você revira uma fonte de material e ganha de 1 a 3 de Sucata, e às vezes sai junto um item de verdade. Você sempre acha mais do que devia haver ali."},{"n":"Improviso","cab":"ação, gastando Sucata","tx":"Some depois de usado, ou no fim da cena.","sub":["Com 1, algo simples: tocha, corda, curativo, gazua.","Com 2, algo útil: arma branca, a ferramenta certa, remédio caseiro, bomba de fumaça.","Com 3, algo complexo: explosivo, antídoto, aparelho."]}],[{"n":"Remendo de Guerra","cab":"ação, ou fora da sua vez, 2 de Sucata","tx":"Você conserta na hora algo quebrado (arma, carro, porta, aparelho), ou remenda um aliado: ele recupera 1d4 de Vida e para de sangrar, mas fica com uma gambiarra no corpo que dói até alguém tratar."},{"n":"Arsenal de Lata","cab":"gastando Sucata","tx":"Você revela que já tinha improvisado antes um item específico, se ele coubesse na sua mochila. Uma vez por cena, esse item sai estável."}],[{"n":"Engenhoca","cab":"ação longa, 4 de Sucata","tx":"Você passa a carregar até 15 de Sucata e monta aparelhos de verdade, que agem sozinhos depois de prontos: uma arma de sucata que atira sozinha por tantas rodadas quanto o seu Juízo, um carrinho de controle remoto com uma câmera, uma armadilha automática, um gerador, um carro remendado."},{"n":"Tudo é Arma","cab":"sempre","tx":"Você nunca está sem arma nem sem ferramenta: qualquer coisa vira o que você precisa, e o improviso simples deixa de ser instável."}],[{"n":"Alquimista do Lixo","cab":"sempre","tx":"Você carrega quanta Sucata quiser, e o improviso complexo deixa de ser instável. Por 5 de Sucata, você improvisa o quase impossível: um remédio para o que não tinha cura, ou uma arma contra uma coisa anômala. Nunca contra o que uma Verdade diz que não tem volta."},{"n":"A Máquina do Fim do Mundo","cab":"Obra-prima · uma cena · gastando toda a Sucata (pelo menos 10)","tx":"Você junta tudo o que já catou numa coisa só, do tamanho do problema: uma bomba que derruba um prédio, um carro que atravessa o que não se atravessa, um aparelho feito para a Fraqueza de uma ameaça. Funciona uma vez e depois vira sucata de novo. A máquina explora uma Fraqueza; nunca a inventa."}]]},
+  {"n":"Andarilho","lema":"Embalo: Carreira. A mobilidade impossível.","embalo":"Carreira","regra":"a Carreira sobe 1 a cada rodada em que você se move de verdade (mais que um passo), e zera quando você para, ou no fim da cena. Com Carreira 2 ou mais, você se defende com Vantagem e faz com Vantagem o que pede corpo em movimento (correr, saltar, escalar). Teto 3.","preco":"ficar parado, mirar, tratar alguém ou se esconder zera a Carreira.","st":[[{"n":"Passo que Não Para","cab":"sempre","tx":"Nenhum chão te atrasa. Onde os outros param, você escala, nada, salta e se equilibra sem teste; só numa travessia extrema o mestre pede um. Você é sempre o primeiro a chegar e o último a ser alcançado."},{"n":"Atalho Impossível","cab":"1×/cena, ação","tx":"Você atravessa, num só movimento, o que devia ser intransponível (uma parede, um vão, uma correnteza, uma fenda), levando junto quem estiver colado em você. Numa travessia extrema, o mestre pede um teste, e na Falha você chega, mas se machuca."}],[{"n":"Vento","cab":"ação","tx":"Você se move o dobro do normal e chega antes de qualquer um. Se terminar perto de uma ameaça, o seu primeiro golpe nela tem Vantagem."},{"n":"Ninguém me Prende","cab":"sempre","tx":"Quando algo te prende (Agarrado, amarra, lama, uma cela improvisada), você rola com Vantagem para se soltar. Uma vez por cena, você se solta sem rolar e leva junto um aliado colado em você, a não ser que uma Verdade diga que aquilo não solta."}],[{"n":"Levar o Grupo","cab":"sempre","tx":"Quem te segue de perto não é atrasado pelo chão. Uma vez por cena, você leva o grupo inteiro por um Atalho Impossível."},{"n":"Incansável","cab":"sempre","tx":"O teto da Carreira sobe para 5. O cansaço e o que te segura (Exausto, Lento) esperam o fim da cena para valer. Com Carreira 4 ou mais, o primeiro golpe de cada rodada em você vem como meio golpe."}],[{"n":"Onipresente","cab":"sempre","tx":"Com Carreira 5, você age duas vezes por rodada, uma na sua vez e outra fora dela. Um golpe que pega uma área inteira vem em você como meio golpe, porque você nunca está onde ele cai."},{"n":"A Jornada Impossível","cab":"Obra-prima","tx":"Você chega, levando o grupo e a tempo, a um lugar onde ninguém chega: o fundo de um poço sem fundo, o miolo de um prédio lacrado, o que fica atrás de uma barreira. Se uma Verdade diz que aquele lugar não se alcança, ela vale: a jornada te leva até a porta e mostra o que a abre."}]]}]},
+"Operador":{lema:"Você não existe. É exatamente isso que te torna útil.",robustez:4,per:["Furtividade","Pilotagem","Enganação"],manejo:"armas de fogo leves, veículos especiais, sistemas de segurança",dom:{"n":"a vigilância","tx":"Sinais em quem entra, em quem sai e nas rotinas de um lugar (o vigia que mudou de turno, a porta que ficou aberta, o carro que passou duas vezes) chegam a você sem teste."},
+ feridas:[{"n":"Ninguém me conhece","comp":"você não deixa ninguém saber quem você é de verdade: nome, passado, onde mora","preco":"contar algo verdadeiro sobre você","sust":"manter a fachada quando ela custa caro (uma amizade, uma ajuda, um conforto)","linha":"não diz o próprio nome verdadeiro"},{"n":"Sempre há um plano","comp":"você não entra em nada sem plano, rota de fuga e plano B","preco":"agir sem plano, improvisando no escuro","sust":"seguir o plano quando ele dói (deixar algo para trás, esperar quando todos querem agir)","linha":"não entrega uma fonte"},{"n":"Trabalho é trabalho","comp":"você trabalha para quem paga, e trabalho é trabalho","preco":"fazer algo de graça, só porque é certo","sust":"cumprir um trato que dói","linha":"não trai quem te contratou enquanto o trato vale"}],
+ regras:[],
+ base:[{"n":"Disfarce","cab":"ação longa (minutos ou horas de preparo)","tx":"Você vira outra pessoa, crível. Só rola Enganação quando alguém tem motivo para duvidar. Sem disfarce, você tem Vantagem para não ser reconhecido.","sub":["Parcial: passa, mas fica uma ponta solta.","Total: passa limpo.","6-6: alguém te confunde com exatamente quem você queria ser."]},{"n":"Olho Periférico","cab":"1×/cena, ao entrar num lugar","tx":"O mestre lista as saídas, as câmeras, os guardas e a ameaça mais imediata. Se o quadro mudar depois, você nota primeiro."},{"n":"Fantasma Operacional","cab":"sempre","tx":"","sub":["Você tem Vantagem para entrar escondido onde há vigilância.","Algema, corda e fechadura simples não te seguram: com tempo e sem ninguém olhando, você sai sem rolar.","Você sente quando está sendo seguido ou observado; Intuição contra 6 diz de onde."]}],
+ lista:[
+  {"n":"Eliminação Silenciosa","cab":"ação, num alvo perto que não te espera","tx":"Briga ou Mãos Hábeis contra o Limiar dele. Funciona em gente e em bicho; numa ameaça, as Verdades decidem.","sub":["Parcial: você o abate, mas faz barulho ou deixa rastro.","Total: em silêncio, e você escolhe se ele só apaga ou morre.","6-6: e você arruma a cena, e o sumiço demora a ser notado."]},
+  {"n":"Papelada","cab":"ação longa","tx":"Você arruma o papel que um serviço pede (crachá, carteira, ordem de serviço, laudo), e ele passa numa olhada comum. Se alguém checa a fundo, você rola Enganação contra 9."},
+  {"n":"Mãos Limpas","cab":"nível 8 · 1×/sessão, no fim de uma cena","tx":"Você apaga a sua presença: as testemunhas lembram mal, os registros somem, as câmeras falharam. As consequências ficam; só você sai delas."},
+  {"n":"Protocolo de Fuga","cab":"nível 6 · 1×/sessão","tx":"Num cerco, você revela a rota que já estava pronta, e o grupo sai da cena. O mestre diz o que custou: o que ficou para trás, quem viu. Uma ameaça só deixa vocês saírem se uma Verdade dela deixar."},
+  {"n":"Extração","cab":"1×/cena","tx":"Com um veículo, você entra, pega o grupo e sai. Quem embarcar sai da cena com você, e o primeiro golpe na fuga vem como meio golpe."},
+  {"n":"Queima de Arquivo","cab":"ação longa","tx":"Você apaga ou estraga um registro específico sobre alguém: papel, foto, ficha, fita."},
+  {"n":"Escuta","cab":"ação longa","tx":"Você planta um gravador ou grampeia um telefone num lugar. Até alguém achar, você ouve o que se diz ali."},
+  {"n":"Abrir","cab":"sempre","tx":"Com tempo, você abre sem rolar fechadura, cadeado e alarme comuns. Com pressa, rola Mãos Hábeis contra 8, com Vantagem."}],
+ mae:[
+  {"n":"Fantasma","lema":"Sem Embalo: as Fachadas. A identidade como recurso.","embalo":null,"regra":"você mantém até três Fachadas: pessoas que você construiu, com nome, história e documentos. Até 4 Fachadas no Veterano e 5 no Perito.","preco":"perder uma Fachada que chegou a Solidez 3 pede Vontade (8), e na Falha você perde 1 de Lucidez.","st":[[{"n":"Guarda-Roupa","cab":"entre sessões","tx":"Você constrói uma Fachada nova, com Solidez 2, ou 3 se tiver tempo e capricho."},{"n":"Ler a Sala","cab":"1×/cena","tx":"O mestre diz em que tipo de pessoa aquele lugar confia por instinto. Se você tem uma Fachada que encaixa, ela vale 1 de Solidez a mais nesta cena."}],[{"n":"Vestir Mais Fundo","cab":"uma cena","tx":"Você vive a cena inteira dentro de uma Fachada, e a Solidez dela sobe 1, até 5. Com Solidez 4 ou mais, nem quem convive com você desconfia sem motivo forte, e, infiltrado num grupo, você tira dele um segredo por cena sem levantar suspeita."},{"n":"Troca Rápida","cab":"ação","tx":"Você troca de Fachada no meio de uma cena, na frente das pessoas, sem que vejam a troca. Ligar uma figura à outra pede uma investigação de verdade."}],[{"n":"Agente Duplo","cab":"1×/sessão","tx":"Você revela que uma Fachada sua, criada antes desta sessão, esteve infiltrada num lugar ou grupo o tempo todo, e que já plantou, copiou ou sabotou algo ali, dentro do plausível e combinado com o mestre."},{"n":"Sou Quem Eu Quiser","cab":"uma cena","tx":"Você passa a cena estudando uma pessoa real e específica (rosto, voz, assinatura, trejeitos). Depois, por uma cena, você é ela, como uma Fachada de Solidez 5. Diante de quem é íntimo dela, você rola Enganação uma vez, com Vantagem."}],[{"n":"Ninguém Real","cab":"sempre","tx":"Não existe mais prova estável de quem você é: as fotos saem diferentes, os registros se contradizem, as digitais falham. Você tem quantas Fachadas quiser, e perder uma não custa mais Lucidez. O que caça pelo nome, pela foto ou pelo registro não te acha pelo verdadeiro, se uma Verdade não disser o contrário."},{"n":"O Homem de Mil Faces","cab":"Obra-prima","tx":"Por um dia, você é várias pessoas ao mesmo tempo aos olhos do mundo: em salas diferentes, para grupos diferentes, cada Fachada com álibi e ações próprias. O mestre trata como se houvesse vários de você."}]]},
+  {"n":"Lâmina","lema":"Embalo: Cerco. O abate cirúrgico.","embalo":"Cerco","regra":"o Cerco é sobre um alvo só. Sobe 1 a cada ação gasta preparando o golpe contra ele (estudar, isolar, envenenar, se posicionar). O golpe gasta todo o Cerco, e cada ponto soma 1 ao dano. Teto 5; zera no fim da cena.","preco":"o Cerco só existe enquanto o alvo não sabe que é alvo. Se ele te nota, é alertado, ou a luta começa antes do golpe, o Cerco some.","st":[[{"n":"Estudar a Presa","cab":"ação","tx":"Você observa o alvo e ganha 1 de Cerco sobre ele, e o mestre te conta uma fraqueza que dá para usar (a rotina, o ponto cego, a hora em que ele baixa a guarda). Agir escondido contra ele (envenenar, sabotar, chegar perto) também rende Cerco."},{"n":"Golpe Furtivo","cab":"sempre","tx":"Contra quem não te espera, o seu golpe tem Vantagem. Andar escondido não te atrasa, e quem só está distraído não te nota."}],[{"n":"Toxinas","cab":"ação","tx":"Você aplica um veneno que preparou (cada preparo rende três doses). Se o golpe ou a mão chegaram, o alvo fica, à sua escolha, Sangrando, Lento ou Envenenado, até alguém tratar. Aplicar veneno rende 1 de Cerco, e o veneno pode ser feito para agir depois. Numa ameaça, só pega se uma Verdade dela deixar."},{"n":"Golpe Cirúrgico","cab":"ação, gastando todo o Cerco","tx":"O golpe ignora a Absorção e vem com dano máximo. Numa ameaça, as Verdades decidem o que fere.","sub":["Com 3 de Cerco ou mais, também deixa o alvo Atordoado e Sangrando.","Com 5, gente comum é abatida, e qualquer outro leva o dano máximo dobrado."]}],[{"n":"Janela","cab":"1×/cena","tx":"O mestre te aponta uma janela: um momento em que o alvo fica sozinho, distraído e ao seu alcance. Agindo nela, você ganha 2 de Cerco de graça."},{"n":"Sem Rastro","cab":"fora da sua vez, depois de abater alguém","tx":"Você apaga o abate: sem barulho, sem rastro imediato, e você já não está ali. A descoberta demora, e a investigação começa fria. O que sente mortes de um jeito anômalo também demora a sentir, se a Verdade dele deixar."}],[{"n":"Morte Anunciada","cab":"sempre","tx":"O teto do Cerco sobe para 8, você mantém Cerco sobre vários alvos, e ele não zera mais no fim da cena. Ele só some se o alvo escapar do seu alcance por uma cena inteira."},{"n":"Sentença","cab":"Obra-prima, gastando 8 de Cerco num alvo","tx":"Você executa o abate que preparou. O golpe tem Vantagem e ignora tudo o que protege o alvo (guarda-costas, colete, cobertura, Absorção); se acertar, ele morre, do jeito que você planejou. Numa ameaça, as Verdades continuam valendo: ela só morre assim se o golpe cumprir o Fim dela."}]]},
+  {"n":"Titereiro","lema":"Sem Embalo: os Fios. A manipulação de pessoas.","embalo":null,"regra":"um Fio é uma alavanca que você instalou em alguém: um favor devido, um medo plantado, uma crença falsa, um segredo nas suas mãos, um agente seu. Você guarda até cinco. Puxar um Fio faz a pessoa agir como ele permite, sem você aparecer.","preco":"puxar forte demais, pedindo mais do que o Fio aguenta, faz a pessoa perceber que foi usada, e ela vira um inimigo que conhece o seu jogo.","st":[[{"n":"Plantar um Fio","cab":"ação longa, numa conversa ou entre sessões","tx":"Você instala um Fio numa pessoa ou num grupo com quem conversou. O mestre diz que tipo de coisa aquele Fio consegue fazer ela fazer, e ele fica guardado até você puxar."},{"n":"Boa Impressão","cab":"sempre","tx":"As pessoas te subestimam. Você tem Vantagem para plantar Fios sem levantar suspeita, e ninguém liga a você o que acontece de conveniente sem uma prova concreta."}],[{"n":"De Longe","cab":"sempre","tx":"Puxar um Fio não gasta a sua ação e funciona mesmo que você não esteja lá. Um Fio pequeno, puxado de leve, não se gasta."},{"n":"Boato","cab":"uma cena","tx":"Você solta uma informação, verdadeira ou falsa, na rede certa, e, em uma cena, ela corre sozinha, ganhando crédito. Pode virar um Fio sobre um grupo inteiro. Achar a origem até você pede uma investigação séria."}],[{"n":"Rede","cab":"sempre","tx":"Você guarda até dez Fios e pode plantar um Fio através de outro: um agente seu planta por você, longe, em gente que você nunca viu. Uma vez por sessão, alguém que te deve está exatamente onde você precisa."},{"n":"Guerra Psicológica","cab":"uma cena, gastando 2 Fios","tx":"Ao longo da cena, você desestabiliza alguém importante por dentro: os aliados dele duvidam, as decisões saem erradas, a paranoia se instala. Até descobrir de onde vem, se descobrir, ele tem Desvantagem em tudo o que planeja contra você ou o grupo."}],[{"n":"Eminência Parda","cab":"sempre","tx":"Os seus Fios alcançam qualquer nível de poder, você guarda quantos quiser, e puxar quase nunca os gasta: a sua influência virou estrutura. Entre você e quem você move há camadas de gente, e quase ninguém consegue ligar uma ponta à outra."},{"n":"O Mundo é Meu Títere","cab":"Obra-prima, gastando todos os Fios (pelo menos 5)","tx":"Tudo o que você plantou dispara de uma vez, na ordem certa, para fazer um acontecimento grande: a queda de uma organização, a ascensão ou a ruína de alguém, uma cidade que muda de opinião. Ninguém sabe que foi você. Pessoas e instituições se movem; as Verdades das ameaças, não."}]]}]},
+"Faz-Tudo":{lema:"Tudo que liga, desliga. Tudo que tranca, abre.",robustez:2,per:["Técnica","Ciências","Mãos Hábeis"],manejo:"ferramentas técnicas, veículos comuns, inglês técnico",dom:{"n":"as máquinas","tx":"Sinais em máquinas, aparelhos e instalações (o rádio que pega uma estação que não existe, o motor que só falha perto de um lugar, a luz que pisca no ritmo de alguém) chegam a você sem teste."},
+ feridas:[{"n":"Tudo tem conserto","comp":"você não deixa nada quebrado para trás: coisa, gente, situação","preco":"deixar quebrado algo que você podia consertar","sust":"consertar algo, se arriscando, quando ninguém mais tentaria","linha":"não quebra de propósito o que funciona"},{"n":"Eu sei como funciona","comp":"você precisa entender como a coisa funciona, e mexe para descobrir","preco":"deixar sem abrir uma coisa que você não entende","sust":"abrir, se arriscando, algo que ninguém devia abrir, e entender","linha":"não usa o que não entende"},{"n":"Ninguém me ouve","comp":"você avisa, explica, insiste, e ninguém escuta","preco":"ficar quieto quando sabe que está certo","sust":"provar, se arriscando, que estava certo","linha":"não esconde um defeito que conhece, nem para acalmar alguém"}],
+ regras:[],
+ base:[{"n":"Olho de Engenheiro","cab":"1×/cena","tx":"Você encara um mecanismo, um veículo ou um aparelho, e o mestre diz como ele funciona e onde fica o ponto fraco."},{"n":"Mãos de Oficina","cab":"sempre","tx":"Conserto e serviço técnico levam metade do tempo. Se falta a ferramenta certa, você improvisa uma. Fechadura mecânica comum cede, com tempo, sem rolar."},{"n":"Gambiarra de Combate","cab":"ação, 1×/cena","tx":"Com o que tem no lugar, você arma um truque técnico na hora (fumaça, choque, estrondo) e rola Técnica contra o Limiar do alvo.","sub":["Parcial: funciona, mas pega também você ou alguém perto (o mestre escolhe).","Total: o alvo fica Atordoado ou Cego, você escolhe, até o fim da próxima rodada."]}],
+ lista:[
+  {"n":"Invadir Sistema","cab":"ação","tx":"Técnica contra o Limiar do sistema (8 num comum, 10 num de banco ou de quartel) para abrir uma fechadura eletrônica, cegar uma câmera ou desligar um alarme. Ou, 1×/cena, você embaralha rádios, telefones e câmeras numa área até o fim da cena."},
+  {"n":"Curto-Circuito","cab":"ação, 1×/cena","tx":"Você força um aparelho elétrico a estourar ou queimar: as luzes, um painel, um motor. Quem estiver colado nele leva 1d6."},
+  {"n":"Armadilha Técnica","cab":"ação longa","tx":"Você arma num ponto uma armadilha que dispara quando alguém passa. Numa ameaça, só pega se uma Verdade dela deixar. As armadilhas são:","sub":["choque: deixa Atordoado;","rede: deixa Agarrado, até vencer Força ou Acrobacia contra 8;","alarme: avisa você."]},
+  {"n":"Desarmar Dispositivo","cab":"ação","tx":"Você rola Técnica, com Vantagem, para desarmar uma armadilha, uma carga ou um aparelho perigoso. No 6-6, ainda fica com ele, inteiro."},
+  {"n":"Suporte Vital","cab":"ação","tx":"Você socorre alguém Abatido com um aparelho improvisado, rolando Técnica no lugar de Medicina."},
+  {"n":"Pulso Eletromagnético","cab":"nível 8 · 1×/sessão","tx":"Um pulso apaga toda a eletrônica numa área até o fim da cena: luz, rádio, câmera, alarme, motor. A sua também."},
+  {"n":"Na Escuta","cab":"uma cena","tx":"Você monta um rádio de sucata que pega polícia, bombeiro e táxi, e ele fica com você. Uma vez por sessão, o mestre te dá uma notícia antes de todo mundo saber."},
+  {"n":"Ligação Direta","cab":"ação","tx":"Você liga qualquer veículo sem a chave. Uma vez por cena, faz um motor morto pegar mais uma vez, na hora que precisa."}],
+ mae:[
+  {"n":"Engenheiro","lema":"Sem Embalo: os Componentes. Fazer surgir o que não existe.","embalo":null,"regra":"você guarda até seis Componentes e repõe o estoque entre sessões. Gasta Componentes para montar Construções: máquinas de sucata, de mola ou de controle remoto que cumprem sozinhas uma ordem simples, no começo de cada rodada, sem rolar, até serem destruídas. Você mantém ativas tantas quanto o seu Juízo (mínimo 1).","preco":"elas são frágeis. Cada Componente gasto dá 4 de Vida, e o que corta a energia, molha ou embaralha sinais pode desligá-las.","st":[[{"n":"Montar Construção","cab":"ação, 1 a 3 Componentes","tx":"Com 1 Componente, a Construção é pequena (Vida 4); com 2 ou 3, é maior (Vida 8 ou 12), e o efeito pega dois ou três alvos. Os modelos:","sub":["Drone: um carrinho ou aviãozinho com câmera. Vê por você onde você não está e, uma vez por rodada, dá Vantagem a um aliado contra o que ele vê.","Torre: uma arma presa num tripé com fio de disparo. Fica parada, e o que entrar no alcance dela leva 1d6 no fim da rodada.","Autômato: um boneco de sucata com motor. Anda e fica na frente; o primeiro golpe da rodada num aliado perto dele vem nele.","Utilitário: carrinho de carga, holofote, macaco hidráulico. Carrega, ilumina e abre passagem."]},{"n":"Oficina de Campo","cab":"sempre","tx":"Consertar uma Construção sua custa 1 Componente e devolve toda a Vida dela. Quando o estoque acaba, uma cena revirando sucata rende 2 Componentes."}],[{"n":"Enxame","cab":"ação, gastando Componentes","tx":"Você monta várias Construções pequenas de uma vez, que agem como uma só: um enxame de carrinhos, uma matilha de aranhas de lata. O Enxame tem 4 de Vida por Componente gasto e o efeito de um modelo, mas pega todos os alvos numa área perto. Cada golpe nele derruba só uma parte e vem como meio golpe."},{"n":"Módulos","cab":"1 Componente, sem gastar a ação","tx":"Você acopla um módulo a uma Construção sua:","sub":["arma pesada: o dano dela vira 2d6;","blindagem: Absorção 2;","sensor: você vê e ouve por ela;","alto-falante: a sua voz sai dela;","autodestruição: ela explode, causa 2d6 em quem está perto e some."]}],[{"n":"Linha de Montagem","cab":"sempre","tx":"Você guarda até 12 Componentes e mantém o dobro de Construções ativas. Uma vez por rodada, montar uma pequena não gasta a sua ação. Uma vez por cena, uma Construção destruída volta, se houver Componentes e destroços por perto."},{"n":"Rede de Comando","cab":"sempre","tx":"As suas Construções agem juntas, com cabeça: se protegem, cercam e escolhem o alvo certo, sem você gastar ação para mandar. Você vê e ouve por todas ao mesmo tempo."}],[{"n":"A Fábrica Andante","cab":"sempre","tx":"Os Componentes deixam de ter limite, e você monta Construções grandes e complicadas: um autômato de guerra, um carro que dirige sozinho, um aviãozinho que monta outros. Uma Construção sua pode ter até 20 de Vida e o dano de uma Besta (2d6+2)."},{"n":"A Grande Obra","cab":"Obra-prima · uma cena · gastando todos os Componentes (pelo menos 8)","tx":"Você monta a máquina que o problema não sobrevive: uma Construção definitiva, do tamanho do que vocês enfrentam, que age ao seu lado até o fim da missão, como um personagem. Ela é feita para uma Fraqueza; nunca a inventa."}]]},
+  {"n":"Sabotador","lema":"Embalo: Controle. Virar os sistemas contra o dono.","embalo":"Controle","regra":"o Controle é sobre uma instalação só (um prédio, uma delegacia, um hospital, uma central de telefone). Sobe 1 a cada sistema dela que você invade e se gasta para mandar nos sistemas invadidos. Teto 5; zera no fim da cena.","preco":"num lugar sem sistemas (o mato, um cortiço sem luz), a maestria não faz nada.","st":[[{"n":"Intrusão","cab":"ação","tx":"Você invade um sistema à vista ou ao alcance (câmera, fechadura, central, máquina, rede), rolando Técnica contra o Limiar dele. No acerto, ganha 1 de Controle, e o mestre diz no que aquele sistema deixa você mandar."},{"n":"Comando","cab":"1 de Controle, sem gastar a ação","tx":"Você manda num sistema que invadiu: tranca ou destranca portas, cega câmeras, apaga ou acende luzes, desvia energia, dispara ou cala alarmes, liga ou desliga máquinas."}],[{"n":"Virar a Arma","cab":"2 de Controle, ação","tx":"Uma defesa ou máquina do lugar (a porta de aço, o elevador, o sistema de incêndio, o portão elétrico) passa a trabalhar contra os donos, por tantas rodadas quanto o seu Juízo."},{"n":"Fantasma no Sistema","cab":"sempre","tx":"As suas invasões não aparecem, e te tirar de um sistema pede um esforço de verdade. Você mantém o Controle de longe, mesmo depois de sair do lugar, e ele não zera no fim da cena enquanto você não for expulso."}],[{"n":"Domínio","cab":"1×/cena, com 5 de Controle","tx":"O teto do Controle sobe para 8. Você toma o lugar inteiro: todos os sistemas obedecem sem gasto, o prédio trabalha contra quem está nele, e o dono perde o acesso à própria casa."},{"n":"Porta dos Fundos","cab":"sempre","tx":"Todo sistema que você já invadiu guarda uma porta para você: de qualquer lugar e a qualquer hora, você retoma o Controle que tinha nele."}],[{"n":"Onipresença","cab":"sempre","tx":"Você invade sistemas comuns sem rolar, mantém Controle em vários lugares ao mesmo tempo, e alcança até máquinas anômalas, se uma Verdade delas deixar."},{"n":"Colapso","cab":"Obra-prima, gastando todo o Controle (pelo menos 6)","tx":"Tudo o que o dono construiu obedece uma última vez, contra ele: as defesas se viram para dentro, os sistemas se destroem, as linhas mentem, os cofres se abrem. Funciona em instituições e em lugares, mas não mexe nas Verdades de uma ameaça."}]]},
+  {"n":"Artilheiro","lema":"Sem Embalo: as Cargas. Força bruta aplicada.","embalo":null,"regra":"você guarda até cinco Cargas e repõe o estoque entre sessões. Uma Carga faz 2d6 em tudo o que está perto do ponto onde explode, aliados também.","preco":"toda explosão faz barulho, mostra onde você está e chama o que estiver por perto.","st":[[{"n":"Arsenal Explosivo","cab":"sempre","tx":"Você nunca erra a conta de uma demolição sua e, com tempo, faz uma Carga com material comum."},{"n":"Detonação Controlada","cab":"1 Carga, ação","tx":"Você abre uma parede, uma porta ou um obstáculo com precisão, sem derrubar o resto. Ou faz a Carga explodir num ponto pequeno com um efeito, em vez do dano em todos: empurra, derruba (Caído) ou atordoa com o estrondo (Atordoado)."}],[{"n":"Estouro","cab":"1 Carga, ação","tx":"Você faz explodir uma coisa que tem energia ou motor (um painel, um gerador, um carro, a arma de alguém), e tudo perto dela leva 2d6."},{"n":"Campo Minado","cab":"ação longa, gastando Cargas","tx":"Você esconde Cargas num lugar, e elas explodem quando você quiser, de longe, ou quando algo passar por cima. Numa ameaça, só pegam se uma Verdade dela deixar."}],[{"n":"Demolição","cab":"3 Cargas, 1×/cena","tx":"Você passa a guardar até 10 Cargas. Derruba uma estrutura inteira de forma controlada (um pedaço de prédio, uma ponte, um teto, uma torre), sobre quem quiser (3d6+2), ou para fechar ou abrir uma passagem."},{"n":"Mestre Artificeiro","cab":"sempre","tx":"Uma vez por cena, na hora que importa, você tem uma Carga que não tinha. E as suas explosões poupam os aliados que você escolher."}],[{"n":"Força da Natureza","cab":"sempre","tx":"Você tem quantas Cargas quiser. As suas explosões fazem 3d6 e derrubam estruturas grandes num gesto, e você tira ou põe cobertura, buraco e obstáculo onde quiser."},{"n":"A Cratera","cab":"Obra-prima, gastando todas as Cargas (pelo menos 8)","tx":"Você aperta o botão, e onde havia um problema passa a haver uma cratera: as estruturas desabam numa área enorme, o chão muda de forma, e tudo o que não é aliado leva 4d6 e fica soterrado. As Verdades continuam valendo."}]]}]},
+"Sintonizador":{lema:"Todo mundo paga para saber. Você é o que sobra depois do pagamento.",robustez:2,per:["Ocultismo","Intuição","Fé"],manejo:"idioma morto, etiqueta de cultos, ferramentas rituais",dom:{"n":"ritos e símbolos","tx":"Sinais em ritos, símbolos, inscrições, oferendas e restos de cerimônia (o sal na soleira, o desenho na parede, a vela que alguém deixou acesa) chegam a você sem teste."},
+ feridas:[{"n":"Quero o nome","comp":"você precisa saber o nome das coisas: o que ela é, quem a chamou, como se chama de verdade","preco":"ir embora sem saber o nome do que viu","sust":"descobrir um nome, se arriscando, e dizê-lo em voz alta","linha":"não apaga nem queima um nome escrito"},{"n":"Eu já paguei","comp":"você paga primeiro o preço de saber, antes dos outros","preco":"deixar alguém pagar no seu lugar","sust":"pagar, se arriscando, um preço que era de outro","linha":"não faz trato em nome de outra pessoa"},{"n":"Eu fui escolhido","comp":"você acredita que o que te tocou te escolheu por um motivo, e procura qual","preco":"fugir de um sinal do que te tocou","sust":"seguir um sinal, se arriscando","linha":"não ensina o que sabe a quem não pagou"}],
+ regras:[{"n":"Maestria Imposta","cab":"sempre","tx":"O Sintonizador não escolhe a maestria: quando você aceita o Vínculo, o Risco que te riscou é o seu, para sempre, e a sua maestria é a desse Risco, e está no documento dele. Cada Escolha de Maestria avança um estágio dela. Antes do Vínculo, você não tem maestria; a Escolha de Maestria fica guardada até ele chegar.","sub":["O mestre resolve o Vínculo na primeira sessão.","O Sintonizador não vira Herege: a maestria dele nasce do Vínculo."]},{"n":"Afinado","cab":"sempre","tx":"Para conjurar, para a Sintonia máxima e para o teto de Distorções, o atributo do seu Risco conta como pelo menos +2. Nos três Riscos que não usam Sintonia, vale assim:","sub":["no Germe, cada Distorção custa 1 de Vida a menos, no mínimo 1;","na Observação, você começa cada cena com 2 de Foco;","o Pacto não paga ao conjurar, e o Afinado vale para ele no teste e no teto."]}],
+ base:[{"n":"Conhecimento Proibido","cab":"sempre","tx":"Você reconhece símbolos, ritos e nomes que não devia conhecer, e tem Vantagem em Ocultismo para ler o que eles dizem (não para conjurar). Uma vez por sessão, você pergunta ao mestre: o que a tradição diz sobre isto? A resposta vem inteira, e pode estar errada, porque tradição não é prova."},{"n":"Sentir o Véu","cab":"1×/cena","tx":"Você sente, perto, uma presença, um resto ou um ponto fraco anômalo: a direção e a força. Gastando mais uma ação, parado e concentrado, sente também de que Risco ele é."},{"n":"Mente Resignada","cab":"sempre","tx":"Você tem Vantagem no primeiro teste de cada cena para não perder Lucidez. Diante do seu próprio Risco, essa Vantagem vale em todos os testes da cena."}],
+ lista:[
+  {"n":"Contramágica","cab":"nível 6 · 1×/cena, fora da sua vez","tx":"Quando alguém à vista conjura uma Distorção, você rola Ocultismo contra o Limiar do Grau dela, mais 2.","sub":["Total: ela não acontece, e quem conjurava paga como num Desastre.","6-6: e você tem Vantagem na próxima ação contra quem conjurava.","Abaixo do Total, ela acontece."]},
+  {"n":"Selo de Proteção","cab":"ação longa (um minuto de giz, sal e palavra)","tx":"Você desenha um círculo perto. Até o fim da cena, quem está dentro tem Vantagem contra efeitos anômalos, e nenhuma Distorção de Grau 1 ou 2 atravessa a borda. Se uma Barreira da ameaça fala em círculo, sal ou linha, o Selo é essa Barreira. Sair do círculo quebra o Selo."},
+  {"n":"Oferenda","cab":"1×/cena","tx":"Antes de rolar, você paga 1 de Lucidez ou 2 de Vida, e a sua próxima conjuração nesta cena não tem Desastre: no pior caso, ela só não acontece. Ou, depois de rolar, você paga o mesmo para transformar um Parcial dela em Total."},
+  {"n":"Relicário","cab":"sempre","tx":"Você consagrou um objeto com algo que não se recupera. Uma vez por cena, uma conjuração sua custa 1 a menos do seu combustível (Sintonia, Foco ou Vida), ou soma 1 a menos de Dívida. Se o objeto for destruído, você sente e perde 1 de Lucidez."},
+  {"n":"Exorcismo","cab":"ação longa","tx":"Você expulsa o que entrou em alguém e não é dele (uma presença, um eco, uma voz), rolando Ocultismo contra o Limiar do que entrou. Numa ameaça, só funciona se uma Verdade dela deixar: a Fraqueza que fala de rito, de nome ou de palavra."},
+  {"n":"Ler o Ruído","cab":"1×/cena","tx":"Você olha alguém e sabe se ele foi tocado, e quanto: pouco ou muito. Não sabe por qual Risco."},
+  {"n":"Rastro da Fonte","cab":"entre sessões","tx":"Você procura, nos sebos, nos terreiros e nos arquivos, uma fonte de onde se aprende uma Distorção. O mestre diz onde há uma, de que Risco, e o que ela vai cobrar para ser lida."},
+  {"n":"Lição Guardada","cab":"uma cena, e 1 de Lucidez","tx":"Você guarda num objeto (um caderno, um amuleto, uma fita) uma Distorção que conhece. Um Riscado do seu Risco que carrega o objeto conjura essa Distorção como se a soubesse, no máximo no Grau que o Ruído e o nível dele permitem; sem o objeto, não conjura. O objeto pode ser perdido, roubado ou destruído. Você mantém só um objeto desses: fazer outro apaga o primeiro."}],
+ mae:[
+  ]}
+};
+/* os Embalos (capítulo 6): [nome, maestria, sobe quando, teto] */
+const EMBALOS=[
+["Fúria","Berserker (Casca-Grossa)","você leva um golpe ou abate alguém",5],
+["Vigília","Sentinela (Casca-Grossa)","a ameaça entra na sua Guarda, bate em alguém dentro dela ou tenta atravessá-la",5],
+["Ímpeto","Duelista (Casca-Grossa)","você acerta o seu Adversário",5],
+["Procedimento","Cirurgião (Médico)","você faz uma ação de cuidado seguida no mesmo paciente",5],
+["Paciência","Caçador (Atirador)","passa uma rodada sem você atirar",5],
+["Ritmo","Pistoleiro (Atirador)","um tiro seu acerta, ou você se move e atira na rodada",5],
+["Preparo","Guardião do Ermo (Sobrevivente)","você gasta uma ação preparando um lugar",5],
+["Carreira","Andarilho (Sobrevivente)","passa uma rodada em que você se move de verdade",3],
+["Cerco","Lâmina (Operador)","você gasta uma ação preparando o golpe num alvo",5],
+["Controle","Sabotador (Faz-Tudo)","você invade um sistema da instalação",5]];
+/* os talentos (capítulo 10) */
+const TAL_CATS=[{"n":"Ofício","praque":"o trabalho comum, feito muito bem","quem":"qualquer um"},{"n":"Combate","praque":"técnicas que mexem na luta","quem":"qualquer um"},{"n":"Investigação","praque":"perguntas, ligações, papéis","quem":"qualquer um"},{"n":"Fuga","praque":"sair, se esconder, não ser pego","quem":"qualquer um"},{"n":"Medo","praque":"aguentar o horror agora e pagar depois","quem":"qualquer um"},{"n":"Laços","praque":"Âncoras e talentos de par","quem":"qualquer um"},{"n":"Sorte","praque":"os dados: as duplas e o improvável","quem":"a partir do nível 4"},{"n":"Tocados","praque":"o que o Ruído deixou em você","quem":"Ruído 1 ou mais"},{"n":"Heresia","praque":"resistir aos Riscos","quem":"quem é Herege"},{"n":"Calos","praque":"o que te quebrou e te ensinou","quem":"um acontecimento; não custa escolha livre"},{"n":"Auge","praque":"o melhor de um atributo, um por personagem","quem":"nível 8 e atributo +4"}];
 const TALENTOS=[
-[1,"Casca Grossa","+1 de Vida máximo a cada nível par (no nível 15, são +7 acumulados)."],
-[1,"Reflexos Treinados","+1 na iniciativa."],
-[1,"Pé Rápido","Em perseguição, você age primeiro na abertura e ganha +1 na primeira rodada."],
-[1,"Fuga Limpa","1×/cena, numa perseguição: ignore um obstáculo ou ganhe um sucesso extra na corrida."],
-[1,"Esconderijo Improvisado","1×/cena, com qualquer cobertura, você some de vista por um turno, mesmo perseguido."],
-[1,"Mão Trocada","Sacar ou trocar de arma ou ferramenta nunca gasta ação."],
-[1,"Gatuno","+1 em Mãos Hábeis; arrombar e furtar leva metade do tempo; num Parcial de arrombamento, a complicação nunca é barulho."],
-[1,"Faro de Saída","Ao entrar num lugar, o mestre te diz a saída mais próxima — inclusive as não-óbvias."],
-[1,"Faro de Investigador","1×/cena, ao Examinar uma cena, faça uma pergunta extra ao mestre sobre ela."],
-[1,"Memória Fotográfica","Grave uma cena, objeto ou rosto; depois reexamine a imagem mental sem teste, quantas vezes quiser."],
-[1,"Pulso Firme","1×/cena, ignore a primeira reação de medo que a cena exigiria — o teste de Coragem não acontece."],
-[1,"Estômago de Ferro","Imune a enjoo, comida estragada e embriaguez leve; +1 contra venenos ingeridos."],
-[1,"Improviso Útil","1×/sessão, declare ter um item simples e barato com você: isqueiro, barbante, canivete, giz."],
-[1,"Pechincha","1×/sessão, consiga um item ou serviço por muito menos — ou de graça, por um favor que o mestre anota."],
-[1,"Contato Fiel","+1 de Gente máximo, e um contato menor de confiança, fixo, na sua região."],
-[1,"Resoluto","+1 de Lucidez máximo."],
-[2,"Adrenalina","Abaixo de 1/3 da Vida: +1 em todos os testes físicos, e ferimentos não reduzem seu deslocamento."],
-[2,"Descarga de Adrenalina","1×/sessão, logo após um susto ou ferimento grave, tome uma ação extra agora, fora da ordem."],
-[2,"Saque Veloz","1×/cena, sacar não gasta ação, e o primeiro ataque após o saque ganha +1 se o alvo não esperava."],
-[2,"Tiro Certeiro","Gaste 1 de Fôlego para somar +2 a um ataque à distância (declare antes de rolar)."],
-[2,"Combatente Sujo","1×/cena, ao acertar, declare o golpe baixo: o alvo testa Carne (7) ou fica Atordoado."],
-[2,"Improvisador de Combate","1×/cena, transforme um objeto do cenário em arma (+1) ou em vantagem tática."],
-[2,"Carga de Guerra","Usa armas pesadas sem preparo e ignora 1 ponto do requisito de Força delas."],
-[2,"Duro de Matar","1×/sessão, ao cair a 0 de Vida, fique em 1. Não acumula com outra rede do tipo na mesma queda."],
-[2,"Segundo Fôlego","1×/cena, gaste sua Ação para recuperar [Têmpera + 1] de Fôlego e remover Lento ou Exausto."],
-[2,"Especialista","Escolha 1 perícia: nela, Parciais (6–9) contam como Totais. Recomprável (outras perícias)."],
-[2,"Dois Ofícios","Escolha 2 perícias e um nicho para cada; dentro do nicho, contam como treinadas."],
-[2,"Intuição Aguçada","1×/cena, faça ao mestre uma pergunta de sim ou não sobre a cena; a resposta é honesta.",["tem",1]],
-[2,"Leitura Fria","Ação (1 min de conversa): descubra um fato verdadeiro que a pessoa esconde."],
-[2,"Negociador de Crise","1×/cena, force uma pausa num impasse: quem atacar testa Têmpera (7) ou segura a mão por 1 rodada; na pausa, os testes sociais do grupo ganham +1."],
-[2,"Mente Blindada","+2 contra a primeira perda de Lucidez de cada cena.",["tem",1]],
-[2,"Plano de Fuga","1×/sessão, você e os aliados próximos escapam de um cerco; descreva a rota, o mestre define o que fica para trás."],
-[2,"Improviso Médico","Sucata vira kit: estabiliza e trata sem material próprio, com −1."],
-[2,"Mãos de Curandeiro","Você Estabiliza com Vantagem, e seus primeiros socorros também curam um pouco de Vida."],
-[2,"Rede de Contatos","+2 de Gente máximo, e Cultivar Gente no downtime rende mais."],
-[3,"Mente Inquebrável","Se uma única perda de Lucidez te levaria a 0, você para em 1. Acúmulos na mesma cena ainda derrubam.",["tem",2]],
-[3,"Marca de Sorte","1×/sessão, “arme” a sorte: o próximo par de dados iguais que você rolar é tratado como 6+6."],
-[3,"O Improvável","1×/sessão, declare uma ação impossível-mas-imaginável: ela acontece como Parcial garantido, e o mestre define o preço."],
-[3,"Premonição de Perigo","1×/sessão, anule completamente uma emboscada, traição ou armadilha contra o grupo."],
-[3,"Veterano de Mil Cenas","Defina um tipo de cena; nela, 1×/cena, role com Vantagem. Recomprável (outro tipo)."],
-[3,"Sortudo Teimoso","Seu teto de Brio sobe para 7, e você começa cada sessão com +1 de Brio."],
-[3,"Presença de Comando","1×/cena, gaste uma Ação e sua Lábia para dar Vantagem a um aliado, ou remover dele um Apavorado ou Confuso."],
-[3,"Faro Sobrenatural","O mestre te avisa quando há algo paranormal por perto. Em troca, você cruza os limiares de ⟑⋏⊙⌖◊ um ponto mais cedo."]];
+{"cat":"Ofício","intro":"O trabalho comum, feito muito bem. Qualquer um pega. São doze talentos, em dois caminhos e seis soltos.","lista":[{"n":"Dois Ofícios","cab":"nível 1 · sempre","tx":"Escolha duas perícias em que você não é treinado e um nicho estreito para cada uma: consertar rádio (Técnica), costurar ferimento (Medicina), benzer (Fé), dirigir caminhão (Pilotagem). Dentro do nicho, você conta como treinado.","nivel":1,"caminho":"Caminho do ofício"},{"n":"Ofício de Uma Vida","cab":"nível 4 · requer Dois Ofícios · sempre","tx":"Num dos dois nichos, você conta como especialista. Uma vez por sessão, diante de algo do seu ramo, você pergunta ao mestre o que só alguém do ramo saberia, e a resposta é honesta.","nivel":4,"caminho":"Caminho do ofício"},{"n":"O Melhor da Cidade","cab":"nível 8 · requer Ofício de Uma Vida · 1×/sessão","tx":"No seu nicho de especialista, e com o tempo que o trabalho pede, o resultado sai como Limite (6-6), sem rolar: o melhor conserto, a melhor peça, o melhor laudo que a cidade já viu.","nivel":8,"caminho":"Caminho do ofício"},{"n":"Gatuno","cab":"nível 1 · requer Mãos Hábeis ou Furtividade treinada · sempre","tx":"Para furtar, plantar ou trocar um objeto pequeno debaixo do nariz de alguém, você rola com Vantagem. Num Parcial, o preço nunca é ser pego no ato: é a pessoa desconfiar depois, ou o objeto não ser o que você queria.","nivel":1,"caminho":"Caminho da mão leve"},{"n":"Já Está Comigo","cab":"nível 4 · requer Gatuno · 1×/sessão","tx":"Você revela que já tinha pegado ou trocado um objeto pequeno de alguém de quem esteve perto numa cena anterior: a chave, a foto da carteira, as balas do revólver. Tem que caber no que você fez naquela cena.","nivel":4,"caminho":"Caminho da mão leve"},{"n":"Mão de Seda","cab":"nível 8 · requer Já Está Comigo · 1×/cena","tx":"Você tira de alguém, na frente de todos, algo que ele carrega junto ao corpo: o anel, a chave no pescoço, a arma no coldre. Role Mãos Hábeis com Vantagem. No Total, ninguém percebe até o fim da cena; no Parcial, percebem, mas quando o objeto já está com você. Numa ameaça, só se uma Verdade dela deixar.","nivel":8,"caminho":"Caminho da mão leve"},{"n":"Escola da Vida","cab":"nível 1 · sempre","tx":"Você ganha dois Manejos à escolha: uma arma, um veículo, uma ferramenta ou um idioma.","nivel":1,"caminho":"Soltos"},{"n":"Tem no Bolso","cab":"nível 1 · 1×/sessão","tx":"Você tem com você uma coisa simples e barata que ninguém lembrou de trazer: isqueiro, barbante, canivete, giz, fita isolante, um cartão telefônico com crédito.","nivel":1,"caminho":"Soltos"},{"n":"Pechincha","cab":"nível 1 · 1×/sessão","tx":"Você consegue uma coisa ou um serviço comum por muito menos, ou de graça em troca de um favor. O mestre anota o favor, e ele é cobrado quando a pessoa quiser.","nivel":1,"caminho":"Soltos"},{"n":"Socorrista","cab":"nível 1 · sempre","tx":"Você socorre e trata sem kit e sem Desvantagem: o que tiver à mão vira atadura e tala. E, para você, socorrer alguém Abatido tem Vantagem.","nivel":1,"caminho":"Soltos"},{"n":"Calma, Todo Mundo","cab":"nível 4 · requer Persuasão treinada · 1×/cena","tx":"Num impasse entre gente (arma apontada, briga prestes a começar, alguém com refém), você consegue uma pausa: até o fim da próxima rodada, ninguém ataca primeiro, a não ser que alguém faça algo novo e hostil, e os testes de Persuasão do grupo têm Vantagem. O que não conversa não ouve: numa ameaça, só se uma Verdade dela deixar.","nivel":4,"caminho":"Soltos"},{"n":"Mil Vezes","cab":"nível 4 · sempre; pode pegar de novo, com outro tipo de cena","tx":"Escolha um tipo de cena que você já viveu demais: plantão, assalto, velório, briga de bar, interrogatório, enchente. Nele, uma vez por cena, você rola com Vantagem, e, quando a cena começa, o mestre te diz o que costuma dar errado nesse tipo de cena.","nivel":4,"caminho":"Soltos"}]},
+{"cat":"Combate","intro":"Técnicas que mexem na luta. Qualquer um pega. São onze talentos, em três caminhos e três soltos. Os tiros ficam com o Atirador (capítulo 8).","lista":[{"n":"Couro Duro","cab":"nível 1 · requer Carne +1 · sempre","tx":"A sua Robustez sobe 2: você ganha 2 de Vida máxima agora e mais 1 em cada marco (níveis 4, 8 e 12).","nivel":1,"caminho":"Caminho do corpo"},{"n":"Duro de Matar","cab":"nível 4 · requer Couro Duro · 1×/sessão","tx":"Quando você ia morrer (acertado de novo enquanto Abatido, ou sem socorro até o fim da cena), não morre: fica Abatido e ganha uma Sequela no lugar. Se a cena acabar sem socorro, você volta sozinho, com 1 de Vida.","nivel":4,"caminho":"Caminho do corpo"},{"n":"Corpo Fechado","cab":"nível 8 · requer Duro de Matar · 1×/cena, fora da sua vez","tx":"Um golpe inteiro que vem em você chega como meio golpe. No bairro, dizem que alguém rezou por você; você não sabe quem.","nivel":8,"caminho":"Caminho do corpo"},{"n":"Adrenalina","cab":"nível 1 · sempre","tx":"Com a Vida num terço ou menos, os seus testes de Carne e de Nervo têm Vantagem.","nivel":1,"caminho":"Caminho da adrenalina"},{"n":"Descarga","cab":"nível 4 · requer Adrenalina · 1×/sessão, fora da sua vez","tx":"Logo depois de um golpe que te deixa na metade da Vida ou menos, ou de perder Lucidez numa primeira visão, você age agora: uma ação a mais.","nivel":4,"caminho":"Caminho da adrenalina"},{"n":"Segundo Fôlego","cab":"nível 8 · requer Descarga · 1×/sessão, ação","tx":"Você recupera 2 de Fôlego, e o Exausto espera o fim da cena.","nivel":8,"caminho":"Caminho da adrenalina"},{"n":"Combatente Sujo","cab":"nível 1 · 1×/cena","tx":"Quando você acerta alguém perto, mesmo num Parcial, aplica também um golpe baixo, até o fim da próxima rodada: areia no olho (Cego), chute no joelho (Lento) ou cotovelo na garganta (Atordoado). Numa ameaça, só se ela tiver olho, perna ou garganta para isso.","nivel":1,"caminho":"Caminho da briga suja"},{"n":"Briga no Escuro","cab":"nível 4 · requer Combatente Sujo · sempre","tx":"No escuro, você briga de perto pelo som e pelo toque: lutar com quem você ouve não te dá Desvantagem, e estar Cego não te deixa Exposto.","nivel":4,"caminho":"Caminho da briga suja"},{"n":"Reflexos","cab":"nível 1 · sempre","tx":"Você fica treinado em Esquiva; se já for, em Resistência. O Treino em Vontade é o Cabeça Fria, do Medo.","nivel":1,"caminho":"Soltos"},{"n":"Pedrada","cab":"nível 1 · requer Nervo +1 · sempre","tx":"Arremessar o que tem à mão (pedra, garrafa, tijolo, faca) não te dá Desvantagem por falta de Manejo, e alcança longe. Num Total, além do dano, o alvo larga o que segurava ou fica Atordoado.","nivel":1,"caminho":"Soltos"},{"n":"Atropelar","cab":"nível 4 · requer Pilotagem treinada · 1×/cena","tx":"Você joga o carro em cima de algo no caminho e rola Pilotagem contra o Limiar dele. No acerto, ele leva 3d6 e fica Caído; no Parcial, o carro também sai avariado. Numa ameaça, só fere se uma Verdade dela deixar.","nivel":4,"caminho":"Soltos"}]},
+{"cat":"Investigação","intro":"Perguntas, ligações, papéis. Qualquer um pega. O Investigador já tem as perguntas ao mestre, as ligações entre pistas e os Sinais. Estes talentos investigam por outros caminhos: o arquivo, a conversa, a foto, o palpite e a dúvida. São dez, em três caminhos e dois soltos.","lista":[{"n":"Rato de Arquivo","cab":"nível 1 · requer Erudição ou Investigação treinada · sempre","tx":"Um dia de pesquisa num arquivo, biblioteca ou hemeroteca sempre acha alguma coisa: o mestre te dá um fato verdadeiro sobre o lugar, a pessoa ou o caso que você pesquisa, mesmo que ninguém tenha falado dele.","nivel":1,"caminho":"Caminho do papel"},{"n":"Cronologia","cab":"nível 4 · requer Rato de Arquivo · 1×/sessão","tx":"Você passa uma cena montando a cronologia de um caso (datas, horários, quem estava onde), e o mestre aponta o buraco nela: a hora que ninguém explica.","nivel":4,"caminho":"Caminho do papel"},{"n":"Página Arrancada","cab":"nível 8 · requer Cronologia · 1×/sessão","tx":"Quando um registro foi apagado de propósito (a página que falta, o índice que pula, o processo sem número), você acha o rastro e sabe, por cima, o que estava escrito. Nunca o que foi apagado de vez: isso não deixa rastro.","nivel":8,"caminho":"Caminho do papel"},{"n":"Testemunha","cab":"nível 1 · requer Persuasão ou Intuição treinada · sempre","tx":"Gente assustada não mente para você por medo: numa conversa calma, o que ela conta pode estar errado, mas é o que ela acredita ter visto.","nivel":1,"caminho":"Caminho da conversa"},{"n":"Leitura Fria","cab":"nível 4 · requer Testemunha · 1×/cena, ação longa","tx":"Em alguns minutos de conversa, você descobre um fato verdadeiro que a pessoa está escondendo, e ela não percebe que contou.","nivel":4,"caminho":"Caminho da conversa"},{"n":"Confissão","cab":"nível 8 · requer Leitura Fria · 1×/sessão, uma cena","tx":"Numa conversa longa e sem pressa, a pessoa te conta o segredo que nunca contou a ninguém, se tiver um que toque o caso. Depois, ela vai se arrepender. Só gente: o que não é gente não confessa.","nivel":8,"caminho":"Caminho da conversa"},{"n":"Memória Fotográfica","cab":"nível 1 · sempre","tx":"Você não esquece um rosto, uma placa, um número ou uma frase que viu ou ouviu, nem de passagem: quando aquilo importar, o mestre te lembra. O exemplo está no começo do capítulo.","nivel":1,"caminho":"Caminho do olho"},{"n":"Ampliação","cab":"nível 4 · requer Memória Fotográfica · 1×/sessão","tx":"Numa foto que você tirou, revelada e ampliada com calma, o mestre te mostra um detalhe que ninguém notou na hora. Se havia um Sinal ali, ele aparece.","nivel":4,"caminho":"Caminho do olho"},{"n":"Palpite","cab":"nível 4 · requer Têmpera +1 · 1×/cena","tx":"Você faz ao mestre uma pergunta de sim ou não sobre o que está acontecendo na cena, e a resposta é honesta.","nivel":4,"caminho":"Soltos"},{"n":"Cético","cab":"nível 4 · requer Juízo +1 · 1×/sessão","tx":"Você aponta uma coisa estranha que está percebendo e pergunta o que ela é de verdade. O mestre responde com honestidade, de um destes três jeitos:","sub":["é um truque ou uma coincidência, e de quem;","é coisa da sua cabeça, o que a Lucidez baixa acrescenta;","é real, e ver de verdade custa 1 de Lucidez."],"nivel":4,"caminho":"Soltos"}]},
+{"cat":"Fuga","intro":"Sair, se esconder, não ser pego. Qualquer um pega. É a fuga de quem não é atleta nem espião: fugir com medo, se esconder, sumir. São dez talentos, em três caminhos e dois soltos.","lista":[{"n":"Pernas Pra Que Te Quero","cab":"nível 1 · sempre","tx":"Quando você foge, o medo te empurra: Apavorado ou Em Pânico, você foge com Vantagem, em vez de Desvantagem.","nivel":1,"caminho":"Caminho da corrida"},{"n":"Bate a Porta","cab":"nível 4 · requer Pernas Pra Que Te Quero · 1×/cena","tx":"Fugindo, você põe algo entre você e o que vem atrás: bate e tranca a porta, derruba a estante, solta o carrinho ladeira abaixo. Quem te persegue perde a próxima rodada contornando, a não ser que uma Verdade dele diga que nada o segura.","nivel":4,"caminho":"Caminho da corrida"},{"n":"Debaixo da Cama","cab":"nível 1 · requer Furtividade treinada · 1×/cena","tx":"Você se esconde mesmo depois de ter sido visto, mesmo perseguido, atrás do que tiver (armário, cortina, carro, sombra funda): role Furtividade com Vantagem. No acerto, quem te procura passa por você. O que caça por outro sentido (cheiro, calor, som) só se engana se uma Verdade dele deixar.","nivel":1,"caminho":"Caminho do esconderijo"},{"n":"Nem Respirar","cab":"nível 4 · requer Debaixo da Cama · sempre","tx":"Escondido, você não faz barulho nenhum, nem de respiração, e tem Vantagem para ficar parado e quieto, mesmo com medo.","nivel":4,"caminho":"Caminho do esconderijo"},{"n":"Onde Ninguém Procura","cab":"nível 8 · requer Nem Respirar · 1×/sessão","tx":"Você se esconde onde ninguém pensaria em procurar: no teto, no armário de quem te caça, no meio do grupo dele. Enquanto você não se mexer, quem procura não te acha até o fim da cena, mesmo olhando. O que caça por outro sentido só se engana se uma Verdade dele deixar.","nivel":8,"caminho":"Caminho do esconderijo"},{"n":"Na Multidão","cab":"nível 1 · 1×/cena","tx":"No meio de gente (feira, rodoviária, show, ônibus lotado), quem te persegue te perde de vista no fim da rodada. Não funciona se você está Acuado: quem te caça sempre sabe onde você está.","nivel":1,"caminho":"Caminho do sumiço"},{"n":"Despistar","cab":"nível 4 · requer Na Multidão · 1×/sessão","tx":"Depois de uma fuga, você apaga o caminho: quem te seguia perde o seu rastro até a próxima sessão, a não ser que a Caça dele diga outra coisa.","nivel":4,"caminho":"Caminho do sumiço"},{"n":"Dado como Morto","cab":"nível 8 · requer Despistar · 1×/campanha","tx":"Você some de verdade: quem te procura (a família, a polícia, os amigos) passa a te dar como morto ou desaparecido, até você voltar por vontade própria. Só uma Verdade de quem te caça te acha.","nivel":8,"caminho":"Caminho do sumiço"},{"n":"Saída de Emergência","cab":"nível 4 · requer Juízo +1 · 1×/sessão","tx":"Preso num lugar fechado (cômodo trancado, porão, elevador parado), você acha uma saída que ninguém viu, se ela puder existir: o duto, o alçapão, a parede podre. Ela cobra o preço do lugar: leva tempo, faz barulho ou machuca (o mestre escolhe). Uma ameaça só deixa você sair se uma Verdade dela deixar.","nivel":4,"caminho":"Soltos"},{"n":"Casa Segura","cab":"nível 4 · sempre","tx":"Você tem um esconderijo que ninguém conhece: um quarto de pensão, a casa de uma tia no interior, um barraco na ilha. Lá conta como lugar seguro, e nada te acha durante uma noite, a não ser por uma Verdade. Se alguém descobrir onde fica, ela deixa de ser segura até você arrumar outra.","nivel":4,"caminho":"Soltos"}]},
+{"cat":"Medo","intro":"Aguentar o horror agora e pagar depois: o medo não some, muda de hora ou de forma. Qualquer um pega. São nove talentos, em dois caminhos e três soltos.","lista":[{"n":"Resoluto","cab":"nível 1 · sempre","tx":"A sua Lucidez máxima sobe 1.","nivel":1,"caminho":"Caminho da cabeça"},{"n":"Fechar os Olhos","cab":"nível 4 · requer Resoluto · 1×/cena","tx":"Quando algo que você está vendo te custaria Lucidez, você fecha os olhos e não vê: não perde a Lucidez, mas fica Cego até o fim da próxima rodada e não sabe o que aconteceu ali.","nivel":4,"caminho":"Caminho da cabeça"},{"n":"Mente Inquebrável","cab":"nível 8 · requer Fechar os Olhos · 1×/sessão","tx":"Quando uma perda de Lucidez te levaria a 0, você fica em 1. O que faltava pagar vira uma Sequela da cabeça: um cacoete, uma mania, um medo novo que não passa.","nivel":8,"caminho":"Caminho da cabeça"},{"n":"Pulso Firme","cab":"nível 1 · 1×/cena","tx":"Quando você ficaria Apavorado ou Em Pânico, não fica agora; no fim da cena, você perde 1 de Lucidez.","nivel":1,"caminho":"Caminho do pulso"},{"n":"Mesmo com Medo","cab":"nível 4 · requer Pulso Firme · sempre","tx":"Apavorado, você ainda consegue chegar perto da fonte do medo e agir contra ela. A Desvantagem continua.","nivel":4,"caminho":"Caminho do pulso"},{"n":"Encarar","cab":"nível 8 · requer Mesmo com Medo · 1×/sessão","tx":"Diante de uma ameaça que você já viu, você a encara: até o fim da cena, Apavorado, Em Pânico e as perdas de Lucidez que vêm dela esperam e chegam no fim da cena, todos de uma vez. Quem te vê encarando rola Vontade contra ela com Vantagem.","nivel":8,"caminho":"Caminho do pulso"},{"n":"Cabeça Fria","cab":"nível 1 · sempre","tx":"Você fica treinado em Vontade; se já for, em Esquiva ou Resistência.","nivel":1,"caminho":"Soltos"},{"n":"Estômago Forte","cab":"nível 1 · sempre","tx":"Nojo não te para: sangue, tripa e podridão não te dão Desvantagem, e você rola com Vantagem contra o que come ou bebe e te faria mal (comida estragada, bebida batizada, veneno engolido).","nivel":1,"caminho":"Soltos"},{"n":"Reza Brava","cab":"nível 4 · requer Fé treinada · 1×/cena, ação","tx":"Você reza em voz alta, e quem estiver perto e rezar junto rola o próximo teste de Vontade da cena com Vantagem.","nivel":4,"caminho":"Soltos"}]},
+{"cat":"Laços","intro":"Âncoras e talentos de par. Qualquer um pega. Os Laços mexem no que já existe (agir em conjunto, um pagar o preço do outro, as Âncoras) e não criam conta nova. O talento de par está explicado no começo do capítulo. São dez talentos, em dois caminhos e quatro soltos.","lista":[{"n":"Parceiros","cab":"nível 1 · de par · sempre","tx":"Quando vocês dois agem em conjunto e um tira Total, quem falhou não sofre a consequência da própria Falha.","nivel":1,"caminho":"Caminho do par"},{"n":"Âncora Viva","cab":"nível 4 · requer Parceiros · sempre","tx":"O seu par vira uma Âncora sua, e você uma dele: como toda Âncora Firme, uma vez por sessão ele te dá Vantagem num teste em que pese, ou te tira do medo. Se ele for Abatido, essa Âncora fica Em perigo; se ele morrer, fica Perdida.","nivel":4,"caminho":"Caminho do par"},{"n":"Deixa Comigo","cab":"nível 8 · requer Âncora Viva · 1×/sessão, fora da sua vez","tx":"Quando o seu par perderia Lucidez ou ganharia uma Sequela, você toma isso para você: a perda ou a Sequela é sua.","nivel":8,"caminho":"Caminho do par"},{"n":"Mesa Posta","cab":"nível 1 · 1×/sessão","tx":"Uma refeição que você faz numa cena calma vale, para quem come com você, como uma cena com Âncora, mas devolve 1 de Lucidez.","nivel":1,"caminho":"Caminho da casa"},{"n":"Porto Seguro","cab":"nível 4 · requer Mesa Posta · sempre","tx":"Uma cena sua com uma Âncora também devolve 1 de Lucidez a quem estiver junto com você.","nivel":4,"caminho":"Caminho da casa"},{"n":"Volta Pra Casa","cab":"nível 8 · requer Porto Seguro · 1×/campanha","tx":"Você vai buscar uma Âncora Tomada antes de a ameaça que a tomou acabar: o mestre diz onde ela está e o que vai custar, e, se você chegar até ela numa cena, ela volta, com o que sobrou.","nivel":8,"caminho":"Caminho da casa"},{"n":"Segurar a Onda","cab":"nível 1 · 1×/cena, fora da sua vez","tx":"Quando alguém perto de você fica Apavorado ou Em Pânico, o medo passa para você: você fica com a condição no lugar dele.","nivel":1,"caminho":"Soltos"},{"n":"Contato Fiel","cab":"nível 1 · sempre","tx":"Você tem alguém que te deve a vida ou a amizade (nome, ofício, bairro). Uma vez por sessão, ele aparece onde você está, se tiver como chegar, e ajuda numa coisa: dirige, segura a porta, distrai, empresta o que tem. Ele é gente, e o mundo pode pô-lo em perigo.","nivel":1,"caminho":"Soltos"},{"n":"Voz de Comando","cab":"nível 4 · requer Lábia +1 · 1×/sessão","tx":"Você dá uma ordem ao grupo numa coisa em que cada um precisa conseguir por si (se esgueirar, escalar, fugir): quem obedecer age em conjunto com você, e o grupo fica com o melhor resultado. Quem falhou ainda paga a própria Falha.","nivel":4,"caminho":"Soltos"},{"n":"Dar Aula","cab":"nível 4 · requer uma perícia especialista · 1×/sessão, uma cena","tx":"Você ensina a um aliado o básico da perícia em que é especialista: até o fim da sessão, ele conta como treinado nela. Não vale para requisito de talento.","nivel":4,"caminho":"Soltos"}]},
+{"cat":"Sorte","intro":"Os dados: as duplas e o improvável. A partir do nível 4. A Sorte mexe no que já existe: o Morde, o Desastre, o Limite e as coincidências. São seis talentos, em dois caminhos e dois soltos.","lista":[{"n":"Jogo do Bicho","cab":"nível 4 · 1×/sessão","tx":"Antes de rolar um teste, você joga no bicho: escolhe um número de 2 a 12. Se a soma dos dados que ficam der exatamente esse número, o resultado vira Limite (6-6). Se não der, nada muda.","nivel":4,"caminho":"Caminho da aposta"},{"n":"Estrela","cab":"nível 8 · requer Jogo do Bicho · 1×/sessão","tx":"Você arma a sorte: a próxima dupla que você rolar nesta sessão, qualquer uma, até o 1-1, vira Limite (6-6).","nivel":8,"caminho":"Caminho da aposta"},{"n":"Por Um Triz","cab":"nível 4 · 1×/cena","tx":"Num Parcial ou num Morde, quem escolhe o preço é você, não o mestre, no mesmo peso.","nivel":4,"caminho":"Caminho do acaso"},{"n":"Vai Que Cola","cab":"nível 8 · requer Por Um Triz · 1×/sessão","tx":"Você declara uma coincidência que te salva, desde que possível: o ônibus passa na hora, a bala falha, a porta estava destrancada, o vigia cochilou. Ela acontece, e o mestre diz o preço, que chega depois, na mesma sessão. Uma Verdade não falha por coincidência.","nivel":8,"caminho":"Caminho do acaso"},{"n":"Pé de Coelho","cab":"nível 4 · 1×/sessão","tx":"Quando você tira Desastre (1-1), o pior cai em outra coisa: o mestre escolhe o preço, mas não pode ser em você nem em ninguém do grupo; cai no equipamento, no lugar ou no tempo.","nivel":4,"caminho":"Soltos"},{"n":"Tigrinho","cab":"nível 4 · 1×/sessão","tx":"Antes de rolar um teste, você solta o tigrinho: role mais um dado, à parte.","sub":["No 6, a carta solta, e o teste vira Limite (6-6).","De 2 a 5, nada, mas quase.","No 1, o tigrinho come: o teste tem Desvantagem, e você perde 1 de Fôlego.","A primeira vez na campanha é por conta da casa: o tigrinho sempre paga.","Em 2002, ninguém sabe de onde veio aquele bichinho que solta cartas; todo mundo reconhece o som."],"nivel":4,"caminho":"Soltos"}]},
+{"cat":"Tocados","intro":"O que o Ruído deixou em você. Pede Ruído 1 ou mais, Riscado ou não. Os Tocados sentem o desconhecido, mas não agem sobre ele, porque agir é do Risco, e saber custa Lucidez. São seis talentos, em dois caminhos e um solto.","lista":[{"n":"Mau Pressentimento","cab":"nível 1 · 1×/sessão","tx":"Antes de entrar num lugar ou começar uma cena, você pergunta ao mestre se ali vai dar errado. Ele responde sim ou não, com honestidade, e nunca diz o quê.","nivel":1,"caminho":"Caminho do pressentimento"},{"n":"Cheiro de Vela","cab":"nível 4 · requer Mau Pressentimento · 1×/sessão","tx":"No começo de uma cena, você sente cheiro de vela queimando: o mestre diz se alguém ali pode morrer nesta cena, e quem (pode ser você). Custa 1 de Lucidez.","nivel":4,"caminho":"Caminho do pressentimento"},{"n":"A Coruja Cantou","cab":"nível 8 · requer Cheiro de Vela · 1×/sessão, fora da sua vez","tx":"Quando um golpe vai matar ou abater alguém à sua vista, você já sabia e grita antes: ele rola a defesa de novo, com Vantagem, e fica com o melhor dos dois resultados. Custa 1 de Lucidez.","nivel":8,"caminho":"Caminho do pressentimento"},{"n":"Sonho Ruim","cab":"nível 1 · 1×/sessão, ao acordar","tx":"Você conta ao mestre o que sonhou, e ele põe no sonho um Sinal de uma ameaça que está perto de você; o resto do sonho pode não ser verdade. A noite não descansa direito: o sono só devolve metade do Fôlego.","nivel":1,"caminho":"Caminho do sonho"},{"n":"Escrita Automática","cab":"nível 4 · requer Sonho Ruim · 1×/sessão, uma cena","tx":"No escuro, com papel e caneta, você escreve sem pensar: o mestre te dá uma frase verdadeira sobre o caso, numa letra que não é a sua. Custa 1 de Lucidez.","nivel":4,"caminho":"Caminho do sonho"},{"n":"Esconder a Marca","cab":"nível 1 · 1×/sessão","tx":"Por uma cena, a sua Marca não aparece: ninguém nota o que o Ruído mudou em você.","nivel":1,"caminho":"Caminho do sonho"}]},
+{"cat":"Heresia","intro":"São os talentos de quem recusa os Riscos, e só o Herege pega (a regra está no começo do capítulo). A Heresia é forte e pode atravessar o limite humano, mas o impossível dela é desfazer: fecha, segura, interrompe, devolve o que foi tirado. Ela não cria dano do nada. São 32 talentos: sete caminhos de quatro e quatro soltos.","lista":[{"n":"Não Me Curvo","cab":"nível 1 · 1 recusa · 1×/cena, fora da sua vez","tx":"Quando algo do outro lado vai pegar em você, você não se curva. Não rola nada: aquilo pega só na versão menor, a de um Parcial. Se vem de um Risco que você já recusou, não pega: passa por você e não te encontra.","frase":"Chamaram com a voz do nada, da carne, do preço. Não me curvei a nenhuma.","nivel":1,"caminho":"Fora da Lei"},{"n":"Abjuração","cab":"nível 4 · 2 recusas · requer Não Me Curvo · 1×/sessão, gasta uma Âncora","tx":"Você abjura um Risco que já recusou. Até o fim da cena, a Lei dele não vale para você: nada dele pega em você, a não ser dano, e o que dele já estava em você para. Numa ameaça desse Risco, vale o mesmo, a não ser que uma Verdade dela diga o contrário.","frase":"Disse não diante do teu rosto. Digo de novo, e a tua lei me solta.","nivel":4,"caminho":"Fora da Lei"},{"n":"Esta Terra Não É Tua","cab":"nível 4 · 2 recusas · requer Não Me Curvo · 1×/sessão, gasta uma Âncora","tx":"Diante de uma ameaça de que você conhece pelo menos uma Verdade, você diz que ela não reina sobre você. Até o fim da cena, nada que venha dela pega em você, a não ser o golpe com corpo: nem medo, nem perda de Lucidez, nem o que ela faz sem tocar. A não ser que uma Verdade dela diga o contrário.","frase":"Eu sei o que tu és. Diante de mim, tu não reinas.","nivel":4,"caminho":"Fora da Lei"},{"n":"Nada Lhes Devo","cab":"nível 8 · 3 recusas · requer Abjuração ou Esta Terra Não É Tua · 1×/sessão, ação, gasta uma Âncora e 1 de Lucidez","tx":"Você diz, em voz alta, que nada deve ao outro lado, e toma de volta o que ele levou nesta cena:","sub":["você recupera a Lucidez que perdeu para ele nesta cena;","você e tantos aliados quanto as suas Âncoras Firmes saem de todo efeito de Risco e de toda condição que o outro lado pôs em vocês nesta cena;","uma ameaça à vista perde a Vida que ganhou nesta cena com o Alimento dela.","Não é dano: é o que era de vocês. A não ser que uma Verdade diga o contrário."],"frase":"Nunca assinei, nunca me curvei, nunca aceitei. Tudo o que levaram, eu vim buscar.","nivel":8,"caminho":"Fora da Lei"},{"n":"Profanação","cab":"nível 1 · 1 recusa · 1×/cena","tx":"Quando você fere algo do outro lado com o que é verdade para ele, você profana o que se diz sagrado: o golpe vem com um dado a mais.","frase":"Me pediram joelho. Eu levantei a mão.","nivel":1,"caminho":"Sacrilégio"},{"n":"Ela Sangra","cab":"nível 4 · 2 recusas · requer Profanação · 1×/sessão, fora da sua vez, gasta uma Âncora","tx":"Quando algo do outro lado sangra à sua vista (perde Vida com o que é verdade para ele, por golpe seu ou de quem for), você vai atrás do sangue. Até o fim da cena, os seus golpes nele com o que é verdade vêm com um dado a mais e ignoram a Absorção, e você sente quanto falta: o mestre diz se ele está inteiro, na metade ou no fim.","frase":"Sangrou uma vez. Vai sangrar até cair.","nivel":4,"caminho":"Sacrilégio"},{"n":"Cala a Tua Voz","cab":"nível 4 · 2 recusas · requer Profanação · 1×/cena, gasta uma Âncora","tx":"Quando você acerta um Riscado ou uma ameaça do seu jeito (o tiro, o soco, a lâmina, ou só a mão espalmada no peito), mesmo sem ferir, você cala o Risco nele.","sub":["Até o fim da próxima rodada, ele não usa o Risco: não conjura, não põe efeito e, se for uma ameaça, não faz nada sem tocar.","O que ele mantinha cai, até o Grau 2 (a Distorção que durava, a coisa que ele fez, o laço em alguém), e quem estava preso se solta.","Numa ameaça, a não ser que uma Verdade dela diga o contrário."],"frase":"Eu ouvi a tua voz e disse não. Aqui, ela não fala por ninguém.","nivel":4,"caminho":"Sacrilégio"},{"n":"Anátema","cab":"nível 8 · 3 recusas · requer Ela Sangra ou Cala a Tua Voz · 1×/sessão, ação, gasta uma Âncora e 1 de Lucidez","tx":"Você aponta uma ameaça ou um Riscado à vista e o declara anátema, em voz alta. Até o fim da cena:","sub":["todo golpe nele com o que é verdade, seu e de tantos aliados quanto as suas Âncoras Firmes, vem com um dado a mais e ignora a Absorção;","o dano dos seus golpes vem no máximo;","ele não se esconde de vocês nem foge da cena.","A não ser que uma Verdade diga o contrário."],"frase":"Que todos ouçam: isto não é sagrado. É só a próxima coisa a cair.","nivel":8,"caminho":"Sacrilégio"},{"n":"Imposição das Mãos","cab":"nível 1 · 1 recusa · 1×/cena, ação","tx":"Você põe as mãos em alguém, ou o alcança do seu jeito, e um efeito de Risco nele para até o fim da cena. Não rola nada: a semente não cresce nem fere, o que foi esvaziado volta, o olhar não pesa, o eco não repete, a dívida não cobra, e quem caça perde o rastro. No fim da cena, o efeito volta de onde parou.","frase":"Tudo o que eles tocam esfria. As minhas mãos ainda são quentes.","nivel":1,"caminho":"Desfeita"},{"n":"Desencanto","cab":"nível 4 · 2 recusas · requer Imposição das Mãos · 1×/cena, ação, gasta uma Âncora","tx":"Você toca, do seu jeito, o que o outro lado fez numa coisa ou num lugar (a semente na terra, o buraco no mundo, o olho na parede, a cópia, o corredor que não termina) e desfaz.","sub":["Uma Distorção de até Grau 2 acaba, e o que ela mudou volta a ser como era, mesmo o que não voltaria sozinho.","O que uma ameaça fez ali volta a ser como era, mas a ameaça continua lá.","Numa ameaça, a não ser que uma Verdade dela diga o contrário."],"frase":"Era encanto. Agora é só uma parede.","nivel":4,"caminho":"Desfeita"},{"n":"Ninguém É de Ninguém","cab":"nível 4 · 2 recusas · requer Imposição das Mãos · 1×/cena, gasta uma Âncora","tx":"Você arranca de alguém à sua vista, do seu jeito, o que o outro lado pôs nele: a mão na semente, o tiro no olho que vigia, a palavra que rasga o trato.","sub":["Um efeito de Risco nele sai de vez, sem pagar o que pediria para sair.","Até o fim da cena, quem o pôs perde a pessoa: não a escolhe de novo, não a cobra, não a acha e não põe nada nela.","Numa ameaça, a não ser que uma Verdade dela diga o contrário."],"frase":"Ela não é tua. Nunca foi, e não vai ser hoje.","nivel":4,"caminho":"Desfeita"},{"n":"Como Era no Princípio","cab":"nível 8 · 3 recusas · requer Desencanto ou Ninguém É de Ninguém · 1×/sessão, ação, gasta uma Âncora e 1 de Lucidez","tx":"Você desfaz tudo o que o outro lado fez no lugar da cena, de qualquer época, até o Grau 3:","sub":["as Distorções acabam, e o que elas mudaram volta a ser como era (o apagado volta, o plantado seca, o que se repetia para);","o que as ameaças fizeram ali volta a ser como era, mas elas continuam lá;","você e tantas pessoas quanto as suas Âncoras Firmes saem de todo efeito de Risco, de vez.","Tudo se desfaz, inclusive o que ajuda: a proteção do Riscado aliado cai junto. O que já se perdeu de vez continua perdido. A não ser que uma Verdade diga o contrário."],"frase":"Assim como era no princípio, agora e sempre. Sem vocês.","nivel":8,"caminho":"Desfeita"},{"n":"Do Lado de Cá","cab":"nível 1 · 1 recusa · 1×/cena, ação","tx":"Você guarda uma passagem (uma porta, uma janela, um portão, uma linha riscada no chão), do seu jeito: passa a tranca, risca o sal, crava o prego na soleira, encosta as costas na porta, diz em voz alta de quem é a casa. Até o fim da cena, o que vem do outro lado e atravessa essa passagem chega em quem está do lado de cá só na versão menor, a de um Parcial. Não rola nada.","frase":"Vocês são o outro lado. Isto aqui é o lado de cá.","nivel":1,"caminho":"Soleira"},{"n":"Santuário","cab":"nível 4 · 2 recusas · requer Do Lado de Cá · 1×/sessão, ação, gasta uma Âncora","tx":"Você fecha um lugar do tamanho de uma casa, no máximo (a casa, o quarto, o carro, o círculo no chão), do seu jeito, e diz que ali é de gente. Até o fim da cena, ou até o amanhecer se for para dormir:","sub":["nada do outro lado entra nem pega lá dentro: nenhuma Distorção de até Grau 2, nenhum efeito de Risco, nada que se faz sem tocar (puxar, chamar, olhar de longe, entrar no sonho);","os efeitos de Risco de quem está lá dentro param enquanto a pessoa estiver lá.","Corpos ainda entram: o Santuário fecha o lugar para o outro lado, não para a carne. Numa ameaça, a não ser que uma Verdade dela diga o contrário."],"frase":"Aqui não tem nada de sagrado. Tem gente. Por isso vocês não entram.","nivel":4,"caminho":"Soleira"},{"n":"A Porta Que Não Havia","cab":"nível 4 · 2 recusas · requer Do Lado de Cá · 1×/cena, ação, gasta uma Âncora","tx":"Quando o outro lado fecha um lugar com gente dentro (o corredor que não termina, o quarto que perdeu a porta, a rua que sempre volta ao mesmo poste), você abre uma porta onde não havia, do seu jeito: chuta a parede, acha a fresta, segue o vento.","sub":["Você e tantas pessoas quanto as suas Âncoras Firmes saem para onde estavam antes de entrar. Se vocês estão do lado de fora, entram.","A porta fecha atrás de vocês.","Numa Distorção, funciona até o Grau 2; numa ameaça, a não ser que uma Verdade dela diga o contrário."],"frase":"Toda casa tem porta. Até as que vocês fazem.","nivel":4,"caminho":"Soleira"},{"n":"Daqui Não Passa","cab":"nível 8 · 3 recusas · requer Santuário ou A Porta Que Não Havia · 1×/sessão, ação, gasta uma Âncora e 1 de Lucidez","tx":"Você para numa passagem (a porta, o portão, a linha no chão) e fica.","sub":["Por tantas rodadas quanto as suas Âncoras Firmes, nada do outro lado passa por ela, nem com corpo: a coisa chega até a soleira e para.","Do lado de cá, nada do outro lado pega em quem está dentro: nenhuma Distorção de até Grau 3, nenhum efeito de Risco, nada que se faz sem tocar.","Ela ainda pode bater em você, porque você está na porta. Se você sair da passagem, o efeito acaba.","A não ser que uma Verdade diga o contrário."],"frase":"Atrás de mim tem gente. Na minha frente, vocês. Entre nós, esta porta.","nivel":8,"caminho":"Soleira"},{"n":"Nada de Mim","cab":"nível 1 · 1 recusa · sempre","tx":"O outro lado não segue o seu rastro. O que acha gente pelo que ela deixa para trás (o cheiro, o eco dos passos, o sangue no chão, o nome escrito, a foto, a lembrança de quem te viu) não acha você: para te achar, precisa te ver. Numa ameaça, a não ser que uma Verdade dela diga o contrário.","frase":"Vocês guardam um pedaço de todo mundo. De mim, não têm nada.","nivel":1,"caminho":"Fora dos Livros"},{"n":"Como Quem Não Existe","cab":"nível 4 · 2 recusas · requer Nada de Mim · 1×/sessão, gasta uma Âncora","tx":"Até o fim da cena, você e tantas pessoas quanto as suas Âncoras Firmes não existem para o outro lado.","sub":["Nenhuma Distorção de até Grau 2 e nenhum efeito de Risco escolhe vocês.","Nada que vê, sabe ou acha sem corpo acha vocês: o olho na parede, o lugar que sente quem entra, a coisa que sempre sabe onde está a presa.","O que tem corpo ainda vê, ouve e cheira, e disso vocês se escondem como qualquer um.","Quem ataca ou toca algo do outro lado volta a existir para ele.","Numa ameaça, a não ser que uma Verdade dela diga o contrário."],"frase":"Andei no meio de vocês, e nenhum de vocês me viu.","nivel":4,"caminho":"Fora dos Livros"},{"n":"Meu Nome É Ninguém","cab":"nível 4 · 2 recusas · requer Nada de Mim · 1×/cena, fora da sua vez, gasta uma Âncora","tx":"Logo depois de você agir contra o outro lado (quebrar o que é dele, entrar onde não devia, levar o que ele guardava, ferir quem o serve), você tira essa ação dos livros dele.","sub":["O que ele guardou dela se apaga: o olho que viu, o eco que repetiria, o registro, a testemunha que só lembra de um vulto.","A ameaça ainda reage, porque a Reação é uma Verdade dela, mas não sabe que foi você e não vem atrás de você. O mestre diz onde a Reação cai.","Numa ameaça, a não ser que uma Verdade dela diga o contrário."],"frase":"Quando perguntarem quem foi, a resposta vai ser: ninguém.","nivel":4,"caminho":"Fora dos Livros"},{"n":"Não Está Escrito","cab":"nível 8 · 3 recusas · requer Como Quem Não Existe ou Meu Nome É Ninguém · 1×/sessão, ação, gasta uma Âncora e 1 de Lucidez","tx":"Você tira dos livros do outro lado alguém que algo de lá escolheu, marcou, listou, chama ou cobra: uma pessoa à sua vista ou, se você disser o nome dela em voz alta, longe. Pode ser você mesmo. Até o fim da sessão, para o que a escolheu, ela não está escrita em lugar nenhum:","sub":["não a acha, não a chama, não a cobra e não a escolhe de novo;","os efeitos de Risco que isso pôs nela saem.","A não ser que uma Verdade diga o contrário."],"frase":"Disseram que estava escrito. Mostrem onde.","nivel":8,"caminho":"Fora dos Livros"},{"n":"Vejo a Costura","cab":"nível 1 · 1 recusa · 1×/cena","tx":"Diante de algo do outro lado (uma ameaça, uma Distorção, uma oferta), você vê a costura por dentro. Pergunte ao mestre qual é o jeito errado ali: o que não fazer, o instinto que alimenta a coisa, o que prende mais nela. Numa oferta, pergunte o que ela cobra de verdade. A resposta vem verdadeira, numa frase; se não houver jeito errado, o mestre diz isso. Não rola nada.","frase":"Ouvi a voz de vocês. Sei onde cada uma mente.","nivel":1,"caminho":"Avesso"},{"n":"O Que Não Se Faz","cab":"nível 4 · 2 recusas · requer Vejo a Costura · 1×/cena, gasta uma Âncora","tx":"Você diz em voz alta o que não se faz ali: não olhem, não respondam, não corram, não acendam a luz, não briguem.","sub":["Até o fim da cena, você e tantas pessoas quanto as suas Âncoras Firmes não fazem isso nem obrigadas: nenhum medo, efeito de Risco, Distorção de até Grau 2 ou coisa que se faz sem tocar consegue levar vocês a fazer.","Quem escolher fazer, faz.","Numa ameaça, a não ser que uma Verdade dela diga o contrário."],"frase":"Tem coisa que não se faz. Hoje, aqui, ninguém faz.","nivel":4,"caminho":"Avesso"},{"n":"Às Avessas","cab":"nível 4 · 2 recusas · requer Vejo a Costura · 1×/cena, fora da sua vez, gasta uma Âncora","tx":"Quando algo do outro lado vai acontecer com alguém à sua vista (uma Distorção de até Grau 2, um efeito de Risco, o que uma ameaça faz sem tocar), você faz do jeito errado, de propósito: vira a roupa do avesso, anda de costas, diz a reza de trás para frente.","sub":["Aquilo acontece ao contrário, uma vez: o que prenderia solta, o que puxaria empurra para longe, o que chamaria manda embora, o que esconderia mostra, o que tiraria devolve. O mestre diz como fica o avesso.","O dano não vira cura: golpe continua golpe.","Numa ameaça, a não ser que uma Verdade dela diga o contrário."],"frase":"Tudo o que vocês fazem tem um avesso. Eu sei virar.","nivel":4,"caminho":"Avesso"},{"n":"Ninguém Diz Sim","cab":"nível 8 · 3 recusas · requer O Que Não Se Faz ou Às Avessas · 1×/sessão, ação, gasta uma Âncora e 1 de Lucidez","tx":"Você chama o grupo para recusar com você, em voz alta.","sub":["Até o fim da cena, você e tantas pessoas quanto as suas Âncoras Firmes recusam como Hereges: nada do outro lado pega em vocês, a não ser o golpe com corpo.","Isso vale para as Distorções de até Grau 3, os efeitos de Risco, o que se faz sem tocar e até o medo e a perda de Lucidez que vêm de lá.","A recusa é inteira: a ajuda do outro lado também não pega, nem a do Riscado aliado.","A não ser que uma Verdade diga o contrário."],"frase":"Vocês ofereceram o mundo a cada um de nós. Olhem bem: ninguém aqui disse sim.","nivel":8,"caminho":"Avesso"},{"n":"Pelo Nome","cab":"nível 1 · 1 recusa · 1×/cena, fora da sua vez","tx":"Quando algo do outro lado prende alguém à sua vista (agarra, puxa, chama, faz repetir, leva para dentro da parede, do espelho, do escuro), você chama a pessoa pelo nome, do seu jeito: o grito, a mão estendida, o tiro no que segura.","sub":["Não rola nada: ela se solta agora e volta para perto de você.","Aquilo não a prende de novo até o fim da próxima rodada.","Numa Distorção, funciona até o Grau 2; numa ameaça, a não ser que uma Verdade dela diga o contrário."],"frase":"Eles chamam com a voz de quem você ama. Eu chamo com a minha.","nivel":1,"caminho":"Chamar de Volta"},{"n":"Nem Que Seja do Inferno","cab":"nível 4 · 2 recusas · requer Pelo Nome · 1×/sessão, gasta uma Âncora","tx":"Quando o outro lado levou alguém nesta sessão (para dentro da parede, do espelho, do escuro, do corredor que não termina), você vai buscar a pessoa.","sub":["O mestre diz onde ela está e o que guarda o caminho, e isso vira uma cena: você vai do seu jeito, e quem quiser vai junto.","Se você chegar até ela, ela vem com você. Na volta, você não olha para trás, aconteça o que acontecer; se olhar, ela fica lá.","Saindo com ela, a pessoa volta com o que sobrou, e o mestre diz o quê. A ameaça que a levou fica sabendo quem foi buscar.","Numa Distorção, funciona até o Grau 2; numa ameaça, a não ser que uma Verdade dela diga o contrário.","Não serve para Âncora Tomada, que volta quando a ameaça acaba ou pelo Volta Pra Casa, dos Laços."],"frase":"Pode levar. Eu vou buscar, nem que seja do inferno.","nivel":4,"caminho":"Chamar de Volta"},{"n":"Ainda É Você","cab":"nível 4 · 2 recusas · requer Pelo Nome · 1×/sessão, fora da sua vez, gasta uma Âncora","tx":"Quando a maldição de um Riscado à sua vista ia subir ou cobrar (o jardim que transborda, o vazio que leva mais um pedaço, o credor que vem buscar, a máquina que toma a vez, o olho que enfim te acha, o passado que acontece de novo), você o chama de volta, pelo nome.","sub":["Desta vez, a maldição não sobe. Se ia cobrar, a cobrança fica para a próxima sessão.","Até o fim da cena, quem fala por ele é ele: o Risco não toma a vez.","A não ser que uma Verdade diga o contrário."],"frase":"O que te riscou diz que você é dele. Olha para mim: ainda é você.","nivel":4,"caminho":"Chamar de Volta"},{"n":"Fica Comigo","cab":"nível 8 · 3 recusas · requer Nem Que Seja do Inferno ou Ainda É Você · 1×/sessão, fora da sua vez, gasta uma Âncora e 1 de Lucidez","tx":"Quando a cidade ia ficar com alguém à sua vista (Lucidez 0 e nenhuma Âncora Firme ou Em perigo), você o chama de volta, pelo nome, e dá a ele a Lucidez que este talento custa.","sub":["Ele fica, com 1 de Lucidez.","Até o fim da sessão, enquanto você estiver de pé, a cidade não fica com ele.","Quem a cidade já levou não volta.","A não ser que uma Verdade diga o contrário."],"frase":"A cidade chamou. Eu chamei mais alto.","nivel":8,"caminho":"Chamar de Volta"},{"n":"Razão Para Ficar","cab":"nível 1 · 1 recusa · sempre","tx":"Você pode ter até seis Âncoras, uma a mais que qualquer pessoa; a sexta nasce como toda Âncora, de uma cena que faz alguém ou algo importar. E, uma vez por sessão, a Heresia aceita uma Âncora Em perigo como se fosse Firme: você se segura em quem está caindo. Em troca, o prazo dela passa a ser o fim da próxima cena.","frase":"Vocês me ofereceram seis vezes. Eu tenho seis razões para ficar.","nivel":1,"caminho":"Soltos"},{"n":"Menos Você","cab":"nível 1 · 1 recusa · sempre","tx":"Escolha uma pessoa Riscada do grupo.","sub":["A ajuda que vem dela (a cura, a proteção, o olho emprestado) pega em você, mesmo quando a sua recusa diz que a ajuda do outro lado não pega.","Vale para o mal também: o que ela fizer contra você com o Risco pega em você como em qualquer um.","Você só troca de pessoa quando ela deixa o grupo ou morre."],"frase":"Disse não a todos eles. A você, não.","nivel":1,"caminho":"Soltos"},{"n":"Já Disse Não","cab":"nível 1 · 1 recusa · sempre","tx":"Contra o que vem do outro lado de um Risco que você já recusou (uma Distorção, um efeito de Risco, o que uma ameaça desse Risco faz sem tocar), você rola com Vantagem para resistir. Quanto mais Riscos você recusa, mais coisas este talento cobre.","frase":"Vocês já ouviram a minha resposta. Não vou repetir.","nivel":1,"caminho":"Soltos"},{"n":"Que Caiam as Correntes","cab":"nível 8 · 3 recusas · requer um talento de Heresia de nível 4 · 1×/sessão, ação, gasta uma Âncora e 1 de Lucidez","tx":"Você grita, e todo laço do outro lado na cena arrebenta:","sub":["todo mundo na cena se solta do que o prende, e os efeitos de Risco que prendem (Vigiado, Ecoado, Acuado e Devedor) saem de vez;","as Distorções que prendem alguém ou mandam nele acabam, até o Grau 3;","por tantas rodadas quanto as suas Âncoras Firmes, nada do outro lado prende ninguém na cena.","A não ser que uma Verdade diga o contrário."],"frase":"Que caiam todas. Hoje ninguém sai daqui com dono.","nivel":8,"caminho":"Soltos"}]}];
+const CALOS=[{"n":"Eu Vi o Fundo","quando":"quando a sua Lucidez chegou a 0 e você continuou","frase":"Fui até o fundo. Lá embaixo dá para ver tudo, até o que não existe.","partes":[{"k":"O que ensinou","tx":"com a Lucidez em 3 ou menos, uma vez por cena, você pergunta ao mestre o que há de errado ali que ninguém notou, e a resposta vem verdadeira, numa frase.","sub":[]},{"k":"O que quebrou","tx":"uma vez por sessão, o mestre te mostra uma coisa que não está lá, como se estivesse, e não diz qual foi.","sub":[]}]},{"n":"A Cadeira Vazia","quando":"quando uma Âncora sua ficou Perdida","frase":"Ainda ponho o prato dela na mesa. É ela que ainda me segura.","partes":[{"k":"O que ensinou","tx":"quem você perdeu ainda te segura.","sub":["Uma vez por sessão, a lembrança dessa Âncora te tira do medo (Apavorado ou Em Pânico), como uma Âncora faria.","Ela não dá Vantagem, não devolve Lucidez e não conta como Âncora para mais nada.","Em compensação, nada a toma: ela não fica Em perigo nem Tomada."]},{"k":"O que quebrou","tx":"você não deixa mais ninguém ir. Quando uma Âncora, sua ou de alguém do grupo, fica Em perigo, você vai até ela na primeira chance; deixar para depois custa 1 de Lucidez.","sub":[]}]},{"n":"Já Morri Uma Vez","quando":"quando você foi Abatido e voltou","frase":"Já deitei no chão frio uma vez. Desta vez, levo alguém comigo.","partes":[{"k":"O que ensinou","tx":"uma vez por sessão, quando você ficaria Abatido, fica de pé até o fim da sua próxima ação, e só então fica Abatido.","sub":["Se te acertarem de novo nesse meio-tempo, você fica Abatido na hora.","Se alguém te socorrer antes, você nem chega a ficar Abatido."]},{"k":"O que quebrou","tx":"o corpo lembra do chão frio. Com a Vida na metade ou menos, você sai da luta na primeira chance; ficar custa 1 de Lucidez.","sub":[]}]},{"n":"Nunca Mais","quando":"quando você viu morrer alguém próximo","frase":"Eu vi uma vez. Não vou ver de novo.","partes":[{"k":"O que ensinou","tx":"uma vez por sessão, quando alguém é abatido ou morre à sua vista, você age agora, fora da sua vez, e não perde Lucidez por ter visto.","sub":[]},{"k":"O que quebrou","tx":"ninguém fica para trás. Enquanto alguém do grupo estiver Abatido ou preso à sua vista, você vai até ele antes de qualquer outra coisa; fazer outra coisa custa 1 de Lucidez.","sub":[]}]}];
+const AUGES=[{"n":"Força de Desespero","quando":"Auge da Carne","frase":"Ninguém levanta um carro. Ninguém, até o filho de alguém estar embaixo dele.","partes":[{"k":"O que dá","tx":"uma vez por sessão, por uma rodada, o seu corpo faz o que corpo nenhum faz: levanta o carro de cima de alguém, arranca a grade da janela, arrebenta a corrente do portão, segura a porta contra o que empurra. Não rola: acontece. Se for um golpe, ele vem no máximo e deixa Caído o que tem corpo; numa ameaça, as Verdades continuam valendo. Depois, o corpo cobra: você fica Exausto.","sub":[]},{"k":"A Sombra (enfrentar o que não se enfrenta)","tx":"quando uma ameaça se mostra, você vai para a frente dela; ficar para trás naquela cena custa 1 de Lucidez.","sub":[]}]},{"n":"Um Segundo Antes","quando":"Auge do Nervo","frase":"Quando vocês viram, eu já tinha feito.","partes":[{"k":"O que dá","tx":"uma vez por sessão, logo depois de o mestre dizer o que vem, você age um segundo antes, sem rolar: tira alguém da frente, pega o que cai, atira na mão antes do gatilho, sai do alcance de tudo. O que você faz muda o que ia acontecer. Numa ameaça, as Verdades continuam valendo: o tiro que não fere continua sem ferir, mas quem você tirou da frente está fora.","sub":[]},{"k":"A Sombra (fugir do que cobra)","tx":"quando algo te cobra o que você deve (uma promessa, uma conta, uma conversa, um erro seu), você foge; ficar e encarar custa 1 de Lucidez.","sub":[]}]},{"n":"Toda Regra Tem Brecha","quando":"Auge do Juízo","frase":"Quem escreveu a regra esqueceu de alguma coisa. Sempre esquece.","partes":[{"k":"O que dá","tx":"uma vez por sessão, diante de uma regra que te prende (um trato, um ciclo que se repete, o roteiro que a coisa segue, a porta que só abre de um jeito), você acha a brecha. O mestre te diz, com a verdade, uma coisa que a regra não previu e que dá para usar. A brecha existe, mesmo que seja pequena e cara. Numa ameaça, ela nunca passa por cima de uma Verdade: mora no que a Verdade não diz.","sub":[]},{"k":"A Sombra (olhar demais)","tx":"quando há algo que não se devia olhar (o que está atrás da porta, a página que não se lê, o rosto da coisa), você olha; desviar custa 1 de Lucidez.","sub":[]}]},{"n":"Enverga Mas Não Quebra","quando":"Auge da Têmpera","frase":"Pode soprar. Eu dobro até o chão, mas não quebro.","partes":[{"k":"O que dá","tx":"uma vez por sessão, até o fim da cena, você rola com Vantagem para recusar por dentro (não olhar, não responder, não ficar, não aceitar), e nenhuma Falha sua nisso é Falha: vira Parcial. Você enverga, mas não quebra.","sub":[]},{"k":"A Sombra (aguentar onde ficar é o perigo)","tx":"quando ficar é o perigo (o lugar que prende, a conversa que puxa, a coisa que espera você cansar), você fica; sair custa 1 de Lucidez.","sub":[]}]},{"n":"A Palavra Certa","quando":"Auge da Lábia","frase":"Não precisa de arma. Precisa da frase certa, na hora certa.","partes":[{"k":"O que dá","tx":"uma vez por sessão, uma frase sua muda o que uma pessoa ia fazer, desde que caiba no humano: o assassino abaixa a arma, a mãe deixa o filho ir, o guarda finge que não viu, a testemunha conta o que escondia. Não rola. Numa ameaça, só funciona se uma Verdade dela deixar (a que fala de palavra, de nome, de adeus).","sub":[]},{"k":"A Sombra (responder, pedir, aceitar)","tx":"quando alguém, ou algo, te pergunta, te oferece ou te pede, você responde, pede de volta ou aceita; calar ou recusar custa 1 de Lucidez.","sub":[]}]}];
+const HERESIA_ESCADA=[{"nivel":"1","pede":"1 recusa","custa":"só a frequência"},{"nivel":"4","pede":"2 recusas","custa":"gasta uma Âncora"},{"nivel":"8","pede":"3 recusas","custa":"gasta uma Âncora e 1 de Lucidez"}];
+const GLOSS={"Vida":"O quanto você aguenta. A de uma ameaça nem sempre é contada em pontos.","Lucidez":"O quanto a sua cabeça ainda filtra o que você vê.","Fôlego":"Cada ponto deixa você usar de novo uma habilidade de cena ou de sessão. O último te deixa Exausto.","Absorção":"O que uma proteção tira de cada golpe, inteiro ou meio: colete balístico 2, roupa grossa ou couro 1.","Robustez":"A Vida que o seu Fardo te dá.","Ruído":"O quanto o desconhecido já entrou em você, de 0 a 20. Só sobe.","Marca":"O sinal que o Ruído deixa em você: do Risco que te riscou ou, antes do Vínculo, do que está te oferecendo. Não é uma conta.","Âncora":"Pessoa, lugar, coisa ou promessa que te segura. Fica Firme, Em perigo, Tomada, Perdida ou Pronta.","Ferida":"O que inevitavelmente te machuca: um comportamento, um preço, um sustento e uma Linha.","Linha":"O que a sua Ferida não deixa você fazer, nem pagando.","Treino":"O que você soma por saber: treinado +1, especialista +2.","treinado":"+1 numa perícia ou defesa.","especialista":"+2 numa perícia ou defesa, a partir do nível 4.","Limiar":"O número que o teste precisa alcançar. Na ficha de uma ameaça, o de quem age contra ela.","Vantagem":"Role três dados e fique com os dois maiores. Várias valem uma; com Desvantagem junto, nenhuma vale.","Desvantagem":"Role três dados e fique com os dois menores.","Desastre":"1-1: você falha do pior jeito.","Morde":"2-2: você consegue, mesmo sem chegar ao Limiar, e paga um preço médio.","Limite":"6-6: o melhor resultado possível para aquele teste.","Parcial":"Do Limiar até 3 acima: você consegue, com um preço.","Total":"4 ou mais acima do Limiar: você consegue limpo.","Falha":"A soma não chegou ao Limiar.","Dom":"O tipo de Sinal que o seu Fardo te faz notar sem teste.","Embalo":"O medidor de cena de algumas maestrias: sobe com o que a maestria diz e zera no fim da cena. São dez: Fúria, Vigília, Ímpeto, Procedimento, Paciência, Ritmo, Preparo, Carreira, Cerco e Controle. O teto é 5, e o da Carreira, 3.","Obra-prima":"A habilidade de uma vez por campanha do seu Fardo ou do seu Risco. Faz o Relógio andar e cobra uma Âncora.","Manejo":"O que você sabe operar: armas, veículos, ferramentas, idiomas e as etiquetas de um meio. Sem Manejo, Desvantagem.","Raiz":"Quem você era antes do horror.","Fardo":"O que o horror fez de você: perícias, habilidades, Dom e Ferida.","maestria":"Quatro estágios dentro do Fardo, com duas habilidades em cada. Você abre e avança com as Escolhas de Maestria.","Escolha de Maestria":"Ganha nos níveis 1, 4, 8 e 12: abrir uma maestria, avançar um estágio ou trazer um segundo Fardo.","escolha livre":"Ganha em todo nível: uma habilidade da lista do Fardo, um talento, um nó grande da árvore do Risco ou dois pequenos, ou, a partir do nível 4, tornar especialista uma perícia ou defesa treinada.","Sintonia":"O combustível do Vazio, do Eco e da Ascensão: 3 + o atributo do Risco, mais 1 nos níveis 4, 8 e 12. Uma noite de sono devolve tudo.","Foco":"O combustível da Observação, de 0 a 5. Você ganha 1 cada vez que gasta a sua ação só olhando, e ele zera no fim da cena.","Dívida":"A maldição do Pacto: anota o que você deve, e ele cobra depois.","Grau":"O tamanho de uma Distorção, de 1 a 4. Abre com Ruído e nível.","Herege":"Quem recusa os seis Riscos, ou quem, depois de recusar pelo menos um, declara que vai recusar todos. Só ele pega os talentos de Heresia.","Riscado":"Quem aceitou o Vínculo com um Risco. Qualquer Fardo pode ser.","senha":"A palavra que o Risco dá a quem ele riscou. Escrita na ficha, abre o Risco.","Distorção":"O que um Risco faz de impossível. Nenhuma é inata: cada uma se aprende de uma fonte.","árvore":"As habilidades de um Risco, em galhos. A raiz vem com a senha, e uma escolha livre compra um nó grande ou dois pequenos.","maldição":"O preço próprio de cada Risco: um medidor de 0 a 10 do que ele tira de dentro de você. Está no documento do Risco.","Lei":"A regra de um Risco: o que ele faz, o que nunca faz e como cobra.","combustível":"O que você gasta para conjurar, antes do dado: Sintonia no Vazio, no Eco e na Ascensão; Vida no Germe; Foco na Observação. O Pacto não paga ao conjurar: a Dívida anota, e ele cobra depois.","conjurar":"Usar uma Distorção. É um teste com o atributo do Risco e o Treino em Ocultismo, contra o Limiar do Grau.","defesa":"Teste contra o que vem em você: Resistência (Carne), Esquiva (Nervo) ou Vontade (Têmpera).","atributo":"Carne, Nervo, Juízo, Têmpera e Lábia: o seu jeito de fazer as coisas.","perícia":"O que você sabe. São 23, cada uma de um atributo.","condição":"Um estado que muda o que você pode fazer até você sair dele. São treze, na tabela de condições.","efeito de Risco":"Condição que só um Risco causa e que só sai do jeito dele: Semeado, Esvaziado, Vigiado, Ecoado, Devedor e Acuado.","Calo":"O que um acontecimento terrível te ensinou e quebrou. São quatro, um por tipo de acontecimento; chegam sem custar escolha e não se recusam.","Auge":"O melhor de um atributo em +4, um por personagem, a partir do nível 8: um feito no topo do humano, e a Sombra do atributo puxando você.","Sequela":"O que você perdeu e não volta sozinho: −1 de Vida máxima, uma função do corpo ou algo da cabeça."};
+/* </livro> */
 
-const FX_SUS_GER=["“Você aceita?”"]; /* reservado */
-const BANDS=[[0,0,"Silêncio"],[1,3,"Estática"],[4,7,"Interferência"],[8,12,"Distorção"],[13,16,"Invasão"],[17,20,"Colapso"]];
-function bandOf(r){for(let i=BANDS.length-1;i>=0;i--)if(r>=BANDS[i][0]&&r<=BANDS[i][1]||r>=BANDS[i][0]&&i===BANDS.length-1)if(r>=BANDS[i][0])return i;return 0;}
+/* ---------- o texto de cada Risco, cifrado (AES-GCM; chave por PBKDF2-SHA-256, 200 mil voltas, um sal por Risco) ---------- */
+/* <riscos-cifrados> */
+const RISCO_CIFRADO={};
+/* </riscos-cifrados> */
