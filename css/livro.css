@@ -15,7 +15,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* ============ o livro aberto ============ */
 #mesa{position:fixed;left:0;right:0;top:0;bottom:46px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #livro{position:relative;--f:1;--pw:820px;--ph:1080px}
-#bloco{position:relative;width:calc(var(--pw) * 2);height:var(--ph);filter:drop-shadow(0 26px 40px rgba(0,0,0,.65))}
+#bloco{position:relative;width:calc(var(--pw) * 2);height:var(--ph)}
+/* A sombra do livro na mesa: uma camada parada atrás das folhas, sem filter. O filter:drop-shadow no #bloco
+   refazia a sombra a cada quadro da virada. A camada tem a forma do livro aberto (as páginas e a grossura)
+   e uma caixa atrás de cada aba, com a mesma sombra (0 26px 40px, 65%). */
+.sombra{position:absolute;inset:0;z-index:0;pointer-events:none}
+.sombra-folhas{position:absolute;top:0;bottom:0;left:calc(0px - var(--grossura-esq, 0px));right:calc(0px - var(--grossura-dir, 0px));
+  box-shadow:0 26px 40px rgba(0,0,0,.65);transition:left .3s ease,right .3s ease}
+.fechado-capa .sombra-folhas{left:50%}
+.fechado-fim .sombra-folhas{right:50%}
+.sombra-abas{position:absolute;top:calc(80px * var(--f));left:calc(100% + var(--grossura-dir, 18px));display:flex;flex-direction:column;gap:calc(6px * var(--f))}
+.sombra-abas i{display:block;width:max(30px,calc(44px * var(--f)));height:max(38px,calc(58px * var(--f)));box-shadow:0 26px 40px rgba(0,0,0,.65)}
+.sombra-abas i.atual{width:max(36px,calc(52px * var(--f)));margin-left:calc(-8px * var(--f))}
+.fechado-capa .sombra-abas,.fechado-fim .sombra-abas,.unica .sombra-abas{display:none}
 .unica #bloco{width:var(--pw)}
 #folhas{position:absolute;inset:0}
 /* a StPageFlip posiciona as folhas; o tamanho de cada uma vem dela */
@@ -51,6 +63,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* ============ a página ============ */
 .pagina{position:relative;width:var(--pw);height:var(--ph);background:var(--papel);overflow:hidden}
+/* cada página do livro é uma caixa fechada: tamanho fixo, nada dela mexe no resto (contain), e a que está fora
+   da tela não é montada nem desenhada (content-visibility). As escondidas pela virada ficam em display:none,
+   menos as das duplas vizinhas, que ficam montadas e escondidas (ver virada.js). */
+#folhas .pagina{contain:strict;content-visibility:auto;contain-intrinsic-size:var(--pw) var(--ph)}
 .pagina::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--grao);opacity:.26;mix-blend-mode:multiply;z-index:20}
 .pagina.escura{background:var(--preto);color:var(--branco)}
 .pagina.escura::after{background-image:var(--grao-claro);opacity:.12;mix-blend-mode:screen}

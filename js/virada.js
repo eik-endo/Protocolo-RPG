@@ -19,6 +19,42 @@
     return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
+  /* O som de papel usa um AudioContext só, para o livro todo. Criar um leva uns 100 ms, e na primeira virada
+     isso virava um quadro longo. Ele nasce no primeiro toque ou tecla da pessoa (o navegador só deixa o som
+     começar depois de um gesto): no clique, no pointerdown, antes do click que vira a folha. */
+  var audio = null;
+  function criaAudio() {
+    if (!audio) audio = new (global.AudioContext || global.webkitAudioContext)();
+    return audio;
+  }
+  function primeiroGesto() {
+    global.removeEventListener('pointerdown', primeiroGesto, true);
+    global.removeEventListener('keydown', primeiroGesto, true);
+    if (menosMovimento()) return;
+    try { criaAudio(); } catch (e) { /* sem áudio, o livro segue igual */ }
+  }
+  global.addEventListener('pointerdown', primeiroGesto, true);
+  global.addEventListener('keydown', primeiroGesto, true);
+
+  /* o estilo de cada página passa por aqui (ver "O estilo das páginas", em cria) */
+  var descCss = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, 'cssText');
+  var ESCONDIDA = 'display: none';
+  var AQUECIDA = 'position: absolute; display: block; left: 0px; top: 0px; z-index: 0; visibility: hidden; pointer-events: none;';
+  function vigia(pagina) {
+    if (!pagina || pagina.__vigiada) return;
+    pagina.__vigiada = true;
+    var st = pagina.style, escrito = null, serial = null;
+    Object.defineProperty(st, 'cssText', {
+      configurable: true,
+      get: function () { return descCss.get.call(st); },
+      set: function (v) {
+        if (v === ESCONDIDA && pagina.__aquecida) v = AQUECIDA;
+        if (v === escrito && descCss.get.call(st) === serial) return;      // igual ao que já está: não escreve
+        descCss.set.call(st, v); escrito = v; serial = descCss.get.call(st);
+      }
+    });
+  }
+
   function cria(el, op) {
     var unica = !!op.paginaUnica;
     var pf = new global.St.PageFlip(el, {
@@ -31,6 +67,50 @@
     pf.loadFromHTML(op.paginas);
     var ajustes = pf.getSettings();
     var total = op.paginas.length;
+
+    /* O estilo das páginas. A cada quadro (parada ou virando), a biblioteca escreve style.cssText em todas as
+       páginas: nas que não estão à vista, "display: none", de novo. Cada escrita obriga o navegador a
+       recalcular o estilo da página, e eram 180 por quadro. Aqui:
+       - a escrita igual à que já está na página é pulada;
+       - as páginas das duplas vizinhas ficam montadas de antemão (aquecidas): no lugar de "display: none"
+         elas ficam escondidas com visibility, e com o layout feito. Assim, quando a folha começa a virar,
+         a página que aparece já está pronta, e o quadro não tem de montar duas páginas grandes de uma vez.
+       O aquecimento é uma página por quadro, só com a folha parada. */
+    var aquecidas = new Set();
+    function registra(lista) {
+      aquecidas.forEach(function (p) { p.__aquecida = false; }); aquecidas = new Set();
+      // a página nova entra escondida: sem isso, ela ficava à mostra (e era montada) até a biblioteca escondê-la
+      // no quadro seguinte; as da dupla à vista a própria biblioteca desenha nesse quadro, antes de pintar
+      lista.forEach(function (p) { var nova = !p.__vigiada; vigia(p); p.__aquecida = false; if (nova) p.style.cssText = ESCONDIDA; });
+    }
+    registra(op.paginas);
+    /* as páginas que ficam aquecidas: a dupla à vista, a anterior e a seguinte */
+    function vizinhas() {
+      var i = pf.getCurrentPageIndex(), de, ate;
+      if (unica) { de = i - 2; ate = i + 2; }
+      else { var e = i === 0 ? 0 : (i % 2 === 1 ? i : i - 1); de = e - 2; ate = e + 3; }
+      var l = []; for (var k = Math.max(0, de); k <= Math.min(total - 1, ate); k++) l.push(k);
+      return l;
+    }
+    var aquecendo = false;
+    function aquece() {
+      if (aquecendo) return;
+      aquecendo = true;
+      global.requestAnimationFrame(function passo() {
+        aquecendo = false;
+        if (pf.getState && pf.getState() !== 'read') return;              // virando: espera a folha parar (o flip avisa)
+        var lista = op.paginasAtuais || [], quer = new Set(vizinhas().map(function (k) { return lista[k]; }));
+        // a que saiu de perto volta a display:none (barato); a que chegou perto é montada, uma por quadro
+        aquecidas.forEach(function (p) { if (!quer.has(p)) { aquecidas.delete(p); p.__aquecida = false; if (descCss.get.call(p.style).indexOf('visibility: hidden') >= 0) p.style.cssText = ESCONDIDA; } });
+        var nova = null;
+        quer.forEach(function (p) { if (!nova && p && !aquecidas.has(p)) nova = p; });
+        if (!nova) return;
+        aquecidas.add(nova); nova.__aquecida = true;
+        if (descCss.get.call(nova.style).indexOf('display: none') >= 0) nova.style.cssText = ESCONDIDA;   // vira AQUECIDA
+        aquece();
+      });
+    }
+    op.paginasAtuais = op.paginas;
 
     /* em que página caiu o ponteiro: devolve 'esq', 'dir' ou null (fora da faixa) */
     function faixaDo(e) {
@@ -105,11 +185,11 @@
       }, true);
     }
 
-    var somLigado = true, ctx = null, arrastando = false;
+    var somLigado = true, arrastando = false;
     function tocaPapel() {
       if (!somLigado || menosMovimento()) return;
       try {
-        ctx = ctx || new (global.AudioContext || global.webkitAudioContext)();
+        var ctx = criaAudio();
         if (ctx.state === 'suspended') ctx.resume();
         var dur = 0.18, n = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
         for (var i = 0; i < n; i++) { var t = i / n; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * t) * (1 - t); }
@@ -124,12 +204,12 @@
     pf.on('changeState', function (e) {
       if (e.data === 'user_fold' || e.data === 'fold_corner') arrastando = true;
       if (e.data === 'flipping') tocaPapel();
-      if (e.data === 'read') { arrastando = false; ajustes.flippingTime = TEMPO; }
+      if (e.data === 'read') { arrastando = false; ajustes.flippingTime = TEMPO; aquece(); }
     });
 
     function atual() { return pf.getCurrentPageIndex(); }
     /* a troca sem animação nem sempre avisa: avisa aqui (aoVirar pode ser chamado duas vezes) */
-    function avisa() { if (op.aoVirar) global.setTimeout(function () { op.aoVirar(atual()); }, 0); }
+    function avisa() { aquece(); if (op.aoVirar) global.setTimeout(function () { op.aoVirar(atual()); }, 0); }
     function totalAgora() { return pf.getPageCount(); }
     /* a capa e a contracapa: a folha dura que vira é a primeira ou a última */
     function tempoPara(paraFrente) {
@@ -198,13 +278,20 @@
         .then(function () { travando = false; }, function () { travando = false; });
     }
 
+    aquece();
     return {
       biblioteca: pf,
       frente: frente,
       tras: tras,
       frenteTravando: frenteTravando,
-      vaPara: function (indice) { pf.turnToPage(Math.max(0, Math.min(total - 1, indice))); },   // sem animação: links, sumário, abas, busca
-      troca: function (paginas) { var i = pf.getCurrentPageIndex(); pf.updateFromHtml(paginas); total = paginas.length; if (pf.getCurrentPageIndex() !== i) pf.turnToPage(i); },
+      vaPara: function (indice) { pf.turnToPage(Math.max(0, Math.min(total - 1, indice))); aquece(); },   // sem animação: links, sumário, abas, busca
+      troca: function (paginas) {
+        var i = pf.getCurrentPageIndex();
+        registra(paginas); op.paginasAtuais = paginas;
+        pf.updateFromHtml(paginas); total = paginas.length;
+        if (pf.getCurrentPageIndex() !== i) pf.turnToPage(i);
+        aquece();
+      },
       pagina: function () { return pf.getCurrentPageIndex(); },
       total: function () { return pf.getPageCount(); },
       arrastando: function () { return arrastando; },
