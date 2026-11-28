@@ -1,9 +1,9 @@
-/* ===== Protocolo 4a ed - SISTEMA DE CLIMA =====
+/* ===== Protocolo 2.0 · O CLIMA =====
    tema/_ecCache, particulas (FX/fxTick), sussurros, motor de gatilhos (TRIG),
-   audio compartilhado (AUD/audBuild) e os seis elementos.
-   depende de data.js e de core.js (S, save, $, bandOf, ELM, curOf, maxVida...). */
+   audio compartilhado (AUD/audBuild) e os seis Riscos.
+   depende de data.js e de core.js (S, save, $, bandOf, RSC, curOf, maxVida...). */
 /* ---------- tema / efeitos ---------- */
-/* cor do elemento em cache: as partículas leem isto por frame, e getComputedStyle força reflow */
+/* cor do Risco em cache: as partículas leem isto por frame, e getComputedStyle força reflow */
 let _ecCache="#b8932f";
 function applyTheme(){const b=bandOf(S.ruido||0);
  document.body.dataset.el=S.risco||"";document.body.dataset.band=b;
@@ -14,12 +14,20 @@ function applyTheme(){const b=bandOf(S.ruido||0);
  document.body.classList.toggle("lowvida",mv>0&&vc<=Math.ceil(mv/3));
  document.body.classList.toggle("lowluc",curOf("luc")<=2);
  const g=$("h1g");if(g)g.textContent=S.risco?(" "+RSC(S.risco).g):"";
+ /* a ficha remontou (outra aba, outro estado): um sussurro que estava num vão do papel some na
+    hora se o vão deixou de existir. ele nunca fica por cima do que acabou de chegar */
+ const w=$("whisper");if(w&&w.classList.contains("on")&&w.classList.contains("papel")){const q=w.getBoundingClientRect();
+  if(!vaoLivre(q.left,q.top,q.width,q.height)){w.style.transition="none";w.classList.remove("on");void w.offsetWidth;w.style.transition="";}}
  _ecCache=(getComputedStyle(document.body).getPropertyValue("--ec")||"").trim()||"#b8932f";
  syncFX();}
 
 /* partículas */
 let FX={run:false,q:false,ps:[],last:0};
-function syncFX(){const b=bandOf(S.ruido||0);const want=!!S.risco&&b>0&&!S.ui.calm&&!document.hidden;
+/* a partida: o clima só monta depois que a ficha já pintou na tela. abrir a ficha e montar os
+   canvas de tela cheia no mesmo quadro passava de 50 ms */
+let CLIMA_PRONTO=false;
+rAF(()=>rAF(()=>setTimeout(()=>{CLIMA_PRONTO=true;if(typeof S!=="undefined")syncFX();},60)));
+function syncFX(){if(!CLIMA_PRONTO)return;const b=bandOf(S.ruido||0);const want=!!S.risco&&b>0&&!S.ui.calm&&!document.hidden;
  if(want&&!FX.run){FX.run=true;fxKick();}if(!want){FX.run=false;const cv=$("fx-canvas");if(cv){const x=cv.getContext&&cv.getContext("2d");if(x)x.clearRect(0,0,cv.width,cv.height);}}
  scopoSync();vazSync();ecoSync();ascSync();pacSync();gerSync();
  fxTrigSync();} /* por último: ele compara o retrato de antes com o estado já assentado */
@@ -56,8 +64,9 @@ document.addEventListener("visibilitychange",()=>syncFX());
 let _wt=null,_wsig="",_wh=null,_wEt=null;
 /* quem tem susB (obs, vaz, eco) sussurra conforme a banda; os outros mantêm o sus simples */
 function susOf(e,b){const B=e.susB;if(!B)return e.sus;return b<=2?B.lo:(b<=4?B.mid:B.hi);}
-function showWhisper(tx,l,tp){const w=$("whisper");if(!w)return;
- w.textContent=tx;w.style.left=l;w.style.top=tp;
+function showWhisper(tx,pos){const w=$("whisper");if(!w||!pos)return;
+ w.textContent=tx;w.style.left=Math.round(pos.x)+"px";w.style.top=Math.round(pos.y)+"px";
+ w.style.maxWidth=Math.round(pos.w)+"px";w.classList.toggle("papel",!!pos.papel);
  w.classList.remove("on");void w.offsetWidth;w.classList.add("on");
  clearTimeout(_wh);_wh=setTimeout(()=>w.classList.remove("on"),4200);}
 function whisperLoop(){const b=bandOf(S.ruido||0),e=RSC(S.risco);
@@ -68,7 +77,7 @@ function whisperLoop(){const b=bandOf(S.ruido||0),e=RSC(S.risco);
  const base=[0,55,40,28,20,14][b]*1000;
  /* o Ascensão é metronômico: intervalos quase idênticos, precisão de máquina */
  let delay=base*(e.id==="asc"?(.97+Math.random()*.06):(0.7+Math.random()*.6));
- if(e.id==="obs"&&b>=4)delay*=.6; /* no ápice do Observação eles se acumulam */
+ if(e.id==="obs"&&b>=4)delay*=.6; /* no topo do Observação eles se acumulam */
  if(e.id==="vaz")delay*=1.45; /* o Vazio é vagaroso: mais espaçado, nunca frenético */
  _wt=setTimeout(()=>{_wt=null;const lst=susOf(e,b);let tx=lst[Math.floor(Math.random()*lst.length)];
   const temNome=tx.indexOf("{nome}")>=0;
@@ -76,19 +85,19 @@ function whisperLoop(){const b=bandOf(S.ruido||0),e=RSC(S.risco);
   /* o Pacto fala claro; e frase com nome nunca é garatujada — sortear a palavra errada
      apagaria justamente o nome, que é o motivo de a frase existir */
   if(b>=4&&e.id!=="pac"&&!temNome&&Math.random()<.5){const ws=tx.split(" ");const i=Math.floor(Math.random()*ws.length);ws[i]=alien(ws[i]);tx=ws.join(" ");}
-  const l=(8+Math.random()*70)+"%",tp=(10+Math.random()*75)+"%";
-  showWhisper(tx,l,tp);
+  const pos=climLivre(240,58);   /* na mesa ou num vão do papel: nunca sobre número, campo ou regra */
+  showWhisper(tx,pos);
   whisperLoop(); /* reagenda o ciclo primeiro: ele limpa ecos pendentes */
   /* eco: o déjà vu do próprio sussurro — a mesma frase, no mesmo lugar, segundos depois */
   if(e.id==="eco"&&Math.random()<(b>=4?.5:.35))
-   _wEt=setTimeout(()=>{_wEt=null;if(S.risco==="eco"&&!S.ui.mute&&!S.ui.calm)showWhisper(tx,l,tp);},4600+Math.random()*4200);
+   _wEt=setTimeout(()=>{_wEt=null;if(S.risco==="eco"&&!S.ui.mute&&!S.ui.calm)showWhisper(tx,pos);},4600+Math.random()*4200);
   },delay);}
 
 /* ============ MOTOR DE GATILHOS — a ficha PERCEBE o que você faz ============
    os sussurros do whisperLoop são clima: caem no relógio, independem de você. estes são
    REAÇÃO: nascem de uma ação sua, e é daí que vem o susto — a ficha estava prestando atenção.
 
-   o motor é genérico. cada elemento declara TRIG[id] (frases por gatilho) e, se quiser,
+   o motor é genérico. cada Risco declara TRIG[id] (frases por gatilho) e, se quiser,
    TRIGFX[id] (efeito visual por gatilho). quem não declarar nada simplesmente não reage —
    e nem chega a instalar listener. hoje só o Germe preenche; obs/vaz/eco/asc/pac entram
    depois sem tocar em uma linha daqui.
@@ -104,7 +113,7 @@ const TRIGDEF={
  tabopen :{min:2,cd:20000},
  idle    :{min:2,cd:40000},
  click   :{min:3,cd:45000}};
-/* sem elemento, sem banda, calmo, movimento reduzido ou aba oculta: o motor nem existe.
+/* sem Risco, sem banda, calmo, movimento reduzido ou aba oculta: o motor nem existe.
    (mute NÃO entra: isto é texto na tela, não som — silenciar sussurros não cega a ficha) */
 const TRIGON=()=>!!(S.risco&&(TRIG[S.risco]||TRIGFX[S.risco])&&bandOf(S.ruido||0)>=1&&!S.ui.calm&&!RM()&&!document.hidden);
 let TG={bound:false,last:-1e9,cd:{},idleT:null,seed:null,act:0};
@@ -124,10 +133,10 @@ function fxTrigger(tipo,dados){
  let tx=pacTx(lst[Math.floor(Math.random()*lst.length)]); /* {nome} */
  if(tx.indexOf("{apagado}")>=0) /* só LÊ o trecho apagado para citá-lo; nunca o devolve ao campo */
   tx=tx.replace(/\{apagado\}/g,(((dados&&dados.txt)||"").trim().slice(0,20))||"aquilo");
- showWhisper(tx,(8+Math.random()*70)+"%",(10+Math.random()*75)+"%");
+ showWhisper(tx,climLivre(240,58));
  return true;}
 
-/* --- atividade do usuário: rearma o ocioso e avisa o elemento (o Germe usa para RECUAR) --- */
+/* --- atividade do usuário: rearma o ocioso e avisa o Risco (o Germe usa para RECUAR) --- */
 function trigAct(){TG.act=performance.now();
  const fx=TRIGFX[S.risco]&&TRIGFX[S.risco].act;if(fx&&TRIGON())fx();
  trigIdleArm();}
@@ -166,7 +175,7 @@ function fxTrigSync(){const on=TRIGON();
  const s={el:S.risco||"",b:bandOf(S.ruido||0),tab:(S.ui.tab||"")+(S.ui.sess?"|s":""),
   vida:curOf("vida"),fol:curOf("fol"),sin:curOf("sin"),luc:curOf("luc")};
  const p=TG.seed;TG.seed=s;
- if(!p||p.el!==s.el||!on)return; /* primeira leitura ou troca de elemento: só semeia */
+ if(!p||p.el!==s.el||!on)return; /* primeira leitura ou troca de Risco: só semeia */
  const rec=["vida","fol","sin","luc"].filter(k=>s[k]!==p[k]);
  /* carregar outra ficha, importar um JSON ou subir de nível mexe em várias coisas de uma vez.
     isso não é uma AÇÃO do jogador sobre a ficha: é outro estado. só semeia, sem reagir. */
@@ -177,20 +186,20 @@ function fxTrigSync(){const on=TRIGON();
   fxTrigger("resource",{rec:k,dir:s[k]<p[k]?-1:1,de:p[k],para:s[k]});}}
 
 /* ============ BASE COMPARTILHADA DO CLIMA — ClimateEffect ============
-   todo elemento de nível alto repete a mesma cerimônia: canvas próprio, cor do tema em
+   todo Risco de nível alto repete a mesma cerimônia: canvas próprio, cor do tema em
    cache, respeito à zona onde você está, desligamento por calmar/movimento reduzido, um
    passo por frame pendurado no fxTick e um teardown que não deixa timer, pixel nem som.
 
-   isso está escrito UMA vez, aqui. o elemento declara só o que é dele — a geometria, os
+   isso está escrito UMA vez, aqui. o Risco declara só o que é dele — a geometria, os
    sussurros, os sons, as reações do TRIG — e herda as seis regras de graça:
 
    1. o canvas é montado, redimensionado e destruído pela base (mount/resize/tear);
    2. a cor do tema sai do _ecCache, nunca de getComputedStyle por frame (climCor);
    3. a zona ativa é sagrada — raio em volta do cursor + retângulo do campo em foco, e
       geometria nenhuma pode cobri-la (climForbPt / climForbBox / climFocusZone);
-   4. body.calm e prefers-reduced-motion desligam o elemento inteiro (active);
+   4. body.calm e prefers-reduced-motion desligam o Risco inteiro (active);
    5. o passo por frame entra pelo loop único do fxTick — ninguém abre rAF próprio (tickAll);
-   6. sair do elemento limpa canvas, timers e decai o áudio (tear + audOff).
+   6. sair do Risco limpa canvas, timers e decai o áudio (tear + audOff).
 
    as três funções livres da regra 3 recebem o PORTADOR do estado em vez de usarem `this`:
    assim o Pacto, que ainda está no formato antigo, já consome a mesma regra sem precisar
@@ -227,22 +236,69 @@ function climCor(k,a,fb){fb=fb||"#b8932f";
  let n=parseInt(v,16);if(isNaN(n))n=parseInt(fb.replace("#",""),16);
  return `rgba(${Math.round(((n>>16)&255)*k)},${Math.round(((n>>8)&255)*k)},${Math.round((n&255)*k)},${a})`;}
 
-/* o = {id, cv, zr, pad, fb, timers, state, mount, tear, band, step, draw, aud} — só `id`,
+/* ============ O PAPEL E A MESA (2.0) ============
+   o papel é opaco e a mesa é a casa do clima. o que mora atrás dos blocos (o olho, os buracos,
+   as engrenagens, as estrelas) procura a mesa, em volta do papel. o que passa por cima (a mão,
+   a tinta, os registros, os vincos) é tinta escura no papel claro: onde o efeito acendia luz,
+   no papel ele escurece com tinta. e nada disso cai sobre um número, um campo ou uma regra. */
+let _pp=null,_ppT=-1e9;
+function papel(){const n=performance.now();
+ if(!_pp||n-_ppT>400){_ppT=n;const e=$("papel"),r=e?e.getBoundingClientRect():null;
+  _pp=r&&r.width>0?{l:r.left,r:r.right,t:r.top,b:r.bottom}:{l:innerWidth,r:innerWidth,t:0,b:0};}
+ return _pp;}
+addEventListener("resize",()=>{_ppT=-1e9;},{passive:true});
+/* as faixas da mesa à esquerda e à direita do papel; só contam as que têm largura */
+function mesaFaixas(min){const p=papel(),W=innerWidth;
+ return [{l:0,r:Math.max(0,p.l)},{l:Math.min(W,p.r),r:W}].filter(f=>f.r-f.l>=(min||24));}
+/* um x qualquer da mesa; sem mesa (celular), um x qualquer da tela */
+function xMesa(){const F=mesaFaixas();if(!F.length)return Math.random()*innerWidth;
+ const f=F[Math.floor(Math.random()*F.length)];return f.l+Math.random()*(f.r-f.l);}
+/* empurra o centro de uma forma de raio R para a mesa, do lado mais perto: ela aparece
+   inteira na faixa, ou ao menos pela metade, encostada na beira do papel */
+function naMesa(x,R){const p=papel(),W=innerWidth,fe=p.l,fd=W-p.r;
+ if(Math.max(fe,fd)<24)return x;
+ if(x<p.l-R*.05||x>p.r+R*.05)return x;
+ const esq=fd<24||(fe>=24&&x-p.l<p.r-x);
+ return esq?Math.min(p.l-R*.05,Math.max(fe*.5,p.l-R*.9)):Math.max(p.r+R*.05,Math.min(p.r+fd*.5,p.r+R*.9));}
+/* a tinta de cada Risco: a cor dele escurecida até passar de 4,5:1 sobre o papel */
+const ECT={obs:"#6b5208",eco:"#25594c",vaz:"#3a4a72",asc:"#8a2c1c",pac:"#8a1c31",ger:"#3b6420"};
+function climTinta(a){const n=parseInt((ECT[S.risco]||"#161513").slice(1),16);
+ return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;}
+/* um lugar livre para um texto curto: a mesa, quando ela tem largura; senão um vão do papel
+   sem número, sem campo, sem rótulo e sem texto de regra. sem lugar, devolve null e o texto
+   simplesmente não aparece desta vez */
+const VAO=".dossie,#mainview,#sessview,.grade,.panel,.borda";
+function vaoLivre(x,y,w,h){
+ for(let i=0;i<=4;i++)for(let j=0;j<=2;j++){
+  const el=document.elementFromPoint(x+w*i/4,y+h*j/2);
+  if(!el||!el.matches(VAO))return false;}
+ return true;}
+function climLivre(w,h){const H=innerHeight;
+ const F=mesaFaixas(Math.min(w,170)+16);
+ if(F.length){const f=F[Math.floor(Math.random()*F.length)],ww=Math.min(w,f.r-f.l-16);
+  return {x:f.l+8+Math.random()*Math.max(0,f.r-f.l-16-ww),y:H*(.14+Math.random()*.7),w:ww,papel:false};}
+ const W=innerWidth,ww=Math.min(w,W-24);
+ for(let k=0;k<30;k++){const x=12+Math.random()*Math.max(1,W-ww-24),y=H*(.1+Math.random()*.78);
+  if(vaoLivre(x,y,ww,h))return {x,y,w:ww,papel:true};}
+ return null;}
+
+/* o = {id, cv, cv2, zr, pad, fb, timers, state, mount, tear, band, step, draw, aud}
+   cv2 é a segunda camada, POR CIMA do papel: só para tinta que contorna o texto sem cobri-lo — só `id`,
    `cv` e os ganchos step/draw são obrigatórios; o resto tem padrão */
 class ClimateEffect{
  constructor(o){
-  this.h=o;this.id=o.id;this.cvid=o.cv;
+  this.h=o;this.id=o.id;this.cvid=o.cv;this.cv2id=o.cv2||null;this.cx2=null;this.cv2=null;this.sujo2=false;
   this.zr=o.zr||110;this.pad=o.pad||24;this.fb=o.fb||"#b8932f";
   this.tk=o.timers||[];this.aud=o.aud||null;
   this.cv=null;this.cx=null;this.W=0;this.H=0;this.on=false;this.dirty=false;
   this.mx=-1e4;this.my=-1e4;this.mt=-1e9;this.fz=null;this.fzt=0;this.lt=0;
-  Object.assign(this,o.state||{});  /* o estado que é só do elemento mora no mesmo objeto */
-  /* o cursor: um listener por elemento, mudo enquanto ele estiver desligado */
+  Object.assign(this,o.state||{});  /* o estado que é só do Risco mora no mesmo objeto */
+  /* o cursor: um listener por Risco, mudo enquanto ele estiver desligado */
   addEventListener("mousemove",e=>{if(!this.on)return;
    this.mx=e.clientX;this.my=e.clientY;this.mt=performance.now();},{passive:true});
   ClimateEffect.all.push(this);}
 
- /* regra 4 — sem elemento, sem banda, calmo, movimento reduzido ou aba oculta: não existe */
+ /* regra 4 — sem Risco, sem banda, calmo, movimento reduzido ou aba oculta: não existe */
  active(min){return S.risco===this.id&&bandOf(S.ruido||0)>=(min||1)&&!S.ui.calm&&!RM()&&!document.hidden;}
  forb(x,y){return climForbPt(this,x,y);}
  forbBox(q){return climForbBox(this,q);}
@@ -250,14 +306,18 @@ class ClimateEffect{
 
  /* regra 1 — o canvas dedicado */
  resize(){const cv=this.cv;if(!cv)return;
-  this.W=cv.width=innerWidth;this.H=cv.height=innerHeight;this.dirty=true;}
+  this.W=cv.width=innerWidth;this.H=cv.height=innerHeight;this.dirty=true;
+  if(this.cv2){this.cv2.width=innerWidth;this.cv2.height=innerHeight;}}
  mount(){const cv=$(this.cvid);if(!cv||!cv.getContext)return false;
-  this.cv=cv;this.cx=cv.getContext("2d");if(!this.cx)return false;this.resize();return true;}
- /* regra 6 — nada sobra: timers, o estado do elemento, o canvas limpo e o som decaindo */
+  this.cv=cv;this.cx=cv.getContext("2d");if(!this.cx)return false;
+  if(this.cv2id){const c2=$(this.cv2id);this.cv2=c2&&c2.getContext?c2:null;this.cx2=this.cv2?this.cv2.getContext("2d"):null;}
+  this.resize();return true;}
+ /* regra 6 — nada sobra: timers, o estado do Risco, o canvas limpo e o som decaindo */
  tear(){for(const k of this.tk){clearTimeout(this[k]);this[k]=null;}
   if(this.h.tear)this.h.tear();
   this.dirty=false;this.fz=null;
   if(this.cx)this.cx.clearRect(0,0,this.W,this.H);
+  if(this.cx2){this.cx2.clearRect(0,0,this.W,this.H);this.sujo2=false;}
   this.audOff();}
 
  /* regra 5 — um passo por frame, chamado pelo fxTick. nenhum rAF nasce aqui */
@@ -267,9 +327,9 @@ class ClimateEffect{
   const dt=Math.min(60,t-(this.lt||t));this.lt=t;
   if(t-this.fzt>320){this.fzt=t;this.fz=climFocusZone(this.pad);}
   if(this.h.step)this.h.step(dt,t);
-  if(this.dirty){this.dirty=false;if(this.h.draw)this.h.draw(this.cx);}}
+  if(this.dirty){this.dirty=false;if(this.h.draw)this.h.draw(this.cx,this.cx2);}}
 
- /* ligar/desligar: a troca de elemento passa por aqui e só por aqui */
+ /* ligar/desligar: a troca de Risco passa por aqui e só por aqui */
  sync(){const on=this.active(1);
   if(on!==this.on){this.on=on;
    if(on){if(!this.mount()){this.on=false;return;}
@@ -293,14 +353,14 @@ class ClimateEffect{
   if(!AUD[A.flag]){AUD[A.flag]=true;AUD[A.timer]=setTimeout(A.tick,A.first());}}
 }
 ClimateEffect.all=[];
-/* o loop único: o fxTick chama isto uma vez por frame e cada elemento ligado dá o seu passo */
+/* o loop único: o fxTick chama isto uma vez por frame e cada Risco ligado dá o seu passo */
 ClimateEffect.tickAll=function(t){for(const e of ClimateEffect.all)e.tick(t);};
 
 /* ============ HELPERS DE TEXTO COMPARTILHADOS ============
    o texto MORTO da ficha: rótulos, títulos e dicas que não têm campo dentro e que você não
    está usando agora. o Eco soluça em cima deles; a Observação registra que você os encarou.
    os critérios são os do antigo flashPick — o predicado ficou separado do sorteio porque a
-   Observação precisa validar UM elemento (o que está sob o cursor) em vez de sortear entre
+   Observação precisa validar UM nó (o que está sob o cursor) em vez de sortear entre
    todos, e o que ela quer é justamente o que está sob o cursor. */
 const TXSEL=".hx,.panel h2,.hint,label";
 function txMorto(el){
@@ -324,7 +384,7 @@ function bgOf(el){for(let n=el;n&&n!==document.documentElement;n=n.parentElement
  return getComputedStyle(document.body).backgroundColor||"#0f0d0b";}
 
 /* --- a presença: Web Audio, só depois de um gesto do usuário e com o mute desligado ---
-   o contexto é compartilhado; cada elemento tem suas próprias vozes, todas em ganho 0 */
+   o contexto é compartilhado; cada Risco tem suas próprias vozes, todas em ganho 0 */
 /* ajn/jon/jtimer: o barramento ANGELICAL do Ascensão. ele é irmão do agn (o industrial) e não
    substituto — os dois existem ao mesmo tempo no grafo, e quem decide quanto de cada um se
    ouve é a Perfeição, num crossfade (ver ascAudSync) */
@@ -345,7 +405,7 @@ function audBuild(){if(AUD.ctx)return true;
   for(const hz of [44,44.6]){const v=c.createOscillator();v.type="sine";v.frequency.value=hz;v.connect(vg);v.start();}
   /* ===== ASCENSÃO, EIXO RUÍDO — O INFERNO INDUSTRIAL =====
      o zumbido frio de rede elétrica que morava aqui saiu: ele era a máquina LIGADA, e o que o
-     elemento pede agora é a máquina SOB CARGA. um E1 grave em serra + a quinta em quadrada
+     Risco pede agora é a máquina SOB CARGA. um E1 grave em serra + a quinta em quadrada
      passam por um waveshaper (tanh) e saem por um passa-baixa ressonante — é a distorção que
      dá o peso de guitarra industrial; oscilador limpo soa a sintetizador, não a equipamento.
      por cima, o grão metálico (serra estreitada em 1,85kHz), que é o aço da coisa */
@@ -440,7 +500,7 @@ function audSync(want,b){
  try{AUD.ogain.gain.setTargetAtTime(b>=5?.006:0,AUD.ctx.currentTime,2);}catch(e){}
  if(!AUD.on){AUD.on=true;audBreath();}}
 
-/* ============ ESCOPOFOBIA — elemento Observação ============
+/* ============ ESCOPOFOBIA — Risco Observação ============
    o Vazio SUBTRAI, o Germe INVADE. a Observação faz uma coisa só, e é a mais simples de todas:
    ela OLHA. o piloto antigo pedia desculpa por isso — um borrão CSS a 12% de opacidade, quase
    invisível de propósito. agora o olho é o PROTAGONISTA, geometria de verdade em canvas
@@ -477,12 +537,12 @@ const OEYE=[0,.085,.10,.12,.145,.17];    /* meia-largura do olho em fração de 
 const OALF=[0,.42,.55,.7,.86,1];         /* e o quanto ele se deixa ver por dentro */
 const OREG=6;                            /* registros simultâneos */
 
-const OBS=new ClimateEffect({id:"obs",cv:"fx-eye",zr:110,pad:24,
+const OBS=new ClimateEffect({id:"obs",cv:"fx-eye",cv2:"fx-tinta",zr:110,pad:24,
  state:{ex:0,ey:0,r:0,r0:0,pup:.4,hip:1,hipD:1,lid:1,bl:-1,seed:Math.random()*97,init:false,
   stg:0,stgx:0,stgy:0,stgf:0,stgL:-1e9,       /* o centro do palco */
   regs:[],hEl:null,hAcc:0,hT:0,               /* o registro */
   fls:[],gl:null,glL:-1e9,                    /* o flash e o vidro */
-  lidP:0,lidD:120,lidN:-1,lidOn:false},       /* a pálpebra do ápice */
+  lidP:0,lidD:120,lidN:-1,lidOn:false},       /* a pálpebra do topo */
  mount(){OBS.init=false;OBS.lidN=-1;},
  tear(){OBS.regs.length=0;OBS.fls.length=0;OBS.gl=null;
   OBS.hEl=null;OBS.hAcc=0;OBS.stg=0;OBS.stgf=0;OBS.bl=-1;OBS.lid=1;
@@ -496,7 +556,7 @@ const OBS=new ClimateEffect({id:"obs",cv:"fx-eye",zr:110,pad:24,
 function obsStep(dt,t){
  const b=bandOf(S.ruido||0);
  OBS.r0=Math.min(OBS.W,OBS.H)*OEYE[b];
- if(!OBS.init){OBS.init=true;OBS.ex=OBS.W*.5;OBS.ey=OBS.H*.45;OBS.r=OBS.r0*.55;OBS.dirty=true;}
+ if(!OBS.init){OBS.init=true;OBS.ex=naMesa(OBS.W*.5,OBS.r0*.55);OBS.ey=OBS.H*.45;OBS.r=OBS.r0*.55;OBS.dirty=true;}
  /* enquanto a pálpebra corre ela é a ÚNICA coisa na tela: piscar é não ver nada */
  if(OBS.lidP>0){OBS.lidP+=dt;OBS.dirty=true;
   if(OBS.lidP>=OBS.lidD){OBS.lidP=0;obsLidOff();}
@@ -525,7 +585,7 @@ function obsAlvo(){const W=OBS.W,H=OBS.H;
  const d=obsRaio()*1.03;
  const x=Math.max(-OBS.r*.35,Math.min(W+OBS.r*.35,OBS.mx+dx/l*d));
  const y=Math.max(-OBS.r*.3,Math.min(H+OBS.r*.3,OBS.my+dy/l*d));
- return [x,y];}
+ return [naMesa(x,OBS.r),y];}   /* o corpo dele mora na mesa, em volta do papel */
 /* a rede da regra 3, e ela NÃO amortece: você pode pular com o mouse para cima dele, e o campo
    em foco pode nascer embaixo dele — nos dois casos a caixa é projetada para fora no mesmo
    frame. empurrão suave aqui seria uma exceção, e a regra 3 não tem exceção. o ângulo é
@@ -553,7 +613,7 @@ function obsOlhoStep(dt,t,parado){
  let gx,gy,k,tr;
  if(OBS.stg>0&&!OBS.stgf){gx=OBS.stgx;gy=OBS.stgy;k=.0011;tr=OBS.r0*1.85;} /* centro do palco */
  else if(OBS.stgf){const a=obsAlvo();gx=a[0];gy=a[1];k=.0034;tr=OBS.r0;}   /* você voltou: recua */
- else if(parado){gx=OBS.W*.5;gy=OBS.H*.45;k=.00036;tr=OBS.r0*1.14;}        /* encara de frente */
+ else if(parado){gx=naMesa(OBS.W*.5,OBS.r0*1.14);gy=OBS.H*.45;k=.00036;tr=OBS.r0*1.14;}        /* encara de frente */
  else{const a=obsAlvo();gx=a[0];gy=a[1];k=.00168;tr=OBS.r0;}
  const kk=Math.min(1,k*dt);
  const nx=OBS.ex+(gx-OBS.ex)*kk,ny=OBS.ey+(gy-OBS.ey)*kk;
@@ -793,7 +853,7 @@ function obsRegDraw(c,g){
  const q=g.q,L=Math.min(18,(q.r-q.l)*.28,(q.b-q.t)*1.2)*g.t;
  if(L<1.5)return;
  const P=3,l=q.l-P,r=q.r+P,tp=q.t-P,bt=q.b+P;
- c.strokeStyle=OBS.cor(1,Math.min(1,.38*g.a));c.lineWidth=1;
+ c.strokeStyle=climTinta(Math.min(1,.5*g.a));c.lineWidth=1;
  c.beginPath();
  c.moveTo(l,tp+L);c.lineTo(l,tp);c.lineTo(l+L,tp);
  c.moveTo(r-L,tp);c.lineTo(r,tp);c.lineTo(r,tp+L);
@@ -821,9 +881,9 @@ function obsFlsStep(dt){
 function obsFlsDraw(c,f){
  const a=Math.sin(Math.PI*Math.min(1,f.t));if(a<=.02)return;
  const q=f.q,w=q.r-q.l,h=q.b-q.t;
- c.strokeStyle=OBS.cor(1,Math.min(1,.6*a));c.lineWidth=1.4;
+ c.strokeStyle=climTinta(Math.min(1,.6*a));c.lineWidth=1.4;
  c.strokeRect(q.l-1.5,q.t-1.5,w+3,h+3);
- c.strokeStyle=OBS.cor(.75,Math.min(1,.18*a));c.lineWidth=4;
+ c.strokeStyle=climTinta(Math.min(1,.16*a));c.lineWidth=4;
  c.strokeRect(q.l-3.5,q.t-3.5,w+7,h+7);}
 
 /* ---------- camada 4: O VIDRO ---------- */
@@ -868,8 +928,8 @@ function obsFuro(c){
  c.restore();}
 
 /* ---------- camada 5: O PISCAR ---------- */
-/* só no ápice, e raro. a classe sobe o canvas acima da ficha inteira por ~120ms — é o único
-   momento em que este elemento fica na frente de alguma coisa, e ele devolve na hora */
+/* só no topo, e raro. a classe sobe o canvas acima da ficha inteira por ~120ms — é o único
+   momento em que este Risco fica na frente de alguma coisa, e ele devolve na hora */
 function obsLidOff(){if(OBS.lidOn){OBS.lidOn=false;document.body.classList.remove("obs-lid");}}
 function obsLidTenta(t,b){
  if(b<5||OBS.lidP>0)return;
@@ -905,7 +965,7 @@ function obsPalco(){
   const q=[[W*.26,H*.28],[W*.74,H*.28],[W*.26,H*.72],[W*.74,H*.72]];
   let bs=-1e9;   /* a folga pode ser negativa e ainda ser a MELHOR: ele muda de canto de todo jeito */
   for(const p of q){const s=obsLivre(p[0],p[1],R);if(s>bs){bs=s;x=p[0];y=p[1];}}}
- OBS.stgx=x;OBS.stgy=y;OBS.stg=4200+Math.random()*3200;OBS.stgf=0;
+ OBS.stgx=naMesa(x,R);OBS.stgy=y;OBS.stg=4200+Math.random()*3200;OBS.stgf=0;
  OBS.stgL=performance.now();OBS.dirty=true;}
 function obsStgStep(dt,t,b,parado){
  if(OBS.stg>0){OBS.stg-=dt*(OBS.stgf?3.5:1);
@@ -951,16 +1011,18 @@ TRIGFX.obs={idle:obsIdle,act:obsAct,erase:obsRegErase,resource:obsPisca,
  click:obsFlash,noiseup:obsSurto};
 
 /* ---------- a repintura ---------- */
-function obsDraw(c){
+function obsDraw(c,c2){
  c.clearRect(0,0,OBS.W,OBS.H);
+ /* a tinta por cima do papel: só repinta enquanto há registro ou flash (e uma vez para limpar) */
+ if(c2&&(OBS.sujo2||OBS.regs.length||OBS.fls.length)){c2.clearRect(0,0,OBS.W,OBS.H);OBS.sujo2=false;
+  if(!OBS.lidOn){for(const g of OBS.regs)if(!g.blk){obsRegDraw(c2,g);OBS.sujo2=true;}
+   for(const f of OBS.fls){obsFlsDraw(c2,f);OBS.sujo2=true;}}}
  if(OBS.lidOn){ /* a pálpebra: alpha sobe e cai em poucos frames, e nada mais existe */
   const p=Math.min(1,OBS.lidP/OBS.lidD);
   c.fillStyle=`rgba(0,0,0,${Math.sin(Math.PI*p).toFixed(3)})`;
   c.fillRect(0,0,OBS.W,OBS.H);return;}
  if(OBS.gl){obsGlintDraw(c);obsFuro(c);}   /* o furo só alcança o vidro, e é essa a intenção */
- for(const g of OBS.regs)if(!g.blk)obsRegDraw(c,g);
- obsOlhoDraw(c);
- for(const f of OBS.fls)obsFlsDraw(c,f);}
+ obsOlhoDraw(c);}
 
 /* sair da Observação (ou calmar) apaga canvas, registros, vidro, a classe da pálpebra e o som.
    o túnel de névoa restante é CSS por data-el, então ele fecha sozinho */
@@ -969,7 +1031,7 @@ function scopoSync(){const b=bandOf(S.ruido||0),on=OBS.active(1);
  OBS.sync();
  audSync(on&&b>=4&&!S.ui.mute,b);}
 
-/* ============ HORROR CÓSMICO — elemento Vazio ============
+/* ============ HORROR CÓSMICO — Risco Vazio ============
    onde a escopofobia ACRESCENTA (um olho, um vulto, uma frase a mais), o Vazio SUBTRAI. e
    agora subtrai de verdade, em seis camadas que conversam entre si:
 
@@ -993,7 +1055,7 @@ function scopoSync(){const b=bandOf(S.ruido||0),on=OBS.active(1);
 
    o esvaecimento dos painéis por banda continua sendo CSS puro (grátis) — e é justamente ele
    que deixa o canvas, que fica ATRÁS da interface, aparecer por trás dos painéis. o gate do
-   elemento é a regra 4 da base, sem cópia local: VAZ é o ClimateEffect do Vazio. */
+   Risco é a regra 4 da base, sem cópia local: VAZ é o ClimateEffect do Vazio. */
 const vazModal=()=>$("modal").classList.contains("on");
 
 const VHOL=[0,1,1,2,3,5];              /* buracos simultâneos por banda */
@@ -1039,6 +1101,8 @@ function vazBuraco(b,jaCrescido){const W=VAZ.W,H=VAZ.H,r=Math.random;
  if(b<=2){const cx=r()<.5,cy=r()<.5;      /* um canto, e ele quase não anda */
   x=cx?R*.55:W-R*.55;y=cy?R*.6:H-R*.6;
   vx=(cx?1:-1)*(.002+r()*.003);vy=(cy?1:-1)*(.002+r()*.002);}
+ else if(mesaFaixas(R).length){            /* com mesa: atravessa a faixa dela, de cima a baixo */
+  x=xMesa();const dc=r()<.5;y=dc?-R*.4:H+R*.4;vx=(r()-.5)*.004;vy=(dc?1:-1)*(.009+r()*.011);}
  else{const e=Math.floor(r()*4);          /* de uma borda, avançando para o miolo */
   if(e===0)     {x=-R*.4;      y=H*(.1+r()*.8);vx= .009+r()*.011;vy=(r()-.5)*.006;}
   else if(e===1){x=W+R*.4;     y=H*(.1+r()*.8);vx=-.009-r()*.011;vy=(r()-.5)*.006;}
@@ -1079,7 +1143,7 @@ function vazEngolir(){if(!VAZ.hl.length||!FX.ps.length)return;
    if(d<h.r*.46){p.s*=.86;p.op*=.8;              /* cruzou o horizonte: escala→0 e apaga */
     if(p.s<.7||d<h.r*.18)p.life=p.max;}
    break;}}}
-/* preto absoluto no miolo; o horizonte não tem linha, tem degradê. o anel na cor do elemento
+/* preto absoluto no miolo; o horizonte não tem linha, tem degradê. o anel na cor do Risco
    é o pouco que ainda circula na beirada, e só existe quando o buraco já é grande */
 function vazBuracoDraw(c,h){const R=h.r;if(R<1.2)return;
  const g=c.createRadialGradient(h.x,h.y,0,h.x,h.y,R);
@@ -1098,7 +1162,7 @@ function vazBuracoDraw(c,h){const R=h.r;if(R<1.2)return;
 /* pontos PARADOS: não cintilam, não derivam. é a imobilidade que os torna errados */
 function vazSemear(n,extra){const r=Math.random;
  if(!extra)VAZ.st.length=0;
- for(let i=0;i<n;i++)VAZ.st.push({x:r()*VAZ.W,y:r()*VAZ.H,s:.6+r()*1.5,a:.18+r()*.5,al:1,d:0,up:0});
+ for(let i=0;i<n;i++)VAZ.st.push({x:xMesa(),y:r()*VAZ.H,s:.6+r()*1.5,a:.18+r()*.5,al:1,d:0,up:0});
  VAZ.dirty=true;}
 function vazCeuStep(dt,b){const n=VSTR[b];
  let viv=0;for(const s of VAZ.st)if(!s.d)viv++;
@@ -1108,7 +1172,7 @@ function vazCeuStep(dt,b){const n=VSTR[b];
   const c=[];for(const s of VAZ.st)if(!s.d)c.push(s);
   c[Math.floor(Math.random()*c.length)].d=1;}
  if(VAZ.st.length<n&&Math.random()<.00002*dt){const r=Math.random;
-  VAZ.st.push({x:r()*VAZ.W,y:r()*VAZ.H,s:.6+r()*1.5,a:.18+r()*.5,al:0,d:0,up:1});VAZ.dirty=true;}
+  VAZ.st.push({x:xMesa(),y:r()*VAZ.H,s:.6+r()*1.5,a:.18+r()*.5,al:0,d:0,up:1});VAZ.dirty=true;}
  for(let i=VAZ.st.length-1;i>=0;i--){const s=VAZ.st[i];
   if(s.d){s.al-=dt*.0016;VAZ.dirty=true;   /* fade curto: em ~0,6s ela nunca esteve ali */
    if(s.al<=0)VAZ.st.splice(i,1);}
@@ -1226,7 +1290,7 @@ function vazSubSched(){clearTimeout(VAZ.subT);VAZ.subT=null;
 /* ---------- camada 5: O SILÊNCIO QUE CORTA ---------- */
 const vazLvl=b=>b>=5?.014:.009;
 /* na banda 5 o corte é ABSOLUTO — zero, silêncio de verdade. abaixo dela o drone só afunda:
-   some do consciente, mas o ar continua ali, e é por isso que o ápice pesa tanto mais */
+   some do consciente, mas o ar continua ali, e é por isso que o topo pesa tanto mais */
 const vazDip=b=>b>=5?0:vazLvl(b)*.16;
 /* o nível que o audSync da base persegue. um syncFX no meio de um corte (qualquer clique
    dispara um) devolveria o drone antes da hora: por isso o corte e o abafamento entram AQUI,
@@ -1282,7 +1346,7 @@ function vazSurto(){if(!VAZ.on)return;
 /* --- O TELETRANSPORTE CURTO: uma coisa muda de lugar, mas NUNCA sob o olhar direto. só
    quando a janela perde o foco, ou quando o cursor está longe e parado há um tempo. você
    volta e algo não está mais onde estava — e não há como provar que estava.
-   (a aba OCULTA já desmonta o elemento inteiro pela regra 4, então voltar para ela reencontra
+   (a aba OCULTA já desmonta o Risco inteiro pela regra 4, então voltar para ela reencontra
    um céu outro de qualquer jeito; o ajuste fino aqui é para a janela que perde o foco sem
    esconder a aba, que é o caso em que o céu de antes continua na sua frente) --- */
 function vazTeleport(){
@@ -1292,14 +1356,14 @@ function vazTeleport(){
  const olhando=(x,y)=>!longe&&Math.hypot(x-VAZ.mx,y-VAZ.my)<R*2.6;
  const peq=[];for(const h of VAZ.hl)if(h.r>4&&h.r<VHR[bandOf(S.ruido||0)]*.7&&!olhando(h.x,h.y))peq.push(h);
  if(peq.length&&Math.random()<.3){const o=peq[Math.floor(Math.random()*peq.length)];
-  for(let k=0;k<8;k++){const x=W*(.08+Math.random()*.84),y=H*(.1+Math.random()*.8);
+  for(let k=0;k<8;k++){const x=xMesa(),y=H*(.1+Math.random()*.8);
    if(olhando(x,y)||VAZ.forbBox({l:x-o.r,r:x+o.r,t:y-o.r,b:y+o.r}))continue;
    o.x=o.px=x;o.y=o.py=y;VAZ.tp=now;VAZ.dirty=true;return;}
   return;}
  const st=[];for(const s of VAZ.st)if(!s.d&&!olhando(s.x,s.y))st.push(s);
  if(!st.length)return;
  const s=st[Math.floor(Math.random()*st.length)];
- for(let k=0;k<8;k++){const x=Math.random()*W,y=Math.random()*H;
+ for(let k=0;k<8;k++){const x=xMesa(),y=Math.random()*H;
   if(olhando(x,y)||VAZ.forb(x,y))continue;
   s.x=x;s.y=y;VAZ.tp=now;VAZ.dirty=true;return;}}
 addEventListener("blur",vazTeleport,{passive:true});
@@ -1355,29 +1419,29 @@ function vazSync(){const b=bandOf(S.ruido||0),on=VAZ.active(1);
  if(!som){VAZ.cut=0;VAZ.muf=0;}      /* sem som, o corte e o abafamento não ficam pendurados */
  VAZ.audSync(som,b);}
 
-/* ============ DÉJÀ VU — elemento Eco ============
+/* ============ DÉJÀ VU — Risco Eco ============
    o Eco repete. só que repetir no relógio é clima, não déjà vu: déjà vu é quando VOCÊ faz uma
    coisa e ela volta. agora ele funciona assim, em cinco camadas:
 
    1. A DUPLA-VISÃO — camada constante num canvas próprio, ATRÁS da ficha: o rastro fantasma do
       seu próprio cursor, meio segundo atrasado e desenhado DUAS vezes fora de registro — uma
-      dupla exposição do seu olhar. cresce em alcance e em presença com a banda, e some perto do
+      dupla impressão do seu olhar. cresce em alcance e em presença com a banda, e some perto do
       campo em que você está escrevendo: ela repete o resto da tela, nunca você.
    2. O FANTASMA DO APAGADO — o que você digitou e apagou reaparece em outro lugar. antes caía
       num timer solto de 30-60s, mesmo já existindo um buffer que capturava o apagão no instante
       exato; agora nasce do gatilho `erase`, na hora, com chance que sobe por banda (15% / 30% /
       55%). o timer continua atrás, mais raro, para quem passa a sessão inteira sem apagar nada.
    3. O SOLUÇO — um texto morto salta 220ms e volta ao lugar.
-   4. O MICRO-LOOP E A CICATRIZ — um elemento repete o próprio movimento 3× e trava. ficar parado
+   4. O MICRO-LOOP E A CICATRIZ — um nó repete o próprio movimento 3× e trava. ficar parado
       alimenta o loop ("você parou, e o tempo volta a se repetir"); voltar a agir o CORTA antes da
       hora — você escapa. e onde um loop deu ao menos uma volta inteira fica um vinco duplicado,
-      fino, que não sai enquanto a aba estiver aberta: loop de novo no MESMO elemento sobrepõe
+      fino, que não sai enquanto a aba estiver aberta: loop de novo no MESMO nó sobrepõe
       outra linha, mais densa, como a mancha do Pacto. é EFÊMERA — vive só nesta aba do
       navegador, não entra em S nem no localStorage.
    5. O ECO SONORO — um tom que volta 3-4 vezes, cada vez mais fraco e mais atrasado.
 
    tudo é sobreposição efêmera — nada aqui escreve em campo, dispara oninput ou toca em S.
-   o gate do elemento é a regra 4 da base: ECO é o ClimateEffect do Eco, e ecoOn é o atalho que
+   o gate do Risco é a regra 4 da base: ECO é o ClimateEffect do Eco, e ecoOn é o atalho que
    as camadas de DOM (soluço, fantasma, loop) usam para pedir uma banda mínima maior. */
 const ecoOn=min=>S.risco==="eco"&&bandOf(S.ruido||0)>=(min||1)&&!S.ui.calm&&!RM()&&!document.hidden;
 const ecoModal=()=>$("modal").classList.contains("on");
@@ -1387,12 +1451,12 @@ const ECAL=[0,.15,.21,.29,.38,.50];  /* e o quanto ele se deixa ver */
 const EGCH=[0,0,0,.15,.30,.55];      /* chance de o fantasma vir NA HORA em que você apagou */
 const ECOSEL=".panel h2,.tabs button,label";  /* o que pode entrar em loop — e cicatrizar */
 
-const ECO=new ClimateEffect({id:"eco",cv:"fx-echo",zr:104,pad:22,
+const ECO=new ClimateEffect({id:"eco",cv:"fx-echo",cv2:"fx-tinta",zr:104,pad:22,
  state:{tr:[],mk:[],bst:0,fade:0,vd:700,lx:-1e4,ly:-1e4,sy:-1},
  mount(){ECO.tr.length=0;ECO.fade=0;ECO.bst=0;ECO.lx=ECO.mx;ECO.ly=ECO.my;ECO.dirty=true;},
  /* regra 6 — nada sobra: nem rastro, nem classe de loop pendurada num nó de verdade. as
     cicatrizes NÃO morrem aqui: calmar e movimento reduzido só as escondem (o canvas inteiro
-    sai por CSS), e quem as apaga de fato é a troca de elemento, lá no ecoSync */
+    sai por CSS), e quem as apaga de fato é a troca de Risco, lá no ecoSync */
  tear(){ECO.tr.length=0;ECO.bst=0;ECO.fade=0;ecoLoopClear();},
  step:ecoStep,draw:ecoDraw});
 
@@ -1420,10 +1484,10 @@ function ecoStep(dt,t){
  let mortos=0;for(const p of ECO.tr){p.t+=dt;if(p.t>=ECO.vd)mortos++;}
  if(mortos)ECO.tr.splice(0,mortos);
  if(had||ECO.tr.length)ECO.dirty=true;
- /* rolar a página leva os elementos, e as cicatrizes moram na posição deles */
+ /* rolar a página leva os nós, e as cicatrizes moram na posição deles */
  if(ECO.mk.length&&scrollY!==ECO.sy){ECO.sy=scrollY;ECO.dirty=true;}}
 /* a MESMA linha desenhada duas vezes, uma delas fora de registro: é o desencontro entre as duas
-   cópias que faz parecer dupla exposição, e não um cometa de mouse */
+   cópias que faz parecer dupla impressão, e não um cometa de mouse */
 function ecoTrilha(c){
  const n=ECO.tr.length;if(n<3||ECO.fade<=0)return;
  const b=bandOf(S.ruido||0),base=ECAL[b]*ECO.fade*(ECO.bst>0?1.5:1),vd=ECO.vd||700;
@@ -1442,7 +1506,7 @@ function ecoTrilha(c){
  c.globalAlpha=1;}
 
 /* --- camada 4b: A CICATRIZ DO LOOP ---
-   ancorada pela CHAVE do elemento (aba + posição + rótulo), porque render() recria os nós.
+   ancorada pela CHAVE do nó (aba + posição + rótulo), porque render() recria os nós.
    efêmera por sessão: só nesta aba, nunca em S, nunca no localStorage */
 function ecoKey(el){
  const t=(el.textContent||"").replace(/\s+/g," ").trim().slice(0,48);
@@ -1453,24 +1517,24 @@ function ecoCicatriz(el){
  const k=ecoKey(el);let m=null;
  for(const x of ECO.mk)if(x.k===k)m=x;
  if(!m){m={k,el,rt:0,ls:[]};ECO.mk.push(m);
-  if(ECO.mk.length>16)ECO.mk.shift();}  /* teto: 16 lugares marcados por sessão */
+  if(ECO.mk.length>16)ECO.mk.shift();}  /* teto: 16 lugares com vinco por sessão */
  m.el=el;
  m.ls.push({dx:(Math.random()-.5)*5,dy:(Math.random()-.5)*3.4,rot:(Math.random()-.5)*.03,
   al:.26+Math.random()*.14,w:.7+Math.random()*.5,s:1.5+Math.random()*1.3,g:Math.random()*9});
  if(m.ls.length>8)m.ls.shift();         /* mais que isto vira borrão, não vinco */
  ECO.dirty=true;}
 function ecoCicDraw(c,m){
- if(!m.el||!m.el.isConnected){  /* um re-render trocou o nó: reencontra o elemento pela chave */
+ if(!m.el||!m.el.isConnected){  /* um re-render trocou o nó: reencontra o nó pela chave */
   const t=performance.now();if(t-m.rt<400)return;
   m.rt=t;m.el=null;
   const ns=document.querySelectorAll(ECOSEL);
   for(const el of ns)if(ecoKey(el)===m.k){m.el=el;break;}
-  if(!m.el)return;}             /* elemento de outra aba: a marca espera você voltar */
+  if(!m.el)return;}             /* nó de outra aba: a marca espera você voltar */
  const r=m.el.getBoundingClientRect();
  if(r.width<24||r.bottom<8||r.top>ECO.H-8)return;
  if(ECO.forbBox({l:r.left-5,r:r.right+5,t:r.top-5,b:r.bottom+5}))return;  /* regra 3 */
  const h=(r.right-r.left)/2,cx=(r.left+r.right)/2,cy=r.bottom-1.5;
- c.lineCap="butt";c.strokeStyle=ECO.cor(1,1);
+ c.lineCap="butt";c.strokeStyle=climTinta(1);
  for(const l of m.ls){
   c.save();c.translate(cx+l.dx,cy+l.dy);c.rotate(l.rot);
   c.globalAlpha=l.al;c.lineWidth=l.w;
@@ -1480,9 +1544,10 @@ function ecoCicDraw(c,m){
  c.globalAlpha=1;}
 
 /* --- a repintura: cicatriz por baixo (é resíduo velho), rastro por cima --- */
-function ecoDraw(c){
+function ecoDraw(c,c2){
  c.clearRect(0,0,ECO.W,ECO.H);
- for(const m of ECO.mk)ecoCicDraw(c,m);
+ if(c2&&(ECO.sujo2||ECO.mk.length)){c2.clearRect(0,0,ECO.W,ECO.H);ECO.sujo2=ECO.mk.length>0;
+  for(const m of ECO.mk)ecoCicDraw(c2,m);}   /* o vinco fica no papel, em tinta */
  ecoTrilha(c);}
 
 /* --- o soluço: um clone do texto que salta por 220ms e some --- */
@@ -1531,13 +1596,13 @@ function ghostSpot(){const out=[];
   if(r.width<90||r.height<14||r.top<12||r.bottom>innerHeight-12)return;
   out.push({x:r.left+9,y:r.top+Math.min(9,(r.height-15)/2),w:r.width-18});});
  if(out.length)return out[Math.floor(Math.random()*out.length)];
- return {x:innerWidth*(.1+Math.random()*.45),y:innerHeight*(.2+Math.random()*.55),w:260};}
+ return climLivre(260,20);}
 /* mostrar um trecho: quem chama diz a banda mínima, porque o fantasma do gatilho existe uma
    banda antes do fantasma do timer */
 function ecoGhMostra(tx,min){ecoGhClear();
  if(!ecoOn(min||4)||!tx||ecoModal())return;
- const a=ghostSpot();
- const d=document.createElement("div");d.className="fx-ghost";
+ const a=ghostSpot();if(!a)return;
+ const d=document.createElement("div");d.className="fx-ghost"+(a.papel!==false?" papel":"");
  d.style.cssText=`left:${Math.round(a.x)}px;top:${Math.round(a.y)}px;max-width:${Math.round(a.w)}px`;
  d.textContent=tx;
  document.body.appendChild(d);_ghEl=d;
@@ -1549,7 +1614,7 @@ function ecoGhost(){
  ecoGhMostra(ECOBUF[Math.floor(Math.random()*ECOBUF.length)],4);}
 function ghostSched(){clearTimeout(_ghT);_ghT=setTimeout(()=>{ecoGhost();ghostSched();},55000+Math.random()*45000);}
 
-/* --- camada 4: o micro-loop: um elemento repete o mesmo movimento 3× e destrava ---
+/* --- camada 4: o micro-loop: um nó repete o mesmo movimento 3× e destrava ---
    a animação são 3 voltas de .42s: passados ~460ms, uma volta INTEIRA já aconteceu, e é isso
    que a cicatriz registra. o teto de 1500ms é o fim natural (as três voltas + a folga) */
 let _lpT=null,_lpEl=null,_lpRm=null,_lpT0=0;
@@ -1621,7 +1686,7 @@ function ecoSurto(){if(!ECO.on)return;
  ecoPing();}
 
 /* as frases: o Eco não ameaça nem lamenta — CONSTATA, como quem já assistiu a isto e sabe o
-   final. no noiseup ele devolve os próprios sussurros do ápice (SUS_ECO.hi): a frase que você
+   final. no noiseup ele devolve os próprios sussurros do topo (SUS_ECO.hi): a frase que você
    já viu passar volta como reação, que é o déjà vu do déjà vu. o motor cuida da carência e das
    substituições de {nome}/{apagado} */
 TRIG.eco={
@@ -1639,25 +1704,25 @@ TRIGFX.eco={erase:ecoFantasma,idle:ecoIdle,act:ecoAct,noiseup:ecoSurto};
 /* sair do Eco apaga timers, overlays, canvas, cicatrizes e som — e o buffer volátil não vaza
    para outro personagem. calmar/movimento reduzido passam pelo ECO.active() da base */
 function ecoSync(){const b=bandOf(S.ruido||0),on=ecoOn(1);
- /* o buffer e as cicatrizes são desta sessão NESTE elemento: trocar de elemento zera os dois */
+ /* o buffer e as cicatrizes são desta sessão NESTE Risco: trocar de Risco zera os dois */
  if(S.risco!=="eco"){ECOBUF.length=0;ECO.mk.length=0;clearTimeout(_wEt);_wEt=null;}
  if(on&&b>=3){if(!_stT)stutSched();}else{clearTimeout(_stT);_stT=null;ecoStClear();}
  if(on&&b>=4){if(!_ghT)ghostSched();}else{clearTimeout(_ghT);_ghT=null;ecoGhClear();}
  /* o agendador do loop continua sendo da banda 5; o que desce para a 4 é o loop POR GATILHO,
-    e por isso a classe só é varrida quando o elemento inteiro sai do ar */
+    e por isso a classe só é varrida quando o Risco inteiro sai do ar */
  if(on&&b>=5){if(!_lpT)loopSched();}else{clearTimeout(_lpT);_lpT=null;}
  if(!on)ecoLoopClear();
  ECO.sync();
  if(ECO.on)ECO.dirty=true;  /* render() remontou a ficha: as cicatrizes mudaram de lugar */
  ecoAudSync(on&&b>=4&&!S.ui.mute);}
 
-/* ============ CARNE-METAL — elemento Ascensão ============
+/* ============ CARNE-METAL — Risco Ascensão ============
    a moldura de aço, a ferrugem e o passo travado das transições são CSS puro (grátis, e somem
    junto com o data-el). aqui fica o que precisa de TEMPO: a correção, a pele que descasca, a
    junta que emperra e os servos do áudio. nada muta o DOM real nem S: overlays
    pointer-events:none e classes efêmeras.
 
-   A VOZ DO ELEMENTO decide o ritmo. "o metal não hesita" — logo o Ascensão não treme: ele
+   A VOZ DO RISCO decide o ritmo. "o metal não hesita" — logo o Ascensão não treme: ele
    CORRIGE. antes, o servo era animação CSS infinita em TODOS os painéis ao mesmo tempo mais o
    .wrap inteiro vibrando sem parar; era a tela toda nervosa, sempre, e cansava em minutos.
    agora o tremor de fundo é sub-pixel (quase invisível, no CSS) e o que se vê é um EVENTO:
@@ -1671,7 +1736,7 @@ const ascModal=()=>$("modal").classList.contains("on");
    o Ruído e a Perfeição são escalas SEPARADAS, e a Perfeição não vem do S: vem do atributo
    que o core.js publica no body. o clima LÊ o data-perf e nunca escreve nele — o que ele
    escreve é o --ouro, a cobertura derivada que o CSS consome, do mesmo jeito que o applyTheme
-   já escreve o --band. e o --ouro só existe enquanto o Ascensão está no ar: sair do elemento
+   já escreve o --band. e o --ouro só existe enquanto o Ascensão está no ar: sair do Risco
    ou entrar em calmar remove a propriedade, e aí nenhuma regra dourada tem de onde puxar. */
 const ascPerf=()=>{const v=parseInt(document.body.dataset.perf||"0",10);
  return isNaN(v)?0:Math.max(0,Math.min(100,v))/100;};
@@ -1693,7 +1758,7 @@ if(window.MutationObserver)new MutationObserver(()=>{ascOuroSync();ascSync();})
 const ASCN=[0,3,4,6,8,10];                                  /* engrenagens por banda */
 const ASCV=[0,.000075,.000105,.00014,.000185,.00024];       /* rad/ms da mestra por banda */
 const TAU=Math.PI*2;
-/* a cor: aço sujo no inferno, ouro no ápice. interpolação em rgb mesmo — são tons próximos o
+/* a cor: aço sujo no inferno, ouro no topo. interpolação em rgb mesmo — são tons próximos o
    bastante para não passar por cinza no meio do caminho */
 function ascMix(a,b,k,al){return `rgba(${Math.round(a[0]+(b[0]-a[0])*k)},${Math.round(a[1]+(b[1]-a[1])*k)},${Math.round(a[2]+(b[2]-a[2])*k)},${al})`;}
 const GC={aco:[58,50,45],ouro:[196,166,96],  /* corpo */
@@ -1750,7 +1815,11 @@ const ASCFOLGA=16;
 function ascPos(R,exist){const r=Math.random,W=ASC.W||innerWidth,H=ASC.H||innerHeight;
  /* a máquina passa por trás das bordas: centro pode sair um pouco da tela e a engrenagem
     entra cortada, o que ajuda a espalhar e a dar a sensação de que ela continua lá fora */
- const mx=R*.4,px=()=>-mx+r()*(W+mx*2),py=()=>-mx+r()*(H+mx*2);
+ const mx=R*.4,py=()=>-mx+r()*(H+mx*2);
+ /* com mesa, o centro cai na faixa dela (ou encostado na beira do papel): engrenagem escondida
+    inteira atrás do papel não gira para ninguém */
+ const F=mesaFaixas(),px=()=>{if(!F.length)return -mx+r()*(W+mx*2);
+  const f=F[Math.floor(r()*F.length)];return Math.max(-mx,Math.min(W+mx,f.l-R*.35+r()*(f.r-f.l+R*.7)));};
  let bx=px(),by=py(),bd=-1e9;
  for(let t=0;t<90;t++){const x=px(),y=py();
   let d=1e9;
@@ -1789,8 +1858,9 @@ function ascBeat(p){ascBeatClear();
  if(AUD.ctx&&!S.ui.mute)ascImpact(p);}
 function ascStep(dt){const b=bandOf(S.ruido||0),p=ascPerf();
  const v=ASCV[b]||0;
+ let nsp=0;   /* no máximo dois sprites por quadro: repintar o trem inteiro de uma vez passava de 50 ms */
  for(const g of ASC.gs){g.a+=v*g.k*g.dir*dt;
-  if(g.spk!==Math.round(p*10))ascSprite(g,p);}   /* o ouro subiu: repinta o sprite */
+  if(g.spk!==Math.round(p*10)&&nsp<2){ascSprite(g,p);nsp++;}}   /* o ouro subiu: repinta o sprite */
  if(ASC.drv){ASC.acc+=v*ASC.drv.k*dt;
   if(ASC.acc>=TAU){ASC.acc-=TAU;ascBeat(p);}}
  ASC.dirty=true;}
@@ -1831,8 +1901,7 @@ function ascDraw(c){const p=ascPerf(),W=ASC.W,H=ASC.H;
     fundo parado. quem continua sob a regra 3 é quem de fato cobre a ficha: peel, jam,
     correção e pistão. o único descarte que sobra aqui é o de quem está fora da tela. */
  for(const g of ASC.gs){
-  if(!g.sp)ascSprite(g,p);
-  if(!g.sp)continue;
+  if(!g.sp)continue;   /* a engrenagem sem sprite ainda entra no quadro seguinte (ascStep) */
   const R=g.r+4;
   if(g.x+R<0||g.x-R>W||g.y+R<0||g.y-R>H)continue;
   c.save();c.translate(g.x,g.y);c.rotate(g.a);
@@ -1874,8 +1943,8 @@ function ascLand(){ascLandClear();if(!ascOn(3))return;
  _lndEl=m;m.classList.add("asc-land");
  _lndT=setTimeout(ascLandClear,560);}
 
-/* --- A CORREÇÃO: o novo centro do elemento ---------------------------------------------
-   um painel (ou, no ápice, a ficha inteira) faz UM movimento travado e rápido e assenta de
+/* --- A CORREÇÃO: o novo centro do Risco ---------------------------------------------
+   um painel (ou, no topo, a ficha inteira) faz UM movimento travado e rápido e assenta de
    volta perfeitamente parado. dispara e termina — a classe some sozinha, não há loop.
 
    o PISO é a regra que segura tudo: entre duas correções passam no mínimo ASCPISO ms, sempre.
@@ -1885,7 +1954,7 @@ function ascLand(){ascLandClear();if(!ascOn(3))return;
 const ASCPISO=5600;
 /* o intervalo do agendador segue o ARCO, e por isso ele NÃO é uma rampa: raro na 3 (o processo
    mal começou), frequente na 4 (a violência, o metal ganhando), e mais espaçado de novo na 5.
-   o ápice ter mais silêncio é de propósito — a banda 5 é a calma da certeza absoluta, não o
+   o topo ter mais silêncio é de propósito — a banda 5 é a calma da certeza absoluta, não o
    auge do nervosismo. quem já está certo não precisa se reajustar toda hora; quando ele age,
    age uma vez e a luz corta. o piso continua valendo por baixo de tudo isso */
 const ascGap=b=>(b>=5?24+Math.random()*26:b>=4?18+Math.random()*17:40+Math.random()*30)*1000;
@@ -1901,6 +1970,8 @@ let _jgEl=null,_jgRm=null;
 function ascJudgeClear(){clearTimeout(_jgRm);_jgRm=null;
  if(_jgEl&&_jgEl.parentNode)_jgEl.parentNode.removeChild(_jgEl);_jgEl=null;}
 function ascJudge(el){ascJudgeClear();
+ /* no papel, o corte atravessa o TÍTULO do bloco: luz por cima dos números, nunca */
+ const h=el.querySelector&&el.querySelector(":scope > h2");if(h)el=h;else if(el.closest&&el.closest(".dossie")&&!el.matches("h2"))return;
  const r=el.getBoundingClientRect();
  const t=Math.max(0,r.top),bt=Math.min(innerHeight,r.bottom);
  if(r.width<40||bt-t<12)return;
@@ -1973,7 +2044,7 @@ function ascCrack(el){const p=ascPerf();
  if(vert){                                                /* a junta vertical */
   const h=Math.min(r.height-8,54+Math.random()*90),t=r.top+Math.random()*(r.height-h);
   if(t<4||t+h>innerHeight-4)return;
-  cs=`left:${Math.round(Math.random()<.5?r.left:r.right-3)}px;top:${Math.round(t)}px;width:3px;height:${Math.round(h)}px`;
+  cs=`left:${Math.round(Math.random()<.5?r.left-7:r.right+4)}px;top:${Math.round(t)}px;width:3px;height:${Math.round(h)}px`;
  }else{                                                   /* a junta horizontal */
   const w=Math.min(r.width-10,90+Math.random()*170),l=r.left+Math.random()*(r.width-w),
    y=Math.random()<.5?r.top:r.bottom-3;
@@ -1989,7 +2060,7 @@ function ascCrack(el){const p=ascPerf();
    correção é de quem age: a correção é o painel se ajustando, o pistão é algo de FORA prensando
    ele. por isso os dois nunca saem juntos. é peça do EIXO RUÍDO: nasce na banda 3 e vai até a
    5, e quem o mata é a Perfeição — quando não sobra carne para prensar, não há o que prensar.
-   piso próprio, zona ativa igual à de todo o resto do elemento. */
+   piso próprio, zona ativa igual à de todo o resto do Risco. */
 const ASCXPISO=9000;
 let _pxT=null,_pxEl=null,_pxRm=null,_pxLast=-1e9,_pxB=false;
 function pistonClear(){clearTimeout(_pxRm);_pxRm=null;
@@ -2150,7 +2221,7 @@ function ascServo(){if(!AUD.ctx||S.ui.mute||!ascOn(3))return;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pico,t+.012);
   g.gain.setValueAtTime(pico,t+dur-.03);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.06);
   o.connect(f);f.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.12);}catch(e){}}
-/* regra 6: sair do elemento deixa OS DOIS barramentos caindo, não só o industrial */
+/* regra 6: sair do Risco deixa OS DOIS barramentos caindo, não só o industrial */
 function ascAudOff(){clearTimeout(AUD.atimer);AUD.atimer=null;AUD.aon=false;AUD.jon=false;
  if(!AUD.ctx)return;try{const t=AUD.ctx.currentTime;
   for(const g of [AUD.agn,AUD.ajn]){if(!g)continue;
@@ -2179,7 +2250,7 @@ function ascAudSync(want,b){
    a pele descasca junto. o piso continua mandando: se ele barrar, nada é forçado (isso é só do
    noiseup), só a próxima janela chega bem mais cedo.
    a chance segue o ARCO e não uma rampa: o pico é a banda 4 (a violência), e na 5 ela cai de
-   novo — no ápice o silêncio é parte do personagem, e ele age menos e mais definitivo */
+   novo — no topo o silêncio é parte do personagem, e ele age menos e mais definitivo */
 function ascIdle(){const b=bandOf(S.ruido||0);
  if(!ascOn(3))return;
  if(Math.random()<(b>=5?.5:b>=4?.65:.42)&&!ascCorrNow(false))ascCorrArm(5000+Math.random()*7000);
@@ -2200,7 +2271,7 @@ function ascSurto(){if(!ascOn(3))return;
  ascCorrNow(true);}
 
 /* as frases: o Ascensão não ameaça nem se desculpa — CONSTATA, de cima, com a calma de quem já
-   trocou tudo que doía. no noiseup ele devolve os sussurros do ápice (SUS_ASC.hi).
+   trocou tudo que doía. no noiseup ele devolve os sussurros do topo (SUS_ASC.hi).
    NÃO existe reação a `act`: você voltar a se mexer não interrompe nada aqui. o Eco morre
    quando você escapa; o Ascensão não se importa — ele estava certo antes e continua certo. */
 TRIG.asc={
@@ -2237,20 +2308,20 @@ function ascSync(){const b=bandOf(S.ruido||0),on=ascOn(1);
  if(!on||p<=0)ascJudgeClear();
  if(on&&b>=2){if(!_pkT||_pkB!==(b>=4))peelSched();}else{clearTimeout(_pkT);_pkT=null;peelClear();}
  /* o agendador do jam continua sendo da banda 5; o que desce para a 4 é o jam POR GATILHO, e
-    por isso a classe só é varrida quando o elemento inteiro sai do ar ou cai abaixo da 4 */
+    por isso a classe só é varrida quando o Risco inteiro sai do ar ou cai abaixo da 4 */
  if(on&&b>=5){if(!_jmT)jamSched();}else{clearTimeout(_jmT);_jmT=null;}
  if(!on||b<4)jamClear();
  /* as engrenagens (regra 1/6 da base: montar, redimensionar, apagar e esquecer) e a cobertura
-    dourada que o CSS lê. o ascOuroSync também tira a variável quando o elemento sai de cena */
+    dourada que o CSS lê. o ascOuroSync também tira a variável quando o Risco sai de cena */
  ASC.sync();ascOuroSync();
  if(!on)ascBeatClear();
- /* o som existe a partir da banda 1 — o industrial é o AMBIENTE do elemento agora, não um
+ /* o som existe a partir da banda 1 — o industrial é o AMBIENTE do Risco agora, não um
     extra de banda alta. o volume é que escala, e o coral entra por cima pela Perfeição */
  ascAudSync(on&&!S.ui.mute,b);}
 
-/* ============ PRESENÇA / INTRUSÃO — elemento Pacto ============
+/* ============ PRESENÇA / INTRUSÃO — Risco Pacto ============
    os outros cinco DECORAM a tela. o Pacto invade a conversa: ele responde ao que você acabou
-   de fazer, oferece, e no ápice te chama pelo nome. o medo é ter alguém do outro lado.
+   de fazer, oferece, e no topo te chama pelo nome. o medo é ter alguém do outro lado.
 
    CONTRATO DE SEGURANÇA — vale para tudo que está abaixo desta linha, com UMA exceção nomeada:
    nada aqui muta S, rouba foco ou escreve no .value de qualquer input/textarea. o botão que
@@ -2281,7 +2352,7 @@ function pacTx(tx){if(tx.indexOf("{nome}")<0)return tx;
 let PACR={bound:false,last:-1e9,t:null};
 function pacSpeak(){const b=bandOf(S.ruido||0),e=RSC("pac");if(!e)return;
  const lst=susOf(e,b);
- showWhisper(pacTx(lst[Math.floor(Math.random()*lst.length)]),(8+Math.random()*70)+"%",(10+Math.random()*75)+"%");
+ showWhisper(pacTx(lst[Math.floor(Math.random()*lst.length)]),climLivre(240,58));
  if(b>=4&&Math.random()<.5)pacMurmur();}
 function pacReact(){if(!pacOn(2)||S.ui.mute||PACR.t)return;
  const now=performance.now();
@@ -2348,7 +2419,7 @@ function pacBegClear(){clearTimeout(_begRm);_begRm=null;
 function pacCarClear(){clearTimeout(_carRm);_carRm=null;
  if(_carEl&&_carEl.parentNode)_carEl.parentNode.removeChild(_carEl);_carEl=null;}
 function pacHesClear(){clearTimeout(_hesRm);_hesRm=null;
- if(_hesEl&&_hesEl.parentNode)_hesEl.parentNode.removeChild(_hesEl);_hesEl=null;}
+ if(_hesEl)_hesEl.classList.remove("pac-hes-n");_hesEl=null;}
 function pacAutoClear(){pacBegClear();pacCarClear();pacHesClear();}
 /* o botão que pede clique: só stepper e aba — nada destrutivo. e é classe de brilho, mais nada:
    ignorá-lo não faz nada, clicá-lo faz exatamente o que aquele botão sempre fez */
@@ -2372,8 +2443,9 @@ function pacCaret(){const out=[];
  d.textContent="|";
  document.body.appendChild(d);_carEl=d;
  _carRm=setTimeout(pacCarClear,2100);}
-/* o número que hesita: 150ms de div opaca por cima, com o valor ±1. o input embaixo segue
-   com o número certo o tempo todo — em nenhum momento S nem .value são tocados */
+/* o número que hesita: por 150ms ele falha, some e volta um pixel fora do lugar. no papel nada
+   cobre um número, então a hesitação é dele mesmo, e não de um ±1 por cima. S e .value nunca
+   são tocados */
 function pacHesita(){const out=[];
  document.querySelectorAll(".attr input[type=number],.rec .rv input[type=number]").forEach(el=>{
   if(!pacLivre(el))return;
@@ -2382,12 +2454,8 @@ function pacHesita(){const out=[];
   if(r.width<26||r.height<14||r.top<12||r.bottom>innerHeight-12)return;
   out.push([el,r,v]);});
  if(!out.length)return;
- const p=out[Math.floor(Math.random()*out.length)],cs=getComputedStyle(p[0]),r=p[1];
- const d=document.createElement("div");d.className="pac-hes";
- d.style.cssText=`left:${r.left}px;top:${r.top}px;width:${Math.ceil(r.width)}px;height:${Math.ceil(r.height)}px;`+
-  `background:${bgOf(p[0])};color:${cs.color};font-family:${cs.fontFamily};font-size:${cs.fontSize};font-weight:${cs.fontWeight}`;
- d.textContent=String(p[2]+(Math.random()<.5?1:-1));
- document.body.appendChild(d);_hesEl=d;
+ const el=out[Math.floor(Math.random()*out.length)][0];
+ el.classList.add("pac-hes-n");_hesEl=el;
  _hesRm=setTimeout(pacHesClear,150);}
 function pacAuto(){pacAutoClear();
  if(!pacOn(4)||pacModal())return;
@@ -2532,12 +2600,12 @@ function pacBBox(h){let l=1e9,t=1e9,r=-1e9,b=-1e9;
 
 /* --- onde ela aparece: na BORDA de um painel, com a raiz fora e a ponta entrando uns 14px.
    não no meio da tela: ela vem de fora, como quem se apoia na mesa para alcançar a folha --- */
-function pacPaineis(){const out=[];
- document.querySelectorAll(".wrap .panel").forEach(el=>{const r=el.getBoundingClientRect();
-  if(r.width<140||r.height<54)return;
-  if(r.bottom<50||r.top>innerHeight-50)return;
-  out.push({el,r});});
- return out;}
+/* no 2.0 a mão se apoia na beira do PAPEL: a raiz fica na mesa e a ponta entra uns 14px na
+   margem dele, que é mais larga que isso. ela nunca chega a um número, a um campo ou a uma regra */
+function pacPaineis(){const el=$("papel");if(!el)return [];
+ const q=el.getBoundingClientRect(),t=Math.max(q.top,64),b=Math.min(q.bottom,innerHeight-20);
+ if(q.width<140||b-t<54)return [];
+ return [{el,r:{left:q.left,right:q.right,top:t,bottom:b,width:q.width,height:b-t}}];}
 function pacBorda(p,R,evit){const r=p.r;
  const jx=r.left+r.width*(.22+Math.random()*.56),jy=r.top+r.height*(.24+Math.random()*.52);
  const cand=[{x:r.left-R+14,y:jy,a:0,mx:r.left,my:jy},
@@ -2575,10 +2643,8 @@ function pacMaoNova(pin,evit,pan,dur){
   let pos=null,pel=null;
   if(tip)pos=pacCanto(R);
   else{let ps;
-   if(pan)ps=[{el:pan,r:pan.getBoundingClientRect()}];
-   else{ps=pacPaineis();if(!ps.length)return null;}
-   const p=ps[Math.floor(Math.random()*ps.length)];
-   if(!pin&&!pacLivre(p.el))continue;   /* painel sob o cursor ou em edição: não é a vez dele */
+   ps=pacPaineis();if(!ps.length)return null;   /* o painel do campo vira o papel inteiro */
+   const p=ps[Math.floor(Math.random()*ps.length)];   /* painel sob o cursor ou em edição: não é a vez dele */
    pos=pacBorda(p,R,evit);pel=p.el;}
   const h={x:pos.x,y:pos.y,a:pos.a+(Math.random()-.5)*(tip?.5:.22),L,tip,pin:!!pin,pan:pel,
    ch:null,paths:null,pk:-1,grad:null,ph:0,t:0,
@@ -2586,6 +2652,12 @@ function pacMaoNova(pin,evit,pan,dur){
    hd:pin?(dur||4000):(tip?(300+Math.random()*500):(1800+b*700+Math.random()*1800)),
    fd:tip?(500+Math.random()*300):(900+Math.random()*600)};
   h.ch=pacMaoGeo(h);
+  /* no papel, a ponta dos dedos para na margem (24px): o texto começa depois dela */
+  if(pel&&pel.id==="papel"){const bb=pacBBox(h),pp=papel(),M=24,a0=pos.a;
+   if(a0===0&&bb.r>pp.l+M)h.x-=bb.r-(pp.l+M);
+   else if(a0===Math.PI&&bb.l<pp.r-M)h.x+=(pp.r-M)-bb.l;
+   else if(a0>0&&a0<Math.PI&&bb.b>pp.t+M)h.y-=bb.b-(pp.t+M);
+   else if(a0<0&&bb.t<pp.b-M)h.y+=(pp.b-M)-bb.t;}
   if(!pin&&pacForbBox(pacBBox(h)))continue;
   PACX.hs.push(h);PACX.dirty=true;return h;}
  return null;}
@@ -2637,12 +2709,17 @@ function pacSigPts(rnd,W,H,w0){
  for(let i=1;i<=5;i++)P.push({x:W+i*W*.07,y:ly+Math.sin(i*.9)*H*.07,w:Math.max(.25,w0*(.5-i*.09))});
  return P;}
 function pacInkNova(h){
- const R=h.L*1.52,co=Math.cos(h.a),si=Math.sin(h.a);
- const W=Math.min(146,58+h.L*1.05),H=W*.25;
+ const R=h.L*1.52,co=Math.cos(h.a),si=Math.sin(h.a),pp=papel();
+ /* a assinatura fica na mesa, do lado da mão: no papel ela riscaria o que está escrito. se a
+    faixa da mesa não comporta nem uma rubrica curta, ela não acontece desta vez */
+ const lado=h.x<pp.l?-1:(h.x>pp.r?1:0),faixa=lado<0?pp.l:(lado>0?PACX.W-pp.r:PACX.W);
+ const W=Math.min(146,58+h.L*1.05,faixa-14),H=W*.25;
+ if(W<54)return;
  /* perto de onde a mão apareceu, e sempre na horizontal: assinatura em pé não é assinatura */
  let x=h.x+co*R*.72-si*h.L*.5-W*.5+(Math.random()-.5)*20;
  let y=h.y+si*R*.72+co*h.L*.5+(Math.random()-.5)*16;
  x=Math.max(10,Math.min(PACX.W-W-10,x));
+ if(lado<0)x=Math.min(x,pp.l-W-4);else if(lado>0)x=Math.max(x,pp.r+4);
  y=Math.max(H+10,Math.min(PACX.H-H-10,y));
  PACX.ik.push({x,y,rot:(Math.random()-.5)*.16,ph:0,t:0,path:null,pk:-1,
   P:pacSigPts(pacRnd(Math.floor(Math.random()*1e9)+1),W,H,Math.max(.8,h.L*.026)),
@@ -2686,7 +2763,10 @@ function pacMarcaDraw(c,m){
   if(!m.el)return;}                /* painel de outra aba: a marca espera você voltar */
  const r=m.el.getBoundingClientRect();
  if(r.width<80||r.bottom<10||r.top>PACX.H)return;
- const W=Math.min(132,r.width*.36),H=W*.19,bx=r.right-W-14,by=r.bottom-12;
+ /* a assinatura fica na MESA, à direita do papel, na altura do bloco: no papel ela cairia
+    sobre o que está escrito. sem mesa da largura dela, fica guardada e não se desenha */
+ const pp=papel(),W=Math.min(132,PACX.W-pp.r-18),H=W*.19,bx=pp.r+10,by=Math.min(r.bottom-12,PACX.H-14);
+ if(W<70)return;
  for(const l of m.ls){
   if(!l.path||Math.abs(l.pw-W)>4){l.pw=W;
    l.path=pacFita(pacSigPts(pacRnd(l.sd),W,H,.9));}
@@ -2711,7 +2791,7 @@ function pacTick(t){
  for(const h of PACX.hs){h.t+=dt;
   if(h.ph===0){PACX.dirty=true;
    if(h.t>=h.gr){h.ph=1;h.t=0;h.pk=-1;
-    /* formada a mão, ele assina do lado dela — no ápice, quase sempre */
+    /* formada a mão, ele assina do lado dela — no topo, quase sempre */
     if(!h.tip&&Math.random()<(h.pin?.92:(b>=5?.8:(b>=4?.55:.4))))pacInkNova(h);}}
   else if(h.ph===1){ /* a mão do sequestro fica enquanto a janela durar, não pelo relógio dela */
    if(h.t>=h.hd&&!(h.pin&&PACH.el)){h.ph=2;h.t=0;PACX.dirty=true;}}
@@ -2735,7 +2815,7 @@ function pacTear(){clearTimeout(PACX.hT);PACX.hT=null;
  PACX.hs=[];PACX.ik=[];PACX.mk=[];PACX.dirty=false;PACX.fz=null;
  if(PACX.cx)PACX.cx.clearRect(0,0,PACX.W,PACX.H);}
 
-/* ================= O SEQUESTRO DO CONSENTIMENTO — só no ápice =================
+/* ================= O SEQUESTRO DO CONSENTIMENTO — só no topo =================
    a Lei do Consentimento: ele PREFERE que você aceite. bandas 1-4 são oferta e só oferta —
    sussurro, sugestão sobreposta, botão que pede, mão que quase toca. na banda 5, e só nela, ele
    força: uma vez a cada 60-90s, por 3-5s (ou 8-12 teclas, o que vier primeiro), as suas letras
@@ -2795,7 +2875,7 @@ function pacHijTenta(el){
  if(Math.random()>=.3)return;          /* nem toda tecla elegível: ele escolhe o momento */
  pacHijStart(el);}
 /* o fim da janela: o controle volta na hora, o que ficou fica, e no lugar da mão fica a mancha.
-   duro = desmonte (trocou de elemento, calmou, caiu de banda): a mão sai sem recuar. a MANCHA
+   duro = desmonte (trocou de Risco, calmou, caiu de banda): a mão sai sem recuar. a MANCHA
    fica de qualquer jeito se alguma letra foi escrita — forçar sempre mancha, e cair de banda
    não desfaz o que já aconteceu. (no desmonte total, pacTear limpa as marcas em seguida.) */
 function pacHijEnd(duro){clearTimeout(PACH.t);PACH.t=null;
@@ -2824,7 +2904,7 @@ function pacHijBind(on){if(on===PACH.bound)return;PACH.bound=on;
  document[m]("keydown",pacHijKey,true);
  document[m]("focusout",pacHijOut,{capture:true,passive:true});
  document[m]("pointerdown",pacHijDown,{capture:true,passive:true});
- /* chegar no ápice não é o mesmo que agir: ele espera meia dúzia de dezenas de segundos antes
+ /* chegar no topo não é o mesmo que agir: ele espera meia dúzia de dezenas de segundos antes
     da primeira vez (o Math.max preserva a carência de um sequestro recente) */
  if(on)PACH.last=Math.max(PACH.last,performance.now()-PACH.cd+22000+Math.random()*12000);
  else pacHijEnd(true);}
@@ -2845,10 +2925,10 @@ function pacSync(){const b=bandOf(S.ruido||0),on=pacOn(1);
   for(const h of PACX.hs)if(h.ph!==2)viv++;
   for(const h of PACX.hs){if(viv<=cap)break;
    if(h.ph!==2&&!h.pin){h.ph=2;h.t=0;viv--;PACX.dirty=true;}}}
- pacHijBind(on&&b>=5);   /* fora do ápice o listener não está nem no documento */
+ pacHijBind(on&&b>=5);   /* fora do topo o listener não está nem no documento */
  pacAudSync(on&&b>=4&&!S.ui.mute,b);}
 
-/* ============ NOJO / BODY-HORROR — elemento Germe ============
+/* ============ NOJO / BODY-HORROR — Risco Germe ============
    o coração daqui é O JARDIM (VIN, mais abaixo): vinhas de geometria viva que crescem das
    bordas para dentro em canvas próprio, com folhas, flores que abrem e coisas que espreitam
    entre a folhagem. o musgo, a membrana e a respiração mole continuam em CSS puro — são o
@@ -2856,7 +2936,7 @@ function pacSync(){const b=bandOf(S.ruido||0),on=pacOn(1);
    e o que é REATIVO fica aqui: a cicatriz de quando você arranca texto, o broto que nasce
    dela, o surto de crescimento do ócio, o recuo diante do cursor e o som úmido.
    mesma regra de sempre: overlay pointer-events:none e classe efêmera. nada toca S nem campo. */
-/* o gate do elemento é a regra 4 da base, sem cópia local: VIN é o ClimateEffect do Germe */
+/* o gate do Risco é a regra 4 da base, sem cópia local: VIN é o ClimateEffect do Germe */
 const gerOn=min=>VIN.active(min);
 const gerModal=()=>$("modal").classList.contains("on");
 
@@ -2935,7 +3015,7 @@ function vinPush(o){const b=bandOf(S.ruido||0);
  VIN.vs.push(v);VIN.pts++;VIN.dirty=true;return v;}
 /* madura: a geometria congela. daqui em diante o Path2D é reaproveitado a cada repintura.
    e o toco que não vingou (a ponta nasceu em cima de você e parou no primeiro passo) é
-   marcado para varrer — senão ele ocuparia uma vaga do teto para sempre, sem desenhar nada */
+   separado para varrer — senão ele ocuparia uma vaga do teto para sempre, sem desenhar nada */
 function vinMature(v){v.ph=1;const b=bandOf(S.ruido||0);
  if(v.pts.length<3){v.dead=1;VIN.cull=true;return false;}
  if(v.pts.length>8&&Math.random()<.2+b*.07)vinFlor(v,v.pts[v.pts.length-1],1.1+Math.random()*.9);

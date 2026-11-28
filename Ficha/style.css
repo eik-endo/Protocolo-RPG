@@ -80,7 +80,7 @@ body.sess #sessview{display:block}
 .panel h2{font:700 12px var(--f-rotulo);letter-spacing:.2em;text-transform:uppercase;color:var(--tinta);margin:0 0 12px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .panel h2 small{font:italic 13px var(--f-texto);letter-spacing:0;text-transform:none;color:var(--tinta-2)}
 .panel h2 .lk{margin-left:auto}
-.lk{font:12px var(--f-rotulo);letter-spacing:0;text-transform:none;color:var(--tinta-2);text-decoration:none;border-bottom:1px dotted var(--tinta-2)}
+.lk{font:12px var(--f-rotulo);letter-spacing:0;text-transform:none;color:var(--tinta);text-decoration:none;border-bottom:1px dotted var(--tinta-2)}
 .lk:hover{color:var(--tinta);border-bottom-color:var(--tinta)}
 label{font:700 10px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta-2);display:block}
 .hint{font:italic 13px/1.45 var(--f-texto);color:var(--tinta-2);margin:6px 0 0}
@@ -139,7 +139,7 @@ span.num{font:400 44px/1 var(--f-titulo)}
 .per .pn{border:0;background:none;padding:0;text-align:left;font:15px var(--f-texto);color:var(--tinta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .per .pn:hover{text-decoration:underline}
 .per.t .pn{font-weight:600}
-.per .pa{font:11px var(--f-rotulo);color:var(--tinta-2)}
+.per .pa{font:11px var(--f-rotulo);color:var(--tinta)}
 .per .pb{font:400 18px/1 var(--f-titulo);text-align:right;padding:2px 4px}
 .per.t .pb{background:var(--fita)}
 /* ---------- defesas ---------- */
@@ -155,8 +155,8 @@ span.num{font:400 44px/1 var(--f-titulo)}
 .relogio{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:26px;min-height:30px}
 .relogio i{font:24px/1 var(--f-texto);font-style:normal;color:var(--tinta)}
 .relogio i[onclick]{cursor:pointer}
-.rel-mais{border:0;background:none;width:22px;height:22px;padding:0;font:18px/1 var(--f-rotulo);color:var(--tinta-3);opacity:.6}
-.rel-mais:hover,.rel-mais:focus-visible{opacity:1;color:var(--tinta)}
+.rel-mais{border:0;background:none;width:22px;height:22px;padding:0;font:18px/1 var(--f-rotulo);color:var(--tinta-2)}
+.rel-mais:hover,.rel-mais:focus-visible{color:var(--tinta)}
 
 /* ---------- Âncoras: fichas presas com fita ---------- */
 .ancs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 16px;margin-top:10px}
@@ -386,7 +386,7 @@ body[data-el="ger"] .trilho i{animation:breathe 4s ease-in-out infinite}
 @keyframes fade{0%{opacity:1}80%{opacity:1}100%{opacity:0}}
 #transOv.t-ger{background:radial-gradient(circle at 20% 100%,#3d5a2a 0 8%,transparent 8%),radial-gradient(circle at 80% 90%,#3d5a2a 0 6%,transparent 6%),radial-gradient(circle at 50% 110%,#2c421f 0 10%,transparent 10%);background-color:transparent;animation:crescer 1.7s ease-in forwards}
 @keyframes crescer{0%{background-size:0 0,0 0,0 0;opacity:1}55%{background-size:600% 600%,500% 500%,700% 700%;opacity:1}100%{background-size:700% 700%,600% 600%,800% 800%;opacity:0}}
-/* ===== TEMAS DE ELEMENTO ===== */
+/* ===== AS CORES DE CADA RISCO ===== */
 body[data-el=obs]{--ec:#c9a227;--ecd:#8a6f1c;--eglow:rgba(201,162,39,.16)}
 body[data-el=eco]{--ec:#7fb8a8;--ecd:#4f7a6d;--eglow:rgba(127,184,168,.13)}
 body[data-el=vaz]{--ec:#7c8fb5;--ecd:#48566f;--eglow:rgba(90,107,140,.14);--bg:#0a0b10;--panel:#10121a;--panel2:#141724;--line:#232838;--line2:#2f374d}
@@ -394,13 +394,13 @@ body[data-el=asc]{--ec:#c15a45;--ecd:#7d3527;--eglow:rgba(176,74,58,.15)}
 body[data-el=pac]{--ec:#c13a52;--ecd:#77202f;--eglow:rgba(163,38,56,.15)}
 body[data-el=ger]{--ec:#8dbb62;--ecd:#4f6d34;--eglow:rgba(111,154,78,.14)}
 /* eco: ghosting nos títulos, crescente com a banda */
-body[data-el=eco] h1,body[data-el=eco] .panel h2{text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(127,184,168,.35)}
+body[data-el=eco] h1,body[data-el=eco] .panel h2{text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(var(--efr),.35)}
 /* eco: o rastro vira temporal — segunda camada mais atrasada, e a cada re-render ele "custa a chegar" */
 body[data-el=eco][data-band="3"] h1,body[data-el=eco][data-band="3"] .panel h2,body[data-el=eco][data-band="4"] h1,body[data-el=eco][data-band="4"] .panel h2,body[data-el=eco][data-band="5"] h1,body[data-el=eco][data-band="5"] .panel h2{
- text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(127,184,168,.35),calc(var(--band)*2.7px) calc(var(--band)*2.2px) 0 rgba(127,184,168,.15);
+ text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(var(--efr),.35),calc(var(--band)*2.7px) calc(var(--band)*2.2px) 0 rgba(var(--efr),.15);
  transition:text-shadow 1.1s ease-out;animation:ecoghost 1.1s ease-out}
-@keyframes ecoghost{from{text-shadow:calc(var(--band)*3.6px) calc(var(--band)*3px) 0 rgba(127,184,168,.42),calc(var(--band)*7px) calc(var(--band)*5.5px) 0 rgba(127,184,168,.22)}}
-body[data-el=eco][data-band="5"] .hx,body[data-el=eco][data-band="5"] .hint,body[data-el=eco][data-band="5"] label{text-shadow:1.5px 1.4px 0 rgba(127,184,168,.14);transition:text-shadow 1.3s ease-out}
+@keyframes ecoghost{from{text-shadow:calc(var(--band)*3.6px) calc(var(--band)*3px) 0 rgba(var(--efr),.42),calc(var(--band)*7px) calc(var(--band)*5.5px) 0 rgba(var(--efr),.22)}}
+body[data-el=eco][data-band="5"] .hx,body[data-el=eco][data-band="5"] .hint,body[data-el=eco][data-band="5"] label{text-shadow:1.5px 1.4px 0 rgba(var(--efr),.14);transition:text-shadow 1.3s ease-out}
 /* obs: olho que pisca nos títulos */
 body[data-el=obs][data-band="2"] .panel h2::after,body[data-el=obs][data-band="3"] .panel h2::after,body[data-el=obs][data-band="4"] .panel h2::after,body[data-el=obs][data-band="5"] .panel h2::after{content:"⊙";font-size:10px;color:var(--ec);animation:blinkeye 6s infinite}
 /* obs: escopofobia — a nuca (banda 2+) e o olho na periferia (banda 3+) */
@@ -493,12 +493,12 @@ body[data-el=asc] .panel::after{content:"";position:absolute;inset:0;pointer-eve
   linear-gradient(90deg,transparent 0 calc(50% - 26px),var(--ecj) calc(50% - 26px) calc(50% + 26px),transparent calc(50% + 26px)) 0 100%/100% 1px no-repeat}
 /* o título vai junto com a cobertura: deixar o rótulo cor de ferrugem em cima de uma moldura
    dourada seria a coexistência que a lore nega. é `color` no seletor, não --ec/--ecd trocados —
-   o cálculo de tema (_ecCache, partículas, barras) continua lendo a cor do elemento intacta.
+   o cálculo de tema (_ecCache, partículas, barras) continua lendo a cor do Risco intacta.
    e no ouro ele para de borrar: o resto da ficha se perde na banda 5, o Ascensão é o oposto */
 body[data-el=asc] .panel h2{color:color-mix(in srgb,var(--ecj) calc(var(--ouro)*100%),var(--ec))}
 /* e as barras de recurso vão junto: são a última coisa cor de ferrugem DENTRO do painel, e
    deixá-las vermelhas no ouro total entregaria que a substituição foi só de moldura. o resto
-   do cromo (aba ativa, número do Ruído) fica com a cor do elemento — aquilo é identidade da
+   do cromo (aba ativa, número do Ruído) fica com a cor do Risco — aquilo é identidade da
    ficha, não superfície da carne */
 body[data-el=asc] .bar i{background:color-mix(in srgb,var(--ecj) calc(var(--ouro)*100%),var(--ec))}
 body[data-el=asc] .panel h2:not(:hover){filter:blur(calc((1 - var(--ouro))*var(--band)*.08px))}
@@ -702,7 +702,7 @@ body[data-el=vaz][data-band="5"] .tabs button:not(.active):not(:hover){opacity:.
 body[data-el=vaz] #fx-void{visibility:visible;opacity:calc(.4 + var(--band)*.11)}
 /* camada 4 — a subtração: um pedaço da interface pisca para fora e volta INTEIRO. só
    opacidade/recorte por menos de um segundo: nada sai do DOM e nenhum valor é tocado.
-   o recorte nunca vai para elemento clicável (clip-path também recorta o clique) */
+   o recorte nunca vai para controle clicável (clip-path também recorta o clique) */
 .vaz-sub{animation:vazsub var(--vzd,.4s) ease-in-out}
 @keyframes vazsub{0%{opacity:1}20%{opacity:0}72%{opacity:0}100%{opacity:1}}
 .vaz-cut{animation:vazcut var(--vzd,.4s) steps(1,end)}
@@ -722,7 +722,7 @@ body.calm .pac-caret,body.calm .pac-sug,body.calm .pac-hes,body.calm #fx-vign::a
 body.calm[data-el=vaz] .panel,body.calm[data-el=vaz] .tabs button{opacity:1!important;filter:none!important}
 /* calmar no meio de uma subtração ou de uma distorção: a interface volta INTEIRA na hora */
 body.calm .vaz-sub,body.calm .vaz-cut,body.calm .vaz-str{opacity:1!important;transform:none!important;clip-path:none!important}
-body.calm[data-el=eco] h1,body.calm[data-el=eco] .panel h2{text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(127,184,168,.35)!important}
+body.calm[data-el=eco] h1,body.calm[data-el=eco] .panel h2{text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(var(--efr),.35)!important}
 body.calm[data-el=eco] .hx,body.calm[data-el=eco] .hint,body.calm[data-el=eco] label{text-shadow:none!important}
 /* asc: o servo destrava — movimento fluido de volta, sem resíduo de transform. e OS DOIS EIXOS
    caem juntos: --carne:0 apaga o inferno inteiro (toda mancha de carne, óleo e ferrugem tem o
@@ -738,14 +738,13 @@ body.calm[data-el=asc] .panel h2,body.calm[data-el=asc] label,body.calm[data-el=
  body[data-el=ger] .wrap .panel,body[data-el=eco] .wrap .panel{background:var(--panel)!important}
  body[data-el=vaz] .panel,body[data-el=vaz] .tabs button{opacity:1!important;filter:none!important}
  .vaz-sub,.vaz-cut,.vaz-str{opacity:1!important;transform:none!important;clip-path:none!important}
- body[data-el=eco] h1,body[data-el=eco] .panel h2{text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(127,184,168,.35)!important}
+ body[data-el=eco] h1,body[data-el=eco] .panel h2{text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(var(--efr),.35)!important}
  body[data-el=eco] .hx,body[data-el=eco] .hint,body[data-el=eco] label{text-shadow:none!important}
  body[data-el=asc]{--carne:0!important;--ouro:0!important}
  #fx-asc{display:none}
  body[data-el=asc] .wrap,body[data-el=asc] .panel,body[data-el=asc] .attr,body[data-el=asc] .rec,
  body[data-el=asc] .panel h2,body[data-el=asc] label,body[data-el=asc] .hint{transform:none!important}}
-@media(max-width:640px){h1{font-size:20px;letter-spacing:5px}.wrap{padding:10px 10px 50px}.elc{width:100%}}
-/* ══ A MOLDURA DE CADA ELEMENTO ═══════════════════════════════════════════════
+/* ══ A MOLDURA DE CADA RISCO ═══════════════════════════════════════════════
    porte da borda de mofo do Sistema/distorcoes.html, agora para os seis.
 
    é UMA camada fixa e só de MARGEM: z4 — acima dos canvas de clima (z2) e ABAIXO
@@ -909,5 +908,107 @@ body[data-el=eco] #fx-borda::after{inset:var(--fr);
 body.calm #fx-borda{display:none}
 @media (prefers-reduced-motion:reduce){#fx-borda{display:none}}
 
-/* ======== o clima e o papel (etapa 1: o papel não fica transparente; a reafinação vem na etapa 2) ======== */
-body .wrap .dossie .panel,body .wrap .dossie .panel:not(:hover){background:transparent!important;box-shadow:none!important}
+/* ======================= O CLIMA E O PAPEL (2.0) =======================
+   o papel é opaco e a mesa é a casa do clima. as regras daqui reafinam o clima de cima para o
+   papel claro, sem tirar efeito nenhum:
+   - nenhum bloco fica transparente nem lavado: o que aparecia por baixo dos blocos aparece na
+     mesa, em volta do papel; e, a partir do Ruído 13, a borda do papel escurece na cor do Risco,
+     sem chegar aos números;
+   - os títulos ficam em tinta preta: a cor do Risco entra só em detalhe (o glifo ao lado do
+     título, um filete, a tinta);
+   - o que passa por cima de tudo continua por cima (a vinheta, o sangue, a mão e a tinta do
+     Pacto, o olho na hora dele), e onde acendia luz, no papel escurece com tinta. */
+
+/* a tinta de cada Risco: a cor dele escurecida até passar de 4,5:1 sobre o papel */
+body{--ect:#161513;--efr:127,184,168}
+body[data-el=obs]{--ect:#6b5208}body[data-el=eco]{--ect:#25594c}body[data-el=vaz]{--ect:#3a4a72}
+body[data-el=asc]{--ect:#8a2c1c}body[data-el=pac]{--ect:#8a1c31}body[data-el=ger]{--ect:#3b6420}
+.dossie{--efr:37,89,76}
+
+/* as camadas que não estão entre as que passam por cima descem para baixo do papel: as
+   partículas e a névoa da nuca ficam na mesa */
+#fx-canvas,#fx-tunnel{z-index:3}
+/* a tinta por cima do papel (os registros da Observação, os vincos do Eco) */
+#fx-tinta{position:fixed;inset:0;pointer-events:none;z-index:6}
+body.calm #fx-tinta{display:none}
+
+/* ---------- os blocos no papel: nunca transparentes, nunca lavados ---------- */
+.dossie .panel,.dossie .panel:not(:hover),.dossie .panel:not(:hover):not(:focus-within){background:transparent!important;opacity:1!important;filter:none!important}
+body[data-el] .dossie .panel{box-shadow:none!important;border-radius:0!important}
+.dossie .panel h2{color:var(--tinta)!important}
+
+/* ---------- a borda do papel: a partir do Ruído 13 (faixas 4 e 5), na cor do Risco ----------
+   uma sombra por dentro que morre antes da margem do papel acabar: ela nunca chega aos números */
+.dossie .borda{transition:opacity 2s;
+ box-shadow:inset 0 0 22px 4px color-mix(in srgb,var(--ec) 42%,#1d140b 58%),inset 0 0 3px 1px color-mix(in srgb,var(--ec) 30%,#1d140b 70%)}
+body[data-band="4"]:not(.calm) .dossie .borda{opacity:.62}
+body[data-band="5"]:not(.calm) .dossie .borda{opacity:1}
+body[data-band="4"].calm .dossie .borda,body[data-band="5"].calm .dossie .borda{opacity:.5;transition:none}
+/* no celular a beira do papel é a beira da tela: a borda, a vinheta e a respiração do Pacto
+   ficam mais rasas, e a margem um pouco mais larga, para o texto da beira continuar em 4,5:1 */
+@media(max-width:640px){
+ .dossie{padding:18px 18px 26px}
+ .dossie .borda{box-shadow:inset 0 0 7px 1px color-mix(in srgb,var(--ec) 42%,#1d140b 58%)}
+ #fx-vign{box-shadow:inset 0 0 calc(12px + var(--band)*4px) calc(var(--band)*.6px) rgba(0,0,0,calc(.08 + var(--band)*.045))}
+ body[data-el=pac] #fx-vign::after{background:radial-gradient(ellipse at 50% 52%,transparent 64%,rgba(52,2,12,.18) 86%,rgba(28,0,6,.42) 100%)}}
+
+/* ---------- Observação ---------- */
+body[data-el=obs] .dossie .panel h2::after{color:var(--ect)}
+
+/* ---------- Eco: a dupla visão dos títulos, em tinta (a cor vem de --efr) ---------- */
+body[data-el=eco] .dossie .hint,body[data-el=eco] .dossie label{text-shadow:none}
+body[data-el=eco][data-band="5"] .dossie .hint,body[data-el=eco][data-band="5"] .dossie label{text-shadow:1.5px 1.4px 0 rgba(var(--efr),.14)}
+
+/* ---------- Vazio: os blocos não somem no papel; o que se apaga são as abas, na mesa ---------- */
+
+/* ---------- Ascensão ----------
+   a superfície do inferno sai de cima dos blocos: ela é a lavagem, e a lavagem mora na mesa
+   (o canvas das engrenagens). a moldura vira o filete do topo de cada bloco. o ouro fica nos
+   cantos, por fora do texto. a batida pulsa na borda do papel */
+body[data-el=asc] .dossie .panel::before{content:none}
+body[data-el=asc] .dossie .panel::after{inset:-8px -10px -6px}
+body[data-el=asc] .dossie .panel{border-top-width:3px}
+.dossie{transition:box-shadow .18s steps(2,end)}
+body[data-el=asc].asc-beat:not(.calm) .dossie{box-shadow:0 22px 40px rgba(0,0,0,.55),0 0 0 2px color-mix(in srgb,var(--ect) calc((1 - var(--ouro))*100%),#b9963f),0 0 26px 4px rgba(84,20,14,calc(var(--infer,0)*.8))}
+
+/* ---------- Pacto: o filete sob os títulos, em tinta ---------- */
+body[data-el=pac] .dossie .panel h2{border-bottom-color:var(--ect)!important}
+
+/* ---------- Germe: o musgo cresce por baixo do texto; o glifo e a sombra viram tinta ---------- */
+body[data-el=ger] .dossie .panel::before{z-index:-1;opacity:.42}
+/* a respiração mole continua, mas na camada de baixo (o musgo), e não no bloco inteiro: escalar o
+   bloco reamostrava as letras e o texto miúdo caía abaixo de 4,5:1. o inchaço (a reação) fica */
+body[data-el=ger] .dossie .panel:not(.ger-swell){animation:none!important}
+body[data-el=ger][data-band="4"] .dossie .panel::before{animation:gerresp 7.4s ease-in-out infinite;transform-origin:left bottom}
+body[data-el=ger][data-band="5"] .dossie .panel::before{animation:gerresp 5.6s ease-in-out infinite;transform-origin:left bottom}
+body[data-el=ger] .dossie .panel::after{color:var(--ect);opacity:1}
+body[data-el=ger][data-band="5"] .dossie .panel h2{text-shadow:0 1px 4px rgba(59,100,32,.35)}
+#mainview,#sessview{isolation:isolate}
+
+/* ---------- o que passa por cima, reafinado para o papel claro ---------- */
+/* a respiração do Pacto continua por cima de tudo, mais rasa na margem do papel */
+body[data-el=pac] #fx-vign::after{background:radial-gradient(ellipse at 50% 52%,transparent 48%,rgba(52,2,12,.28) 80%,rgba(28,0,6,.66) 100%)}
+/* os sussurros: na mesa, na cor do Risco; num vão do papel, em tinta e sem brilho */
+#whisper{white-space:normal;font-family:var(--f-rotulo);line-height:1.35}
+#whisper.papel{color:var(--ect);text-shadow:none;font-size:13px;letter-spacing:.06em}
+#whisper.papel.on{opacity:calc(.6 + var(--band)*.08)}
+/* o fantasma do que foi apagado, o cursor e a sugestão do Pacto, no papel: tinta */
+.fx-ghost.papel,.dossie~.fx-ghost.papel{color:var(--ect);text-shadow:none}
+.pac-caret,.pac-sug{color:var(--ect);text-shadow:none}
+/* o número que hesita: falha e volta, um pixel fora do lugar */
+.pac-hes-n{animation:pachesn .15s steps(2,end)}
+@keyframes pachesn{0%{opacity:1;transform:none}40%{opacity:.25;transform:translateX(1px)}100%{opacity:1;transform:none}}
+/* o botão que pede clique, no papel: contorno de tinta */
+.dossie .pac-beg,.tabs .pac-beg{animation-name:pacpede2}
+@keyframes pacpede2{0%,100%{box-shadow:none}28%{box-shadow:0 0 0 1px var(--ect)}55%{box-shadow:0 0 0 2px var(--ect),0 0 10px 1px rgba(0,0,0,.18)}82%{box-shadow:0 0 0 1px var(--ect)}}
+/* a cicatriz do Germe, no papel: um vinco úmido escuro, não uma luz */
+.ger-scar{background:linear-gradient(90deg,transparent,rgba(59,100,32,.62) 18%,rgba(79,109,52,.55) 42%,rgba(41,64,26,.6) 74%,transparent),
+  radial-gradient(ellipse at 38% 50%,rgba(59,100,32,.35),transparent 65%);box-shadow:0 0 6px rgba(41,64,26,.35),inset 0 0 4px rgba(20,34,12,.5)}
+/* a junta e o corte do julgamento, no papel: tinta quente no lugar da luz */
+.fx-crack,.fx-crack.v{--ecj:rgba(138,44,28,.75)}
+body[data-perfband="4"] .fx-crack{--ecj:rgba(150,112,34,.85)}
+.fx-judge i{background:linear-gradient(90deg,transparent 0 calc(50% - 7px),rgba(138,44,28,.4) calc(50% - 7px) calc(50% - 6px),transparent calc(50% - 6px) calc(50% - 1px),rgba(22,21,19,.85) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px) calc(50% + 4px),rgba(138,44,28,.3) calc(50% + 4px) calc(50% + 5px),transparent calc(50% + 5px))}
+
+/* ---------- o cabeçalho com o glifo do Risco cabe numa linha na tela larga ---------- */
+@media(min-width:1101px){header{flex-wrap:nowrap}header .sub{min-width:0;overflow:hidden;text-overflow:ellipsis}.hbtns{flex-wrap:nowrap;flex:none}}
+

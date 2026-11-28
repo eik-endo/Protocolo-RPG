@@ -123,7 +123,7 @@ function curOf(k){const v=S.cur[k];if(v==null||v==="")return maxOf(k);const n=pa
 /* o atual nunca passa do máximo (capítulo 5). passa por aqui em todo fixS */
 function clampCur(){for(const k of["vida","luc","fol","sin"]){const v=S.cur[k];if(v==null||v==="")continue;
  const n=parseInt(v,10),m=maxOf(k);if(isNaN(n))S.cur[k]=null;else if(n>m)S.cur[k]=m;else if(n<0)S.cur[k]=0;}}
-/* Treino: o da criação e o especialista; mais o que um talento der, marcado à mão */
+/* Treino: o da criação e o especialista; mais o que um talento der, anotado à mão */
 const treinoP=p=>{const t=parseInt(S.treino[p],10);return t>0?Math.min(2,t):0;};
 const treinoD=d=>{const t=parseInt(S.defT[d],10);return t>0?Math.min(2,t):0;};
 const bonusPer=p=>{const P=PERICIAS.find(x=>x[0]===p);return(P?A(P[1]):0)+treinoP(p);};
