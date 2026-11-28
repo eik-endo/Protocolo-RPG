@@ -97,7 +97,8 @@ label{font:700 10px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercas
 input[type=text],input[type=number],select,textarea{width:100%;background:var(--papel-claro);border:1.5px solid var(--tinta);border-radius:0;color:var(--tinta);padding:6px 8px;font:15px/1.35 var(--f-texto);outline:none}
 input::placeholder,textarea::placeholder{color:var(--tinta-3);font-style:italic}
 input:focus,select:focus,textarea:focus{border-color:var(--tinta);box-shadow:0 0 0 2px var(--fita)}
-textarea{resize:vertical;min-height:60px}
+/* sem a alça de redimensionar: na primeira vez, o navegador para uns 70 ms para desenhá-la. a caixa cresce com o texto */
+textarea{resize:none;field-sizing:content;min-height:60px}
 select{font:700 12px var(--f-rotulo);letter-spacing:.08em}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
@@ -361,8 +362,9 @@ body[data-el="pac"] #divDock.on{animation:dockpulse 3s ease-in-out infinite;bord
 .senha{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;max-width:520px;margin-top:12px}
 .senha label{width:100%}
 .senha input{flex:1;min-width:200px;font:16px var(--f-rotulo)}
+.senha-in{-webkit-text-security:disc;text-security:disc}
 .senha-msg{font:italic 15px var(--f-texto);color:var(--carimbo);margin:10px 0 0}
-.rg-g{font:22px/1 var(--f-texto);letter-spacing:0;color:var(--ect,var(--tinta))}
+.rg-g{font:22px/1 var(--f-texto);letter-spacing:0;color:var(--tinta);border-bottom:3px solid var(--ect,var(--tinta));padding:0 2px 2px}
 .conj{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:0 0 10px;font:15px var(--f-texto)}
 .conj b{font:700 10px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;margin-right:4px}
 .conj .rollbar{margin:0}
@@ -1159,3 +1161,23 @@ body[data-perfband="4"] .fx-crack{--ecj:rgba(150,112,34,.85)}
 /* ---------- o cabeçalho com o glifo do Risco cabe numa linha na tela larga ---------- */
 @media(min-width:1101px){header{flex-wrap:nowrap}header .sub{min-width:0;overflow:hidden;text-overflow:ellipsis}.hbtns{flex-wrap:nowrap;flex:none}}
 
+/* a vinheta, reafinada para o papel. a força de sempre continua na mesa: a mesma sombra e a mesma
+   respiração do Pacto descem para body::before e body::after, por cima do clima da mesa (z 2 e 3) e
+   por baixo do papel (z 5). por cima de tudo, o #fx-vign fica com uma vinheta rasa: no papel, ela
+   escurece no máximo cerca de um quarto, e o texto continua acima de 4,5:1 na borda da janela */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;
+ box-shadow:inset 0 0 calc(40px + var(--band)*34px) calc(var(--band)*7px) rgba(0,0,0,calc(.12 + var(--band)*.09));transition:box-shadow 1.2s}
+#fx-vign{box-shadow:inset 0 0 calc(40px + var(--band)*34px) calc(var(--band)*4px) rgba(0,0,0,calc(.04 + var(--band)*.03))}
+body[data-el=pac]::after{content:"";position:fixed;inset:-14%;pointer-events:none;z-index:4;
+ background:radial-gradient(ellipse at 50% 52%,transparent 40%,rgba(52,2,12,.42) 76%,rgba(28,0,6,.8) 100%);opacity:0;will-change:opacity,transform}
+body[data-el=pac][data-band="3"]::after{--pk:.3;animation:pacresp 14s ease-in-out infinite}
+body[data-el=pac][data-band="4"]::after{--pk:.52;animation:pacresp 11s ease-in-out infinite}
+body[data-el=pac][data-band="5"]::after{--pk:.82;animation:pacresp 8s ease-in-out infinite}
+body[data-el=pac] #fx-vign::after{background:radial-gradient(ellipse at 50% 52%,transparent 54%,rgba(52,2,12,.08) 80%,rgba(28,0,6,.22) 100%)}
+body.calm[data-el=pac]::after{display:none}
+@media (prefers-reduced-motion:reduce){body[data-el=pac]::after{display:none}}
+@media(max-width:640px){
+ body::before{box-shadow:inset 0 0 calc(12px + var(--band)*4px) calc(var(--band)*.6px) rgba(0,0,0,calc(.08 + var(--band)*.045))}
+ #fx-vign{box-shadow:inset 0 0 calc(12px + var(--band)*4px) calc(var(--band)*.6px) rgba(0,0,0,calc(.04 + var(--band)*.03))}
+ body[data-el=pac]::after{background:radial-gradient(ellipse at 50% 52%,transparent 64%,rgba(52,2,12,.18) 86%,rgba(28,0,6,.42) 100%)}
+ body[data-el=pac] #fx-vign::after{background:radial-gradient(ellipse at 50% 52%,transparent 70%,rgba(52,2,12,.08) 88%,rgba(28,0,6,.2) 100%)}}

@@ -77,7 +77,7 @@ function saveSlot(id,name){try{const L=slots().filter(s=>s.id!==id);L.unshift({i
 function loadSlot(id){try{const j=localStorage.getItem(K_SLOT+id);if(!j)return toast("Nada guardado aqui.");abrir(j);save();closeModal();riscoAbrir(true);render();toast("Personagem aberto.");}catch(e){toast("Não deu para abrir.");}}
 function delSlot(id){try{localStorage.setItem(K_SLOTS,JSON.stringify(slots().filter(s=>s.id!==id)));localStorage.removeItem(K_SLOT+id);}catch(e){}charsModal();}
 function novoPersonagem(){if(!confirm("Começar uma ficha em branco? A atual continua guardada se você a salvou em Personagens."))return;
- const ui=S.ui;S=DEF();S.ui=Object.assign(S.ui,{mute:ui.mute,calm:ui.calm});RISCO_TX=null;save();closeModal();render();}
+ const ui=S.ui;S=DEF();S.ui=Object.assign(S.ui,{mute:ui.mute,calm:ui.calm});RTX=null;save();closeModal();render();}
 function charsModal(){const L=slots();
  modal(`<h3>Personagens</h3>
  <div class="row"><div><label for="slotName">guardar a ficha aberta como</label><input type="text" id="slotName" value="${esc(S.nome||"Sem nome")}"></div>
@@ -94,7 +94,7 @@ function exportJSON(){baixar((S.nome||"personagem").replace(/\s+/g,"_")+"_protoc
 function importJSON(file){const r=new FileReader();r.onload=()=>{let o=null;try{o=JSON.parse(r.result);}catch(e){return toast("Esse arquivo não é uma ficha.");}
  if(!o||typeof o!=="object")return toast("Esse arquivo não é uma ficha.");
  if(o.v!==VERSAO){return modal(`<h3>Ficha antiga</h3><p>Essa ficha é da 4ª edição. A ficha 2.0 não a converte: crie o personagem de novo aqui, com o mestre.</p><div class="modal-pe"><button class="btn" onclick="closeModal()">entendi</button></div>`);}
- S=Object.assign(DEF(),o);fixS();save();RISCO_TX=null;riscoAbrir(true);render();toast("Ficha importada.");};r.readAsText(file);}
+ S=Object.assign(DEF(),o);fixS();save();RTX=null;riscoAbrir(true);render();toast("Ficha importada.");};r.readAsText(file);}
 /* a ficha da 4ª edição deste navegador: oferecida uma vez, e nunca apagada */
 function avisoAntiga(){let j=null;try{j=localStorage.getItem("p4auto");if(!j||localStorage.getItem(K_AVISO))return;}catch(e){return;}
  let nome="";try{nome=JSON.parse(j).nome||"";}catch(e){}
@@ -439,6 +439,8 @@ async function decifra(id,senha){const E=typeof RISCO_CIFRADO!=="undefined"&&RIS
   const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:deB64(E.s),iterations:200000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
   const p=await crypto.subtle.decrypt({name:"AES-GCM",iv:deB64(E.iv)},k,deB64(E.c));
   return JSON.parse(new TextDecoder().decode(p));}catch(e){return null;}}
+/* o campo da senha é um campo de texto mascarado, e não type=password: o campo de senha nativo
+   para o navegador uns 100 ms na primeira vez e chama o gerenciador de senhas */
 /* na abertura: a senha guardada abre o Risco de novo */
 function riscoAbrir(){if(!S.risco||!S.senha){RTX=null;return;}
  decifra(S.risco,S.senha).then(r=>{RTX=r;if(!r)_senhaMsg="A senha guardada não abriu o "+NOMES.risco+". Escreva a senha de novo.";
@@ -480,10 +482,10 @@ function rRisco(){
   $("mainview").innerHTML=`<div class="grade"><section class="panel c12 senha-p"><h2>${NOMES.risco} ${lk("vinculo")}</h2>
   <p class="hint">${T(GLOSS.senha||"")}</p>
   <form class="senha" onsubmit="event.preventDefault();senhaTentar()"><label for="f_senha">A ${NOMES.senha}</label>
-   <input type="password" id="f_senha" autocomplete="off" spellcheck="false" autocapitalize="off">
+   <input type="text" id="f_senha" class="senha-in" autocomplete="off" spellcheck="false" autocapitalize="off">
    <button type="submit" class="btn gold" id="senhaBt">abrir</button></form>
   ${_senhaMsg?`<p class="senha-msg" role="status">${esc(_senhaMsg)}</p>`:""}
-  ${R&&!_senhaMsg?`<p class="hint">abrindo…</p>`:""}</section></div>`;return;}
+  ${R&&S.senha&&!_senhaMsg?`<p class="hint">abrindo…</p>`:""}</section></div>`;return;}
  const R=RSC(S.risco),X=RTX,at=ATTRS.find(a=>a[0]===R.at)[1],base=atRisco()+treinoP("Ocultismo");
  const mx=X.maldicao.max||10,mv=maldV();
  const comb=X.combustivel.n==="Sintonia"?`<div class="recs um">${recCard("sin",NOMES.sintonia,`3 + ${at} ${sg(atRisco())}${marcos()?` + ${marcos()} dos marcos`:""}`)}</div>`
