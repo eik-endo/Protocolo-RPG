@@ -343,7 +343,12 @@ function condAtivas(){const out=[];
 const md=s=>T(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[\s(“"])\*(?!\s)(.+?)\*(?=[\s.,;:)”"]|$)/g,"$1<i>$2</i>");
 /* uma habilidade: o nome, o cabeçalho e o texto, como o livro escreve */
 function habHTML(h,extra){return `<div class="hab">${extra||""}<div class="hab-c"><b class="hab-n">${T(h.n)}</b>${h.cab?` <span class="hab-cab">· ${T(h.cab)}</span>`:""}
- ${h.frase?`<p class="hab-fr">“${T(h.frase)}”</p>`:""}<p>${md(h.tx||"")}</p>${h.sub&&h.sub.length?`<ul>${h.sub.map(x=>`<li>${md(x)}</li>`).join("")}</ul>`:""}</div></div>`;}
+ ${h.frase?`<p class="hab-fr">“${T(h.frase)}”</p>`:""}${h.tx?`<p>${md(h.tx)}</p>`:""}${h.sub&&h.sub.length?`<ul>${h.sub.map(x=>`<li>${md(x)}</li>`).join("")}</ul>`:""}${partesHTML(h.partes)}</div></div>`;}
+/* as partes de uma habilidade (parágrafos e itens, na ordem do texto): os itens seguidos viram uma lista */
+function partesHTML(P){if(!P||!P.length)return "";let o="",ul=[];
+ const fecha=()=>{if(ul.length){o+=`<ul>${ul.map(x=>`<li>${md(x)}</li>`).join("")}</ul>`;ul=[];}};
+ for(const [t,x] of P){if(t==="li")ul.push(x);else{fecha();o+=`<p>${md(x)}</p>`;}}
+ fecha();return o;}
 /* a marca "tenho": um quadradinho, que é só anotação. ele não trava nada */
 const tenho=(on,fn,rot)=>`<button type="button" class="tenho ${on?"on":""}" aria-pressed="${!!on}" onclick="${fn}" aria-label="${esc(rot)}" title="${on?"na ficha":"pôr na ficha"}">${on?"■":"□"}</button>`;
 function toggleArr(arr,v){const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v);}
@@ -524,7 +529,10 @@ function sintHTML(X){const M=X.sintonizador;if(!M)return "";
  const tem=S.maest.find(x=>x.f==="Sintonizador"&&x.n===M.n),st=tem?tem.st:-1,eh=S.fardo==="Sintonizador"||S.fardo2==="Sintonizador";
  return `<section class="panel c12"><h2>Para o Sintonizador: ${T(M.n)} ${lk("#sintonizador")}</h2>
  ${eh?`<div class="mae-st" role="group" aria-label="estágio">${["—",...ESTAGIOS].map((e,i)=>`<button type="button" class="${st===i-1?"on":""}" onclick="maeEstagio('Sintonizador','${jsq(M.n)}',${i-1})">${e}</button>`).join("")}</div>`:""}
+ ${M.lema?`<p class="mae-lema">${md(M.lema)}</p>`:""}
+ ${M.intro&&M.intro.length?`<ul class="mae-intro">${M.intro.map(x=>`<li>${md(x)}</li>`).join("")}</ul>`:""}
  <p class="mae-rg"><b>Regra:</b> ${md(M.regra)}</p>
+ ${M.preco?`<p class="mae-rg"><b>O preço:</b> ${md(M.preco)}</p>`:""}
  <div class="mae-ests">${M.st.map((par,i)=>`<div class="mae-e${st>=i?" alc":""}"><h4>${ESTAGIO_TX[i]}</h4>${par.map(h=>habHTML(h)).join("")}</div>`).join("")}</div></section>`;}
 
 /* ---------- TALENTOS ---------- */

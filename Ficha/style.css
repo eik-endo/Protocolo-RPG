@@ -347,6 +347,7 @@ body[data-el="pac"] #divDock.on{animation:dockpulse 3s ease-in-out infinite;bord
 .mae-st button.on{background:var(--tinta);color:var(--branco)}
 .mae-rg{margin:8px 0 0;font:15px/1.45 var(--f-texto)}
 .mae-rg b{font:700 10px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase}
+.mae-intro{margin:6px 0 0;padding-left:18px;font:15px/1.5 var(--f-texto);color:var(--tinta-2)}
 .mae-rgs{margin:4px 0 0;padding-left:18px;font:15px/1.45 var(--f-texto)}
 .embalo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}
 .embalo b{font:700 10px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase}
