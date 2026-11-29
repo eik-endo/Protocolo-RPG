@@ -777,15 +777,7 @@ body[data-el=pac][data-band="5"] #fx-vign::after{--pk:.82;animation:pacresp 8s e
 .pac-sug{position:fixed;pointer-events:none;z-index:9;color:var(--ec);opacity:0;white-space:nowrap;line-height:1.25;
  overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 8px var(--eglow);animation:pacsug 1.5s ease-in-out}
 @keyframes pacsug{0%{opacity:0}20%{opacity:.55}68%{opacity:.5}100%{opacity:0}}
-/* O CORPO: canvas próprio da mão, da tinta e da mancha (geometria toda em JS — ver PACX).
-   ao contrário do jardim do Germe (z2, POR TRÁS dos painéis), este fica ACIMA da ficha (z7,
-   contra z5 do .wrap): a mão precisa pairar sobre o painel que ela quase toca, e a assinatura
-   que sobra é tinta SOBRE a folha, não algo enterrado atrás dela. o que torna isso seguro é
-   pointer-events:none + opacidade baixa + a regra sagrada (nada entra na zona em uso).
-   canvas separado do #fx-canvas de propósito: mão parada é geometria PARADA, e este canvas só
-   é repintado quando alguma coisa muda (PACX.dirty), não a cada frame. */
-#fx-pact{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;visibility:hidden;transition:opacity 2s,visibility 2s}
-body[data-el=pac] #fx-pact{visibility:visible;opacity:calc(.24 + var(--band)*.075)}
+
 /* ===== ger — nojo e body-horror: a superfície fica ÚMIDA e ORGÂNICA =====
    o asc trava em passos de servo; aqui é o contrário: tudo é mole, morno e escorrido.
    o que custa por frame (respiração, inchaço) é só transform — composita na GPU.
@@ -864,7 +856,7 @@ body[data-band="5"] .panel h2:hover,body[data-band="5"] h1:hover{animation:none;
 /* calmar / reduced motion */
 body.calm *,body.calm *::before,body.calm *::after{animation:none!important;transition:none!important}
 body.calm #fx-canvas,body.calm #whisper,body.calm #fx-eye,body.calm #fx-tunnel,body.calm .fx-flash,body.calm #fx-void,body.calm .fx-ghost,body.calm .fx-peel,body.calm .fx-judge,body.calm .fx-crack,
-body.calm .pac-caret,body.calm .pac-sug,body.calm #fx-vign::after,body.calm .ger-scar,body.calm #fx-vines,body.calm #fx-pact,body.calm #fx-echo{display:none}
+body.calm .pac-caret,body.calm .pac-sug,body.calm #fx-vign::after,body.calm .ger-scar,body.calm #fx-vines,body.calm #fx-echo{display:none}
 body.calm[data-el=vaz] .panel,body.calm[data-el=vaz] .tabs button{opacity:1!important;filter:none!important}
 /* calmar no meio de uma subtração ou de uma distorção: a interface volta INTEIRA na hora */
 body.calm .vaz-sub,body.calm .vaz-cut,body.calm .vaz-str{opacity:1!important;transform:none!important;clip-path:none!important}
@@ -880,7 +872,7 @@ body.calm #fx-asc{display:none}
 body.calm[data-el=asc] .wrap,body.calm[data-el=asc] .panel,body.calm[data-el=asc] .attr,body.calm[data-el=asc] .rec,
 body.calm[data-el=asc] .panel h2,body.calm[data-el=asc] label,body.calm[data-el=asc] .hint{transform:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}
- #fx-canvas,#fx-eye,#fx-tunnel,.fx-flash,#fx-void,.fx-ghost,.fx-peel,.fx-judge,.fx-crack,.pac-caret,.pac-sug,#fx-vign::after,.ger-scar,#fx-vines,#fx-pact,#fx-echo{display:none}
+ #fx-canvas,#fx-eye,#fx-tunnel,.fx-flash,#fx-void,.fx-ghost,.fx-peel,.fx-judge,.fx-crack,.pac-caret,.pac-sug,#fx-vign::after,.ger-scar,#fx-vines,#fx-echo{display:none}
  body[data-el=ger] .wrap .panel,body[data-el=eco] .wrap .panel{background:var(--panel)!important}
  body[data-el=vaz] .panel,body[data-el=vaz] .tabs button{opacity:1!important;filter:none!important}
  .vaz-sub,.vaz-cut,.vaz-str{opacity:1!important;transform:none!important;clip-path:none!important}
@@ -1364,3 +1356,51 @@ body[data-el=pac] .papel-marcas::before{background:
  body[data-el]:not([data-el=""]):is([data-band="3"],[data-band="4"],[data-band="5"]) .dossie{padding:32px 22px 42px}
  body[data-el=vaz]:is([data-band="4"],[data-band="5"]) .dossie{clip-path:polygon(0 0,calc(100% - 44px) 0,calc(100% - 38px) 4px,calc(100% - 30px) 8px,calc(100% - 22px) 14px,calc(100% - 14px) 22px,calc(100% - 6px) 30px,100% 40px,100% 100%,0 100%)}
  body[data-el=obs]:is([data-band="4"],[data-band="5"]) .rel-g::before{inset:-10px -14px}}
+
+/* ---------- o Eco: o outro cursor ---------- */
+#eco-cursor{position:fixed;left:0;top:0;z-index:9;width:18px;height:26px;pointer-events:none;opacity:0;will-change:transform,opacity}
+#eco-cursor svg{display:block}
+body.calm #eco-cursor{display:none}
+@media (prefers-reduced-motion:reduce){#eco-cursor{display:none}}
+
+/* ---------- o Pacto novo: a janelinha do contato e a secretária, na mesa ----------
+   a janelinha é um bate-papo de 2002 inventado, sem imitar nenhum programa de verdade. ela fica
+   na mesa, embaixo à esquerda; com a mesa estreita, vira uma lingueta na borda, que abre com um
+   toque. a secretária fica na mesa, à esquerda, e só aparece se couber nela */
+.pac-chat[hidden],.pac-tab[hidden],.pac-sec[hidden],.pac-chat .pc-dig[hidden]{display:none!important}
+.pac-chat{position:fixed;left:10px;bottom:16px;z-index:8;background:#cfcabd;border:2px solid;border-color:#efeadf #6f6a60 #6f6a60 #efeadf;
+ color:#111;font:12px/1.35 Tahoma,Verdana,Geneva,sans-serif;box-shadow:0 8px 18px rgba(0,0,0,.55)}
+.pac-chat .pc-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;background:linear-gradient(90deg,#3c2a52,#6e5a86);color:#fff;font-weight:bold;padding:2px 4px 2px 6px;font-size:12px}
+.pac-chat .pc-x{border:1px solid;border-color:#efeadf #6f6a60 #6f6a60 #efeadf;background:#cfcabd;color:#111;font:bold 12px/1 Tahoma,sans-serif;width:18px;height:16px;padding:0}
+.pac-chat .pc-msgs{background:#fff;margin:4px;padding:5px 6px;height:96px;overflow:auto;border:1px solid;border-color:#6f6a60 #efeadf #efeadf #6f6a60}
+.pac-chat .pc-msgs p{margin:0 0 4px}
+.pac-chat .pc-msgs p.eu{color:#3a3a8a;text-align:right}
+.pac-chat .pc-dig{padding:0 6px 3px;font-style:italic;color:#333}
+.pac-chat .pc-f{margin:0 4px 4px}
+.pac-chat input{width:100%;font:12px Tahoma,Verdana,sans-serif;padding:2px 4px;border:1px solid;border-color:#6f6a60 #efeadf #efeadf #6f6a60;background:#fff;color:#111;box-shadow:none}
+.pac-chat input:focus{box-shadow:0 0 0 1px #3c2a52}
+.pac-chat.min .pc-msgs,.pac-chat.min .pc-dig,.pac-chat.min .pc-f{display:none!important}
+/* mesa estreita: a janelinha sai da lingueta, por cima de tudo, só quando você a abre */
+.pac-chat.solta{left:6px;right:auto;width:min(260px,calc(100vw - 12px));bottom:12px;z-index:60}
+.pac-tab{position:fixed;left:0;bottom:84px;z-index:8;width:22px;height:40px;padding:0;border:0;border-radius:0 6px 6px 0;
+ background:#3c2a52;color:#fff;font:14px/40px Tahoma,sans-serif;text-align:center;box-shadow:0 4px 10px rgba(0,0,0,.5)}
+.pac-sec{position:fixed;left:11px;top:150px;height:68px;z-index:8;pointer-events:none;background:linear-gradient(#2d2b28,#151413);border-radius:6px 6px 10px 10px;
+ box-shadow:0 8px 16px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+.pac-sec .led{position:absolute;left:11px;top:11px;width:9px;height:9px;border-radius:50%;background:#ff2a1a;box-shadow:0 0 8px 2px rgba(255,40,20,.6);animation:pacled 1.6s steps(1,end) infinite}
+@keyframes pacled{50%{background:#5a120c;box-shadow:none}}
+.pac-sec.tocando .led{animation-duration:.5s}
+.pac-sec.atendendo .led{animation:none}
+.pac-sec.apagada .led{animation:none;background:#3a0d09;box-shadow:none}
+.pac-sec .rot{position:absolute;left:26px;top:8px;font:12px 'Courier Prime',monospace;color:#9a958c;letter-spacing:.06em}
+.pac-sec .num{position:absolute;right:10px;top:4px;font:700 18px 'Courier Prime',monospace;color:#ff5a3a}
+.pac-sec .fita{position:absolute;left:12px;right:12px;bottom:11px;height:18px;border-radius:3px;background:#0b0a09;box-shadow:inset 0 0 0 2px #333}
+.pac-sec .fita::before,.pac-sec .fita::after{content:"";position:absolute;top:3px;width:12px;height:12px;border-radius:50%;border:2px solid #555}
+.pac-sec .fita::before{left:10px}.pac-sec .fita::after{right:10px}
+/* a cláusula que muda: um complemento no rótulo, em tinta; e o EM GARANTIA no carimbo */
+.clausula{font:italic 400 14px var(--f-texto);letter-spacing:0;text-transform:none;color:#7a1626;margin-left:2px}
+.est.garantia{color:#7a1626;border-color:#7a1626;font-size:12px;letter-spacing:0;padding:1px 4px}
+/* o minuto do silêncio: a respiração da vinheta para junto */
+body.pac-mudo::after,body.pac-mudo #fx-vign::after{display:none}
+body.calm .pac-chat,body.calm .pac-tab,body.calm .pac-sec{display:none!important}
+@media (prefers-reduced-motion:reduce){.pac-chat,.pac-tab,.pac-sec{display:none!important}}
+.rec .rn{white-space:nowrap}
