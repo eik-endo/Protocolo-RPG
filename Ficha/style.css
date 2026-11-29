@@ -27,11 +27,11 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;background:v
 h1{font:400 26px/1 var(--f-titulo);letter-spacing:.06em;color:var(--branco);margin:0;display:flex;align-items:center}
 h1 b{color:var(--fita);font:400 24px/1 var(--f-texto);margin-left:10px}
 h1 b:empty{display:none}
-header .sub{white-space:nowrap;font:11px var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;color:#bdb6a6}
+header .sub{white-space:nowrap;font:12px var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;color:#bdb6a6}
 .hbtns{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
-.btn{font:700 11px var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;background:var(--papel-claro);color:var(--tinta);border:1.5px solid var(--tinta);border-radius:0;padding:6px 10px;white-space:nowrap;text-decoration:none;display:inline-block}
+.btn{font:700 12px var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;background:var(--papel-claro);color:var(--tinta);border:1.5px solid var(--tinta);border-radius:0;padding:6px 10px;white-space:nowrap;text-decoration:none;display:inline-block}
 .btn:hover{background:var(--fita)}
-.btn.mini{padding:3px 8px;font-size:10px}
+.btn.mini{padding:3px 8px;font-size:12px}
 .btn.gold{background:var(--fita);border-color:var(--tinta)}
 .btn.del{color:var(--carimbo);border-color:var(--carimbo)}
 .btn.del:hover{background:var(--carimbo);color:var(--branco)}
@@ -71,15 +71,15 @@ body.sess #sessview{display:block}
 .carimbo label{all:unset;font:inherit;color:inherit;cursor:text}
 .carimbo input[type=number]{all:unset;font:inherit;color:inherit;width:2.1ch;text-align:left}
 .ferida{grid-column:1/-1}
-.ferida>b{display:block;font:700 11px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta);margin-bottom:4px}
+.ferida>b{display:block;font:700 12px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta);margin-bottom:4px}
 /* a tabela da Ferida, como no livro */
 .fer-tab{display:grid;font:15px/1.4 var(--f-texto);color:var(--tinta-2)}
 .fer-r{display:grid;grid-template-columns:minmax(120px,.8fr) 1.3fr 1.1fr 1.1fr 1fr;gap:0 14px;padding:5px 0;border-bottom:1px dotted var(--filete)}
-.fer-h{font:700 10.5px/1.3 var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;color:var(--tinta);border-bottom:1.5px solid var(--tinta);padding:2px 0 4px}
+.fer-h{font:700 12px/1.3 var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;color:var(--tinta);border-bottom:1.5px solid var(--tinta);padding:2px 0 4px}
 .fer-n{font-style:italic;color:var(--tinta)}
 .fer-nota{font:italic 14px/1.4 var(--f-texto);color:var(--tinta-2);margin:6px 0 0}
 @media(max-width:760px){.fer-h{display:none}.fer-r{grid-template-columns:1fr;gap:2px}
- .fer-r>span[data-c]::before{content:attr(data-c)" · ";font:700 10px var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;color:var(--tinta)}
+ .fer-r>span[data-c]::before{content:attr(data-c)" · ";font:700 12px var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;color:var(--tinta)}
 }
 
 /* ---------- os blocos ---------- */
@@ -92,7 +92,7 @@ body.sess #sessview{display:block}
 .lk{font:12px var(--f-rotulo);letter-spacing:0;text-transform:none;color:var(--tinta);text-decoration:none;border-bottom:1px dotted var(--tinta-2)}
 .lk:hover{color:var(--tinta);border-bottom-color:var(--tinta)}
 .lk.rem{font:inherit;letter-spacing:inherit;text-transform:none}
-label{font:700 10px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta-2);display:block}
+label{font:700 12px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta-2);display:block}
 .hint{font:italic 13px/1.45 var(--f-texto);color:var(--tinta-2);margin:6px 0 0}
 input[type=text],input[type=number],select,textarea{width:100%;background:var(--papel-claro);border:1.5px solid var(--tinta);border-radius:0;color:var(--tinta);padding:6px 8px;font:15px/1.35 var(--f-texto);outline:none}
 input::placeholder,textarea::placeholder{color:var(--tinta-3);font-style:italic}
@@ -137,20 +137,20 @@ span.num{font:400 44px/1 var(--f-titulo)}
 .rollbar label{margin:0}
 .rollbar input{width:46px;padding:2px 4px;font:700 14px var(--f-rotulo);text-align:center}
 .rollbar .vd{display:inline-flex;border:1.5px solid var(--tinta)}
-.rollbar .vd button{border:0;background:var(--papel-claro);font:700 10px var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;color:var(--tinta)}
+.rollbar .vd button{border:0;background:var(--papel-claro);font:700 12px var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;color:var(--tinta)}
 .rollbar .vd button+button{border-left:1.5px solid var(--tinta)}
 .rollbar .vd button.on{background:var(--tinta);color:var(--branco)}
 
 /* ---------- perícias ---------- */
 .pers{columns:3;column-gap:22px;font-size:15px}
 .per{display:grid;grid-template-columns:20px minmax(0,1fr) auto 34px;align-items:baseline;gap:4px;border-bottom:1px dotted var(--filete);padding:3px 0;break-inside:avoid}
-.per .tr,.def .tr{border:0;background:none;padding:0;font:10px/1 var(--f-rotulo);color:var(--tinta-3);text-align:left;letter-spacing:-.05em;opacity:0;transition:opacity .15s}
+.per .tr,.def .tr{border:0;background:none;padding:0;font:12px/1 var(--f-rotulo);color:var(--tinta-3);text-align:left;letter-spacing:-.05em;opacity:0;transition:opacity .15s}
 .per:hover .tr,.def:hover .tr,.per .tr:focus-visible,.def .tr:focus-visible,.per.t .tr,.def.t .tr{opacity:1}
 .per.t .tr,.def.t .tr{color:var(--tinta)}
 .per .pn{border:0;background:none;padding:0;text-align:left;font:15px var(--f-texto);color:var(--tinta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .per .pn:hover{text-decoration:underline}
 .per.t .pn{font-weight:600}
-.per .pa{font:11px var(--f-rotulo);color:var(--tinta)}
+.per .pa{font:12px var(--f-rotulo);color:var(--tinta)}
 .per .pb{font:400 18px/1 var(--f-titulo);text-align:right;padding:2px 4px}
 .per.t .pb{background:var(--fita)}
 /* ---------- defesas ---------- */
@@ -174,7 +174,7 @@ span.num{font:400 44px/1 var(--f-titulo)}
 .anc{position:relative;background:#fbf9f2;padding:16px 14px 12px;box-shadow:0 3px 8px rgba(0,0,0,.22);background-image:repeating-linear-gradient(transparent 0 23px,#c9d6e2 23px 24px);background-position:0 30px;line-height:24px;min-width:0}
 .anc:nth-child(3n+1){transform:rotate(-1.2deg)}.anc:nth-child(3n+2){transform:rotate(.8deg)}.anc:nth-child(3n){transform:rotate(-.5deg)}
 .anc::before{content:"";position:absolute;top:-9px;left:50%;width:84px;height:22px;margin-left:-42px;background:rgba(236,226,190,.75);box-shadow:0 1px 2px rgba(0,0,0,.2);transform:rotate(-2deg)}
-.anc .tipo{all:unset;font:700 10px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta-2);cursor:pointer}
+.anc .tipo{all:unset;font:700 12px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta-2);cursor:pointer}
 .anc .q{all:unset;display:block;width:100%;font:600 19px/1.25 var(--f-texto);margin:4px 0 10px;color:var(--tinta)}
 .anc .q::placeholder{color:var(--tinta-3);font-weight:400;font-style:italic}
 .anc-pe{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
@@ -204,7 +204,7 @@ span.num{font:400 44px/1 var(--f-titulo)}
 .rseg.sep{margin-left:10px}
 .rseg:hover{background:var(--fita)}
 .num-ruido{font:400 52px/1 var(--f-titulo);text-align:right}
-.num-ruido small{display:block;font:700 10px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta-2);margin-top:2px}
+.num-ruido small{display:block;font:700 12px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta-2);margin-top:2px}
 .marca{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .marca>div{border:1.5px solid var(--tinta);padding:6px 10px;background:var(--papel-claro)}
 .marca>div.on{background:#fff7cf}
@@ -213,7 +213,7 @@ span.num{font:400 44px/1 var(--f-titulo)}
 
 /* ---------- condições ---------- */
 .conds{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font:700 11px var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;border:1.5px solid var(--tinta);padding:4px 8px;background:var(--papel-claro);color:var(--tinta)}
+.chip{font:700 12px var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;border:1.5px solid var(--tinta);padding:4px 8px;background:var(--papel-claro);color:var(--tinta)}
 .chip:hover{background:var(--fita)}
 .chip.on{background:var(--tinta);color:var(--branco)}
 .chip.risco{border-style:dashed}
@@ -221,7 +221,7 @@ span.num{font:400 44px/1 var(--f-titulo)}
 .conds-tx{margin-top:12px;display:grid;gap:6px}
 .cond-tx{font:14px/1.45 var(--f-texto);border-left:3px solid var(--tinta);padding-left:10px}
 .cond-tx.risco{border-left-style:dashed;border-left-color:var(--carimbo)}
-.cond-tx b{font:700 11px var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;margin-right:6px}
+.cond-tx b{font:700 12px var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;margin-right:6px}
 .efr-in{display:inline-block;width:9em!important;padding:1px 6px!important;font-size:13px!important;margin-right:6px}
 
 /* ---------- a rolagem: o cartão do dossiê ---------- */
@@ -251,7 +251,7 @@ span.num{font:400 44px/1 var(--f-titulo)}
 .bib-pdf{width:100%;height:70vh;border:1.5px solid var(--tinta);background:#fff}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--preto);color:var(--branco);border-bottom:3px solid var(--fita);padding:9px 16px;font:13px var(--f-rotulo);opacity:0;transition:opacity .25s;pointer-events:none;z-index:90;max-width:calc(100vw - 28px)}
 .toast.show{opacity:1}
-.foot{color:#8d877a;font:11px var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;text-align:center;margin-top:18px}
+.foot{color:#8d877a;font:12px var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;text-align:center;margin-top:18px}
 #divDock{display:none;margin:0 0 12px;padding:7px 14px;border:1px solid #4a2020;background:rgba(142,32,32,.18);color:#e8c9c9;font:12px var(--f-rotulo);letter-spacing:.06em}
 #divDock.on{display:block}
 body[data-el="pac"] #divDock.on{animation:dockpulse 3s ease-in-out infinite;border-color:var(--ec)}
@@ -267,11 +267,11 @@ body[data-el="pac"] #divDock.on{animation:dockpulse 3s ease-in-out infinite;bord
 #invGrid .cell{width:38px;height:38px;background:var(--papel-claro)}
 .piece{position:absolute;cursor:grab;z-index:5}
 .piece.dragging{opacity:.85;cursor:grabbing}
-.piece-n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#0d0b0a;font:700 9px var(--f-rotulo);pointer-events:none;padding:2px;text-align:center}
+.piece-n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#0d0b0a;font:700 12px var(--f-rotulo);pointer-events:none;padding:2px;text-align:center}
 .bagw{margin-top:12px}
 .bag{display:flex;gap:10px;flex-wrap:wrap;min-height:56px;border:1.5px dashed var(--tinta-3);padding:8px}
 .bagw1{display:flex;flex-direction:column;align-items:center;gap:2px}
-.bagpiece{color:#0d0b0a;font:700 9px var(--f-rotulo);display:flex;align-items:center;justify-content:center;padding:3px;border:1px solid rgba(0,0,0,.45);text-align:center;line-height:1.05;cursor:grab;min-width:34px}
+.bagpiece{color:#0d0b0a;font:700 12px var(--f-rotulo);display:flex;align-items:center;justify-content:center;padding:3px;border:1px solid rgba(0,0,0,.45);text-align:center;line-height:1.05;cursor:grab;min-width:34px}
 .shape-editor{display:grid;grid-template-columns:repeat(5,22px);gap:2px;margin:6px 0}
 .sc{width:22px;height:22px;background:var(--papel-claro);border:1.5px solid var(--tinta);cursor:pointer}
 .sc.on{background:var(--tinta)}
@@ -291,17 +291,17 @@ body[data-el="pac"] #divDock.on{animation:dockpulse 3s ease-in-out infinite;bord
 .snote{display:flex;gap:6px;margin-bottom:8px}
 .snlist{max-height:300px;overflow:auto}
 .sn{border-left:3px solid var(--tinta);padding:4px 10px;margin-bottom:6px;font:14px var(--f-texto)}
-.sn b{font:11px var(--f-rotulo);color:var(--tinta-2);margin-right:8px;font-weight:400}
+.sn b{font:12px var(--f-rotulo);color:var(--tinta-2);margin-right:8px;font-weight:400}
 .sn-x{float:right;border:0;background:none;color:var(--tinta-3);padding:0 2px}
 .sub-h{margin-top:18px!important}
 .slog{max-height:240px;overflow:auto;font:13px var(--f-texto)}
 .slog div{border-bottom:1px dotted var(--filete);padding:4px 0}
-.slog b{font:11px var(--f-rotulo);color:var(--tinta-2);font-weight:400}
+.slog b{font:12px var(--f-rotulo);color:var(--tinta-2);font-weight:400}
 
 /* ---------- as abas da etapa 3: Fardo, Risco, Talentos, Notas ---------- */
-.panel h3{font:700 11px var(--f-rotulo);letter-spacing:.18em;text-transform:uppercase;color:var(--tinta);margin:14px 0 8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.panel h3{font:700 12px var(--f-rotulo);letter-spacing:.18em;text-transform:uppercase;color:var(--tinta);margin:14px 0 8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .panel h3 small,.panel h4 small{font:italic 13px var(--f-texto);letter-spacing:0;text-transform:none;color:var(--tinta-2)}
-.panel h4{font:700 10.5px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;color:var(--tinta);margin:0 0 6px}
+.panel h4{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;color:var(--tinta);margin:0 0 6px}
 .panel select+label{margin-top:10px}
 /* uma habilidade: nome em negrito, o cabeçalho em rótulo, o texto do livro */
 .habs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 26px}
@@ -319,13 +319,13 @@ body[data-el="pac"] #divDock.on{animation:dockpulse 3s ease-in-out infinite;bord
 /* a progressão: só contagem */
 .prog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .prog>div{border:1.5px solid var(--tinta);background:var(--papel-claro);padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.prog b{font:700 10px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;order:-1}
+.prog b{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;order:-1}
 .prog-n{font:400 34px/1 var(--f-titulo)}
 .prog-n small{font:400 18px var(--f-titulo);color:var(--tinta-2)}
 .prog-tx{font:italic 12.5px/1.35 var(--f-texto);color:var(--tinta-2)}
 /* a Raiz e o Fardo */
 .raiz p,.fardo-f>div{margin:6px 0 0;font:15px/1.45 var(--f-texto)}
-.raiz b,.fardo-f b{font:700 10px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;margin-right:6px}
+.raiz b,.fardo-f b{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;margin-right:6px}
 .raiz .hab-n{font:600 15.5px var(--f-texto);letter-spacing:0;text-transform:none}
 .fardo-f{display:flex;flex-wrap:wrap;gap:4px 28px}
 .dom{font:15px/1.45 var(--f-texto);border-left:3px solid var(--tinta);padding-left:10px;margin:12px 0}
@@ -342,15 +342,15 @@ body[data-el="pac"] #divDock.on{animation:dockpulse 3s ease-in-out infinite;bord
 .mae h3{margin:0;font-size:13px}
 .mae-lema{margin:0;font:italic 14px var(--f-texto);color:var(--tinta-2);flex:1}
 .mae-st{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--tinta);margin:4px 0}
-.mae-st button{border:0;background:var(--papel);font:700 10px var(--f-rotulo);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;color:var(--tinta)}
+.mae-st button{border:0;background:var(--papel);font:700 12px var(--f-rotulo);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;color:var(--tinta)}
 .mae-st button+button{border-left:1.5px solid var(--tinta)}
 .mae-st button.on{background:var(--tinta);color:var(--branco)}
 .mae-rg{margin:8px 0 0;font:15px/1.45 var(--f-texto)}
-.mae-rg b{font:700 10px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase}
+.mae-rg b{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase}
 .mae-intro{margin:6px 0 0;padding-left:18px;font:15px/1.5 var(--f-texto);color:var(--tinta-2)}
 .mae-rgs{margin:4px 0 0;padding-left:18px;font:15px/1.45 var(--f-texto)}
 .embalo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}
-.embalo b{font:700 10px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase}
+.embalo b{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase}
 .embalo .hint{margin:0}
 .emb-cx{display:inline-flex;gap:3px}
 .emb-cx i{width:14px;height:14px;border:1.5px solid var(--tinta)}
@@ -367,11 +367,11 @@ body[data-el="pac"] #divDock.on{animation:dockpulse 3s ease-in-out infinite;bord
 .senha-msg{font:italic 15px var(--f-texto);color:var(--carimbo);margin:10px 0 0}
 .rg-g{font:22px/1 var(--f-texto);letter-spacing:0;color:var(--tinta);border-bottom:3px solid var(--ect,var(--tinta));padding:0 2px 2px}
 .conj{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:0 0 10px;font:15px var(--f-texto)}
-.conj b{font:700 10px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;margin-right:4px}
+.conj b{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;margin-right:4px}
 .conj .rollbar{margin:0}
 .cab-r p,.lei p{margin:0 0 8px;font:15px/1.5 var(--f-texto)}
 .meter{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 10px}
-.meter b{font:700 10px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;min-width:7em}
+.meter b{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;min-width:7em}
 .meter-n{font:400 30px/1 var(--f-titulo)}
 .cx-linha{display:inline-flex;gap:3px;flex-wrap:wrap}
 .cx{width:22px;height:22px;border:1.5px solid var(--tinta);background:var(--papel-claro);padding:0}
@@ -385,7 +385,7 @@ body[data-el="pac"] #divDock.on{animation:dockpulse 3s ease-in-out infinite;bord
 .cam{border:1.5px solid var(--filete);padding:8px 10px;background:var(--papel)}
 .cam.ab{border-color:var(--tinta)}
 .cam-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:6px}
-.cam-h b{font:700 10.5px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase}
+.cam-h b{font:700 12px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase}
 .cam-h span{font:italic 13px var(--f-texto);color:var(--tinta-2)}
 .cam-ok{font:14px var(--f-carimbo);font-style:normal;color:var(--tinta);border:2px solid var(--tinta);padding:0 6px;transform:rotate(-3deg)}
 .cam-r{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:10px;align-items:start}
@@ -421,12 +421,12 @@ body[data-el="pac"] #divDock.on{animation:dockpulse 3s ease-in-out infinite;bord
 .herege .chip{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .herege .hint{margin:0}
 .escada{width:100%;display:flex;flex-wrap:wrap;gap:4px 22px;font:14px var(--f-texto);color:var(--tinta-2)}
-.escada b{font:700 10px var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;color:var(--tinta)}
+.escada b{font:700 12px var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;color:var(--tinta)}
 /* as Notas e o contrato */
 textarea.notas{min-height:320px;font:15px/1.6 var(--f-texto)}
 .contrato textarea{margin:4px 0 10px}
 .fechadas{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
-.fechadas>b{font:700 10px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase}
+.fechadas>b{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase}
 .papeis{display:flex;flex-wrap:wrap;gap:8px;width:100%}
 .papel-d{width:46px;height:30px;background:#fbf9f2;border:1.5px solid var(--tinta);box-shadow:0 2px 4px rgba(0,0,0,.2);position:relative}
 .papel-d::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--filete)}
@@ -447,9 +447,9 @@ textarea.notas{min-height:320px;font:15px/1.6 var(--f-texto)}
  header{padding:10px 12px;margin-bottom:18px}
  header .sub{white-space:normal}
  .hbtns{margin-left:0;width:100%}
- header .btn{padding:6px 8px;font-size:10px}
+ header .btn{padding:6px 8px;font-size:12px}
  .tabs{margin-left:0}
- .tabs button{padding:8px 11px 7px;font-size:11px;letter-spacing:.1em}
+ .tabs button{padding:8px 11px 7px;font-size:12px;letter-spacing:.1em}
  .dossie{padding:18px 14px 26px}
  .nome{font-size:48px}
  .topo{grid-template-columns:1fr}
@@ -457,7 +457,7 @@ textarea.notas{min-height:320px;font:15px/1.6 var(--f-texto)}
  .grade{gap:20px}
  .attrs{gap:5px}
  .attr .num,.attr .sinal{font-size:32px!important}
- .attr .an{font-size:8px;letter-spacing:.06em}
+ .attr .an{font-size:12px;letter-spacing:.06em}
  .recs{grid-template-columns:repeat(2,minmax(0,1fr))}
  .rec .rv .num{font-size:38px!important}
  .pers{columns:1}
@@ -551,7 +551,7 @@ body[data-el=eco][data-band="3"] h1,body[data-el=eco][data-band="3"] .panel h2,b
 @keyframes ecoghost{from{text-shadow:calc(var(--band)*3.6px) calc(var(--band)*3px) 0 rgba(var(--efr),.42),calc(var(--band)*7px) calc(var(--band)*5.5px) 0 rgba(var(--efr),.22)}}
 body[data-el=eco][data-band="5"] .hx,body[data-el=eco][data-band="5"] .hint,body[data-el=eco][data-band="5"] label{text-shadow:1.5px 1.4px 0 rgba(var(--efr),.14);transition:text-shadow 1.3s ease-out}
 /* obs: olho que pisca nos títulos */
-body[data-el=obs][data-band="2"] .panel h2::after,body[data-el=obs][data-band="3"] .panel h2::after,body[data-el=obs][data-band="4"] .panel h2::after,body[data-el=obs][data-band="5"] .panel h2::after{content:"⊙";font-size:10px;color:var(--ec);animation:blinkeye 6s infinite}
+body[data-el=obs][data-band="2"] .panel h2::after,body[data-el=obs][data-band="3"] .panel h2::after,body[data-el=obs][data-band="4"] .panel h2::after,body[data-el=obs][data-band="5"] .panel h2::after{content:"⊙";font-size:12px;color:var(--ec);animation:blinkeye 6s infinite}
 /* obs: escopofobia — a nuca (banda 2+) e o olho na periferia (banda 3+) */
 body[data-el=obs][data-band="2"] #fx-tunnel,body[data-el=obs][data-band="3"] #fx-tunnel,body[data-el=obs][data-band="4"] #fx-tunnel,body[data-el=obs][data-band="5"] #fx-tunnel{opacity:1;visibility:visible}
 body[data-el=obs][data-band="5"] #fx-tunnel{animation:scopobreath 11s ease-in-out infinite;will-change:opacity}
@@ -794,7 +794,7 @@ body[data-el=pac] #fx-pact{visibility:visible;opacity:calc(.24 + var(--band)*.07
 body[data-el=ger] .panel::before{content:"";position:absolute;left:-30px;bottom:-30px;width:calc(40px + var(--band)*30px);height:calc(40px + var(--band)*30px);pointer-events:none;
  background:radial-gradient(circle at 30% 70%,rgba(111,154,78,calc(.26 + var(--band)*.05)),transparent 70%),
   radial-gradient(circle at 62% 44%,rgba(79,109,52,calc(.1 + var(--band)*.045)),transparent 62%)}
-body[data-el=ger][data-band="4"] .panel::after,body[data-el=ger][data-band="5"] .panel::after{content:"❋";position:absolute;right:8px;bottom:4px;color:var(--ecd);font-size:11px;opacity:.6}
+body[data-el=ger][data-band="4"] .panel::after,body[data-el=ger][data-band="5"] .panel::after{content:"❋";position:absolute;right:8px;bottom:4px;color:var(--ecd);font-size:12px;opacity:.6}
 /* a membrana: borda que amolece e um brilho de coisa molhada por dentro. tudo estático */
 body[data-el=ger][data-band="3"] .panel,body[data-el=ger][data-band="4"] .panel,body[data-el=ger][data-band="5"] .panel{
  border-radius:calc(4px + var(--band)*2.5px);border-color:rgba(111,154,78,calc(.16 + var(--band)*.08));
@@ -1168,13 +1168,13 @@ body[data-perfband="4"] .fx-crack{--ecj:rgba(150,112,34,.85)}
    escurece no máximo cerca de um quarto, e o texto continua acima de 4,5:1 na borda da janela */
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;
  box-shadow:inset 0 0 calc(40px + var(--band)*34px) calc(var(--band)*7px) rgba(0,0,0,calc(.12 + var(--band)*.09));transition:box-shadow 1.2s}
-#fx-vign{box-shadow:inset 0 0 calc(40px + var(--band)*34px) calc(var(--band)*4px) rgba(0,0,0,calc(.04 + var(--band)*.03))}
+#fx-vign{box-shadow:inset 0 0 calc(40px + var(--band)*34px) calc(var(--band)*4px) rgba(0,0,0,calc(.03 + var(--band)*.025))}
 body[data-el=pac]::after{content:"";position:fixed;inset:-14%;pointer-events:none;z-index:4;
  background:radial-gradient(ellipse at 50% 52%,transparent 40%,rgba(52,2,12,.42) 76%,rgba(28,0,6,.8) 100%);opacity:0;will-change:opacity,transform}
 body[data-el=pac][data-band="3"]::after{--pk:.3;animation:pacresp 14s ease-in-out infinite}
 body[data-el=pac][data-band="4"]::after{--pk:.52;animation:pacresp 11s ease-in-out infinite}
 body[data-el=pac][data-band="5"]::after{--pk:.82;animation:pacresp 8s ease-in-out infinite}
-body[data-el=pac] #fx-vign::after{background:radial-gradient(ellipse at 50% 52%,transparent 54%,rgba(52,2,12,.08) 80%,rgba(28,0,6,.22) 100%)}
+body[data-el=pac] #fx-vign::after{background:radial-gradient(ellipse at 50% 52%,transparent 56%,rgba(52,2,12,.06) 80%,rgba(28,0,6,.16) 100%)}
 body.calm[data-el=pac]::after{display:none}
 @media (prefers-reduced-motion:reduce){body[data-el=pac]::after{display:none}}
 @media(max-width:640px){
@@ -1182,3 +1182,185 @@ body.calm[data-el=pac]::after{display:none}
  #fx-vign{box-shadow:inset 0 0 calc(12px + var(--band)*4px) calc(var(--band)*.6px) rgba(0,0,0,calc(.04 + var(--band)*.03))}
  body[data-el=pac]::after{background:radial-gradient(ellipse at 50% 52%,transparent 64%,rgba(52,2,12,.18) 86%,rgba(28,0,6,.42) 100%)}
  body[data-el=pac] #fx-vign::after{background:radial-gradient(ellipse at 50% 52%,transparent 70%,rgba(52,2,12,.08) 88%,rgba(28,0,6,.2) 100%)}}
+
+/* ======================= A LEITURA E AS CORES (parte 2) =======================
+   mais ar: nenhuma letra abaixo de 12px, o texto corrido em 16px com entrelinha de 1,6 e linhas de
+   no máximo uns 68 caracteres, mais espaço entre os blocos e dentro deles. */
+#mainview,#sessview{font-size:16px;line-height:1.6}
+#mainview label,#sessview label{letter-spacing:.12em}
+.panel h2{font-size:13px;margin-bottom:18px}
+.panel h2 small,.panel h3 small,.panel h4 small{font-size:14px}
+.grade{row-gap:44px;column-gap:40px}
+.panel{padding-top:16px}
+.pers .per{padding:7px 0}
+.conds{gap:10px}
+.chip{padding:6px 10px}
+.hint{font-size:14px;line-height:1.5}
+.ferida{max-width:none}
+.fer-tab{font-size:16px;line-height:1.55}
+.cond-tx{font-size:16px;line-height:1.6;max-width:68ch}
+.desejo textarea{font-size:16px}
+.marca textarea{font-size:15px}
+.conta{font-size:13px}
+
+/* ---------- a carta de cada habilidade: um bloco separado, com espaço entre um e outro ----------
+   primeiro o nome, depois o cabeçalho em máquina de escrever, depois o texto */
+.habs{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px}
+.hab{display:flex;gap:10px;align-items:flex-start;border:0;border-top:1.5px solid var(--tinta);padding:12px 0 4px;break-inside:avoid}
+.hab.fech{border-top:1px dotted var(--filete);padding:10px 0 2px}
+.hab-c{font:16px/1.6 var(--f-texto);min-width:0;flex:1}
+.hab-c p,.hab-c ul{max-width:68ch}
+.hab-c p{margin:8px 0 0}
+.hab-c ul{margin:8px 0 0;padding-left:20px}
+.hab-c li{margin:4px 0}
+.hab-n{display:block;font:600 17px/1.35 var(--f-texto);color:var(--tinta)}
+.hab-n small{font:italic 400 14px var(--f-texto);color:var(--tinta-2)}
+.hab-cab{display:block;font:13px/1.45 var(--f-rotulo);color:var(--tinta-2);margin-top:2px;letter-spacing:.02em}
+.hab-cab b{font-weight:700}
+.hab-fr{font-style:italic;color:var(--tinta-2)}
+.hab:has(.tenho.on) .hab-n{background:none;padding:0}
+.hab.seu .hab-n{box-shadow:inset 0 -.5em 0 var(--fita);display:inline}
+.hab.seu .hab-n+.hab-cab{margin-top:4px}
+.tenho{width:22px;height:22px;font-size:15px;margin-top:3px}
+/* fechada: o nome e o cabeçalho, e abre com um toque */
+.hab-c>summary{list-style:none;cursor:pointer;position:relative;padding-right:26px}
+.hab-c>summary::-webkit-details-marker{display:none}
+.hab-c>summary::after{content:"+";position:absolute;right:2px;top:0;font:700 16px var(--f-rotulo);color:var(--tinta-2)}
+.hab-c[open]>summary::after{content:"−"}
+.hab-c>summary:hover .hab-n{text-decoration:underline}
+.hab.fech .hab-n{font-weight:500}
+/* as maestrias: os estágios um embaixo do outro, cada um com as suas duas cartas lado a lado */
+.mae{padding:16px 18px 18px;margin-top:18px}
+.mae header{gap:8px 18px}
+.mae-lema{font-size:15px}
+.mae-rg,.mae-rgs,.mae-intro{font-size:16px;line-height:1.6;max-width:68ch}
+.mae-ests{grid-template-columns:1fr;gap:18px;margin-top:16px}
+.mae-e{border-top:0;padding-top:0}
+.mae-e h4{margin-bottom:4px;color:var(--tinta-2)}
+.mae-e.alc h4{color:var(--tinta)}
+.embalo{gap:8px 12px}
+/* a Raiz, o Fardo, o Risco */
+.raiz p,.fardo-f>div,.dom,.cab-r p,.lei p{font-size:16px;line-height:1.6;max-width:68ch}
+.fardo-f{gap:8px 32px}
+.dom{margin:16px 0}
+.no{font:16px/1.6 var(--f-texto);padding:10px 12px}
+.no p{max-width:68ch}
+.cam{padding:12px 14px}
+.cam-r{gap:14px}
+.arv{gap:14px}
+.dists{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px}
+.hab.dist .hab-cab{font-size:13px}
+.hab.dist.assin{border-top:3px double var(--tinta)}
+.dist-li{padding-left:14px;border-left:2px solid var(--filete);margin-top:8px!important}
+.dist-conj{margin-top:12px}
+.prog{gap:14px}
+.prog>div{padding:12px 14px}
+.prog-tx{font-size:13.5px}
+.talc{padding:10px 0}
+.talc summary{padding:6px 0}
+.talc>.habs,.talc>.hint,.talc>.herege{margin-top:12px}
+.cam-t{margin:20px 0 6px!important}
+@media(max-width:760px){.habs,.dists{grid-template-columns:1fr;gap:14px}.mae{padding:12px}
+ #mainview label,#sessview label{letter-spacing:.06em}}
+@media(max-width:1000px){.grade{column-gap:24px}}
+@media(max-width:640px){.grade{row-gap:34px;column-gap:8px}.attr .an{letter-spacing:0}}
+
+/* ---------- as cores andam com o Ruído (valores da amostra 2) ----------
+   com Risco, faixa a faixa: o amarelo dos grifos, das abas e da defesa treinada vira a cor do
+   Risco clareada (62% dela e 38% de branco); o papel puxa um pouco para a cor do Risco a partir
+   da faixa 3; a tinta do texto nunca muda. medido: a tinta sobre o grifo fica entre 6,7 e 11,3:1 */
+body{--ecc:color-mix(in srgb,var(--ec,#f2c300) 62%,#fff)}
+/* a tinta não anda com o Ruído; ela só fica um pouco mais escura no papel, de uma vez, para o texto
+   miúdo e o carimbo passarem de 4,5:1 também no papel mais velho da faixa 5 */
+.dossie{--tinta-2:#3b372f}
+.carimbo{color:#9a1d16;border-color:#9a1d16}
+body[data-el]:not([data-el=""])[data-band="1"]{--fita:color-mix(in srgb,#f2c300 75%,var(--ecc))}
+body[data-el]:not([data-el=""])[data-band="2"]{--fita:color-mix(in srgb,#f2c300 55%,var(--ecc))}
+body[data-el]:not([data-el=""])[data-band="3"]{--fita:color-mix(in srgb,#f2c300 35%,var(--ecc));--papel:color-mix(in srgb,#ebe6da 96%,var(--ec))}
+body[data-el]:not([data-el=""])[data-band="4"]{--fita:color-mix(in srgb,#f2c300 15%,var(--ecc));--papel:color-mix(in srgb,#ebe6da 93%,var(--ec))}
+body[data-el]:not([data-el=""])[data-band="5"]{--fita:var(--ecc);--papel:color-mix(in srgb,#ebe6da 91%,var(--ec))}
+
+/* ---------- o papel de cada Risco ----------
+   o papel envelhece do jeito de cada Risco: leve a partir da faixa 3 (Ruído 8), mais forte nas
+   faixas 4 e 5. as marcas são imagens paradas (papel/*.webp), numa camada por baixo do texto, e
+   só trocam quando a faixa muda: nada de filter, de mistura animada nem de textura feita na hora.
+   as marcas fortes ficam nas bordas e nos vãos; para elas caberem, a margem do papel cresce um
+   pouco a partir da faixa 3. --k encolhe tudo no celular */
+.rel-g{display:inline-flex;flex-wrap:wrap;gap:6px 12px;position:relative}
+.papel-marcas{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;display:none;--k:1}
+.papel-marcas::before{content:"";position:absolute;inset:0;display:none}
+body[data-el]:not([data-el=""]):is([data-band="3"],[data-band="4"],[data-band="5"]) .papel-marcas{display:block}
+body[data-el]:not([data-el=""]):is([data-band="4"],[data-band="5"]) .papel-marcas::before{display:block}
+body[data-band="3"] .papel-marcas{opacity:.55}
+body[data-band="4"] .papel-marcas{opacity:.85}
+body[data-band="5"] .papel-marcas{opacity:1}
+body[data-el]:not([data-el=""]):is([data-band="3"],[data-band="4"],[data-band="5"]) .dossie{padding:56px 46px 64px}
+
+/* Germe: sujo. manchas de umidade nas bordas, bolor num canto, o papel puxado para o verde */
+body[data-el=ger] .papel-marcas{background:
+ url("papel/ger_esq.webp") left top/calc(150px*var(--k)) auto repeat-y,
+ url("papel/ger_dir.webp") right top/calc(150px*var(--k)) auto repeat-y}
+body[data-el=ger] .papel-marcas::before{background:
+ url("papel/ger_bolor.webp") left bottom/calc(300px*var(--k)) auto no-repeat,
+ url("papel/ger_canto.webp") right top/calc(230px*var(--k)) auto no-repeat}
+body[data-el=ger]:is([data-band="4"],[data-band="5"]){--papel:color-mix(in srgb,#ebe6da 90%,#8a9a4e)}
+
+/* Eco: velho. amarelado, dobrado em três e ao meio, toner de cópia de cópia nas bordas */
+body[data-el=eco] .papel-marcas{background:
+ url("papel/eco_dobra_v.webp") 33.33% 0/calc(12px*var(--k)) auto repeat-y,
+ url("papel/eco_dobra_v.webp") 66.66% 0/calc(12px*var(--k)) auto repeat-y,
+ url("papel/eco_dobra_h.webp") 0 50%/auto calc(12px*var(--k)) repeat-x,
+ rgba(196,160,80,.06)}
+body[data-el=eco] .papel-marcas::before{background:
+ url("papel/eco_toner_esq.webp") left top/calc(80px*var(--k)) auto repeat-y,
+ url("papel/eco_toner_dir.webp") right top/calc(80px*var(--k)) auto repeat-y,
+ url("papel/eco_amarelo.webp") center/100% 100% no-repeat,
+ rgba(196,160,80,.03)}
+
+/* Vazio: faltando. corretivo na margem; nas faixas 4 e 5, os furos de pasta e um canto arrancado
+   (o recorte fica na margem: não corta botão nem texto) */
+body[data-el=vaz] .papel-marcas{background:
+ url("papel/vaz_corretivo_a.webp") calc(6px*var(--k)) calc(420px*var(--k))/calc(38px*var(--k)) auto no-repeat,
+ url("papel/vaz_corretivo_b.webp") right calc(4px*var(--k)) top calc(980px*var(--k))/calc(42px*var(--k)) auto no-repeat,
+ url("papel/vaz_corretivo_a.webp") calc(4px*var(--k)) calc(1720px*var(--k))/calc(34px*var(--k)) auto no-repeat,
+ url("papel/vaz_corretivo_b.webp") right calc(6px*var(--k)) top calc(2600px*var(--k))/calc(38px*var(--k)) auto no-repeat}
+body[data-el=vaz] .papel-marcas::before{background:
+ url("papel/vaz_furo.webp") calc(10px*var(--k)) calc(200px*var(--k))/calc(26px*var(--k)) auto no-repeat,
+ url("papel/vaz_furo.webp") calc(10px*var(--k)) calc(520px*var(--k))/calc(26px*var(--k)) auto no-repeat,
+ url("papel/vaz_furo.webp") calc(10px*var(--k)) calc(840px*var(--k))/calc(26px*var(--k)) auto no-repeat}
+body[data-el=vaz]:is([data-band="4"],[data-band="5"]) .dossie{clip-path:polygon(0 0,calc(100% - 98px) 0,calc(100% - 90px) 6px,calc(100% - 84px) 4px,calc(100% - 74px) 14px,calc(100% - 66px) 12px,calc(100% - 58px) 24px,calc(100% - 50px) 25px,calc(100% - 42px) 37px,calc(100% - 34px) 39px,calc(100% - 26px) 52px,calc(100% - 18px) 56px,calc(100% - 10px) 70px,calc(100% - 4px) 76px,100% 90px,100% 100%,0 100%)}
+
+/* Observação: examinado. um clipe no alto, o carimbo "ARQUIVO", a marca de uma lupa e, nas faixas
+   4 e 5, um círculo de caneta vermelha em volta dos glifos do Relógio */
+body[data-el=obs] .papel-marcas{background:
+ url("papel/obs_clipe.webp") 66% calc(-8px*var(--k))/calc(34px*var(--k)) auto no-repeat,
+ url("papel/obs_arquivo.webp") right 18% top calc(3px*var(--k))/calc(124px*var(--k)) auto no-repeat}
+body[data-el=obs] .papel-marcas::before{background:
+ url("papel/obs_lupa.webp") calc(24px*var(--k)) bottom calc(12px*var(--k))/calc(150px*var(--k)) auto no-repeat}
+body[data-el=obs]:is([data-band="4"],[data-band="5"]) .rel-g::before{content:"";position:absolute;inset:-14px -24px;pointer-events:none;
+ background:url("papel/obs_caneta.webp") center/100% 100% no-repeat;opacity:.9}
+
+/* Ascensão: oficina. digitais de graxa e manchas de óleo nas bordas */
+body[data-el=asc] .papel-marcas{background:
+ url("papel/asc_digital_a.webp") calc(4px*var(--k)) calc(300px*var(--k))/calc(40px*var(--k)) auto no-repeat,
+ url("papel/asc_digital_b.webp") right calc(2px*var(--k)) top calc(820px*var(--k))/calc(44px*var(--k)) auto no-repeat}
+body[data-el=asc] .papel-marcas::before{background:
+ url("papel/asc_oleo.webp") right calc(-60px*var(--k)) bottom calc(-50px*var(--k))/calc(240px*var(--k)) auto no-repeat,
+ url("papel/asc_oleo_p.webp") calc(-70px*var(--k)) calc(1180px*var(--k))/calc(140px*var(--k)) auto no-repeat,
+ url("papel/asc_digital_a.webp") 44% calc(2px*var(--k))/calc(42px*var(--k)) auto no-repeat,
+ url("papel/asc_digital_b.webp") calc(2px*var(--k)) calc(1560px*var(--k))/calc(40px*var(--k)) auto no-repeat}
+
+/* Pacto: contrato. timbre no alto, linhas pontilhadas de assinatura no pé e, nas faixas 4 e 5,
+   a marca d'água redonda no meio */
+body[data-el=pac] .papel-marcas{background:
+ url("papel/pac_timbre.webp") left top calc(16px*var(--k))/auto calc(22px*var(--k)) repeat-x,
+ url("papel/pac_assin.webp") calc(46px*var(--k)) bottom calc(14px*var(--k))/calc(300px*var(--k)) auto no-repeat,
+ url("papel/pac_assin.webp") right calc(46px*var(--k)) bottom calc(14px*var(--k))/calc(300px*var(--k)) auto no-repeat}
+body[data-el=pac] .papel-marcas::before{background:
+ url("papel/pac_agua.webp") 50% 46%/calc(460px*var(--k)) auto no-repeat}
+
+@media(max-width:640px){
+ .papel-marcas{--k:.5}
+ body[data-el]:not([data-el=""]):is([data-band="3"],[data-band="4"],[data-band="5"]) .dossie{padding:32px 22px 42px}
+ body[data-el=vaz]:is([data-band="4"],[data-band="5"]) .dossie{clip-path:polygon(0 0,calc(100% - 44px) 0,calc(100% - 38px) 4px,calc(100% - 30px) 8px,calc(100% - 22px) 14px,calc(100% - 14px) 22px,calc(100% - 6px) 30px,100% 40px,100% 100%,0 100%)}
+ body[data-el=obs]:is([data-band="4"],[data-band="5"]) .rel-g::before{inset:-10px -14px}}

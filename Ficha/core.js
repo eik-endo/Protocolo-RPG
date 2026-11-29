@@ -306,7 +306,7 @@ function rFicha(){const f=FD(),r=robustez(),mc=marcos();
  <section class="panel c4"><h2>Defesas ${lk("defesas")}</h2>
   <div class="defs">${DEFESAS.map(([d,n,k,tx])=>{const t=treinoD(d),b=bonusDef(d);
    return `<div class="def${t?" t":""}"><button type="button" class="tr" onclick="cicloDef('${d}')" aria-label="Treino em ${n}: ${t===2?"especialista":t===1?"treinada":"nenhum"}">${t===2?"■■":t===1?"■":"□"}</button><button type="button" class="dn" onclick="doRoll('${n}',${b})"><label>${n}</label><b>${sg(b)}</b></button></div>`;}).join("")}</div>
-  <div class="relogio" aria-label="glifos">${S.relogio.map((g,i)=>`<i${i===S.relogio.length-1?` onclick="relogioDesfaz()"`:""}>${g}</i>`).join("")}<button type="button" class="rel-mais" onclick="relogioMais()" aria-label="acrescentar um glifo">+</button></div></section>
+  <div class="relogio" aria-label="glifos">${S.relogio.length?`<span class="rel-g">${S.relogio.map((g,i)=>`<i${i===S.relogio.length-1?` onclick="relogioDesfaz()"`:""}>${g}</i>`).join("")}</span>`:""}<button type="button" class="rel-mais" onclick="relogioMais()" aria-label="acrescentar um glifo">+</button></div></section>
  <section class="panel c12"><h2>${NOMES.ancoras} <small>${firmes()} Firme${firmes()===1?"":"s"}</small> ${lk("ancoras")}</h2>
   <div class="ancs">${S.ancoras.map((a,i)=>ancCard(a,i)).join("")}
    ${S.ancoras.length<ancTeto()?`<button type="button" class="anc anc-mais" onclick="ancMais()">+ ${NOMES.ancora}</button>`:""}</div>
@@ -342,8 +342,18 @@ function condAtivas(){const out=[];
 /* o texto do livro e do caderno com **negrito** e *itálico*: escapado antes, e as remissões viram link */
 const md=s=>T(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[\s(“"])\*(?!\s)(.+?)\*(?=[\s.,;:)”"]|$)/g,"$1<i>$2</i>");
 /* uma habilidade: o nome, o cabeçalho e o texto, como o livro escreve */
-function habHTML(h,extra){return `<div class="hab">${extra||""}<div class="hab-c"><b class="hab-n">${T(h.n)}</b>${h.cab?` <span class="hab-cab">· ${T(h.cab)}</span>`:""}
- ${h.frase?`<p class="hab-fr">“${T(h.frase)}”</p>`:""}${h.tx?`<p>${md(h.tx)}</p>`:""}${h.sub&&h.sub.length?`<ul>${h.sub.map(x=>`<li>${md(x)}</li>`).join("")}</ul>`:""}${partesHTML(h.partes)}</div></div>`;}
+/* a carta de uma habilidade: o nome, o cabeçalho em máquina de escrever e o texto, num bloco só.
+   o que é seu aparece aberto, em carta inteira; o que você ainda não tem aparece fechado, só com
+   o nome e o cabeçalho, e abre com um toque. o que você abriu continua aberto quando a ficha se
+   redesenha (até recarregar a página) */
+const _aberto=new Set();
+function abreCarta(el,k){if(el.open)_aberto.add(k);else _aberto.delete(k);}
+function carta(k,o){const cab=`<b class="hab-n">${T(o.n)}${o.nota?` <small>(${T(o.nota)})</small>`:""}</b>${o.cab?`<span class="hab-cab">${md(o.cab)}</span>`:""}`;
+ const cls="hab"+(o.cls?" "+o.cls:"");
+ if(o.seu)return `<div class="${cls} seu">${o.extra||""}<div class="hab-c">${cab}${o.corpo}</div></div>`;
+ return `<div class="${cls} fech">${o.extra||""}<details class="hab-c"${_aberto.has(k)?" open":""} ontoggle="abreCarta(this,'${jsq(k)}')"><summary>${cab}</summary>${o.corpo}</details></div>`;}
+function habCorpo(h){return `${h.frase?`<p class="hab-fr">“${T(h.frase)}”</p>`:""}${h.tx?`<p>${md(h.tx)}</p>`:""}${h.sub&&h.sub.length?`<ul>${h.sub.map(x=>`<li>${md(x)}</li>`).join("")}</ul>`:""}${partesHTML(h.partes)}`;}
+function habHTML(h,extra,seu,k){return carta(k||"h|"+h.n,{n:h.n,cab:h.cab,corpo:habCorpo(h),extra,seu:seu!==false});}
 /* as partes de uma habilidade (parágrafos e itens, na ordem do texto): os itens seguidos viram uma lista */
 function partesHTML(P){if(!P||!P.length)return "";let o="",ul=[];
  const fecha=()=>{if(ul.length){o+=`<ul>${ul.map(x=>`<li>${md(x)}</li>`).join("")}</ul>`;ul=[];}};
@@ -391,10 +401,10 @@ function maeHTML(f,m){const tem=S.maest.find(x=>x.f===f&&x.n===m.n),st=tem?tem.s
   ${tem?`<span class="emb-cx">${Array.from({length:E[3]},(_,i)=>`<i class="${i<ev?"on":""}"></i>`).join("")}</span><button type="button" class="stp" onclick="embalo('${jsq(E[0])}',1,${E[3]})" aria-label="${esc(E[0])} +1">+</button><button type="button" class="stp" onclick="embalo('${jsq(E[0])}',-1,${E[3]})" aria-label="${esc(E[0])} −1">−</button>`:""}</div>`:""}
  ${m.regra?`<p class="mae-rg"><b>Regra:</b> ${md(m.regra)}</p>${m.regraSub?`<ul class="mae-rgs">${m.regraSub.map(x=>`<li>${md(x)}</li>`).join("")}</ul>`:""}`:""}
  ${m.preco?`<p class="mae-rg"><b>O preço:</b> ${md(m.preco)}</p>`:""}
- <div class="mae-ests">${m.st.map((par,i)=>`<div class="mae-e${st>=i?" alc":""}"><h4>${ESTAGIO_TX[i]}</h4>${par.map(h=>habHTML(h)).join("")}</div>`).join("")}</div></article>`;}
+ <div class="mae-ests">${m.st.map((par,i)=>`<div class="mae-e${st>=i?" alc":""}"><h4>${ESTAGIO_TX[i]}</h4><div class="habs">${par.map(h=>habHTML(h,"",st>=i,"m|"+f+"|"+m.n+"|"+h.n)).join("")}</div></div>`).join("")}</div></article>`;}
 function fardoHTML(fn,segundo){const f=FARDOS[fn];if(!f)return "";
  const flk=`<a class="lk" href="${LIVRO}${FARDO_LK[fn]||"#capitulo-8"}" target="_blank" rel="noopener" title="no livro">↗</a>`;
- const lista=`<h3 class="sub-h">Lista do ${NOMES.fardo} ${lk("lista")}</h3><div class="habs">${f.lista.map(h=>habHTML(h,tenho(S.lista.includes(fn+"|"+h.n),`toggleLista('${jsq(fn)}','${jsq(h.n)}')`,"tenho "+h.n))).join("")}</div>`;
+ const lista=`<h3 class="sub-h">Lista do ${NOMES.fardo} ${lk("lista")}</h3><div class="habs">${f.lista.map(h=>habHTML(h,tenho(S.lista.includes(fn+"|"+h.n),`toggleLista('${jsq(fn)}','${jsq(h.n)}')`,"tenho "+h.n),S.lista.includes(fn+"|"+h.n),"l|"+fn+"|"+h.n)).join("")}</div>`;
  const maes=fn==="Sintonizador"?`<p class="hint">${md(f.regras.length?f.regras[0].tx:"")} <button type="button" class="btn mini" onclick="go('risco')">aba ${NOMES.risco}</button></p>`
   :f.mae.map(m=>maeHTML(fn,m)).join("");
  if(segundo)return `<section class="panel c12"><h2>Segundo ${NOMES.fardo}: ${esc(fn)} ${flk}</h2>
@@ -478,10 +488,9 @@ function noHTML(no,k,cam){if(!no)return `<div class="no vazio" aria-hidden="true
  return `<div class="no${on?" on":""}">${tenho(on,`toggleNo('${jsq(k)}')`,"tenho "+no.n)}<div><b>${T(no.n)}</b><p>${md(no.tx)}</p></div></div>`;}
 function distHTML(d,R){const on=S.dist.includes(d.n),G=[];for(let g=d.g;g<=d.ate;g++)if(grauOK(g,S.ruido,S.nivel))G.push(g);
  const base=atRisco()+treinoP("Ocultismo");
- return `<article class="dist${on?" on":""}${d.g===4?" assin":""}"><header>${tenho(on,`toggleDist('${jsq(d.n)}')`,"conheço "+d.n)}<h4>${T(d.n)}${d.nota?` <small>(${T(d.nota)})</small>`:""}</h4></header>
- <p class="dist-l">${md(d.linha)}</p>
- ${d.corpo.map(([t,s])=>t==="li"?`<p class="dist-li">${md(s)}</p>`:`<p>${md(s)}</p>`).join("")}
- <div class="dist-conj">${G.map(g=>`<button type="button" class="btn mini" onclick="doRoll('${jsq(d.n)} · Grau ${g}',${base},{lim:${GRAUS[g-1].lim}})">conjurar no Grau ${g} <small>Limiar ${GRAUS[g-1].lim}</small></button>`).join("")}</div></article>`;}
+ const corpo=`${d.corpo.map(([t,s])=>t==="li"?`<p class="dist-li">${md(s)}</p>`:`<p>${md(s)}</p>`).join("")}
+ <div class="dist-conj">${G.map(g=>`<button type="button" class="btn mini" onclick="doRoll('${jsq(d.n)} · Grau ${g}',${base},{lim:${GRAUS[g-1].lim}})">conjurar no Grau ${g} <small>Limiar ${GRAUS[g-1].lim}</small></button>`).join("")}</div>`;
+ return carta("d|"+d.n,{n:d.n,nota:d.nota,cab:d.linha,corpo,cls:"dist"+(d.g===4?" assin":""),extra:tenho(on,`toggleDist('${jsq(d.n)}')`,"conheço "+d.n),seu:on});}
 function rRisco(){
  if(!RTX){const R=RSC(S.risco);
   $("mainview").innerHTML=`<div class="grade"><section class="panel c12 senha-p"><h2>${NOMES.risco} ${lk("vinculo")}</h2>
@@ -533,7 +542,7 @@ function sintHTML(X){const M=X.sintonizador;if(!M)return "";
  ${M.intro&&M.intro.length?`<ul class="mae-intro">${M.intro.map(x=>`<li>${md(x)}</li>`).join("")}</ul>`:""}
  <p class="mae-rg"><b>Regra:</b> ${md(M.regra)}</p>
  ${M.preco?`<p class="mae-rg"><b>O preço:</b> ${md(M.preco)}</p>`:""}
- <div class="mae-ests">${M.st.map((par,i)=>`<div class="mae-e${st>=i?" alc":""}"><h4>${ESTAGIO_TX[i]}</h4>${par.map(h=>habHTML(h)).join("")}</div>`).join("")}</div></section>`;}
+ <div class="mae-ests">${M.st.map((par,i)=>`<div class="mae-e${st>=i?" alc":""}"><h4>${ESTAGIO_TX[i]}</h4><div class="habs">${par.map(h=>habHTML(h,"",eh&&st>=i,"s|"+M.n+"|"+h.n)).join("")}</div></div>`).join("")}</div></section>`;}
 
 /* ---------- TALENTOS ---------- */
 function toggleTal(c,n){toggleArr(S.tal,c+"|"+n);save();render();}
@@ -543,7 +552,7 @@ function setHerege(v){S.herege=!!v;save();render();}
 let _talAberta=null;
 function talCat(c){const C=TAL_CATS.find(x=>x.n===c.cat)||{praque:"",quem:""},n=c.lista.filter(t=>temTal(c.cat,t.n)).length;
  const her=c.cat==="Heresia";const cams=[];for(const t of c.lista){if(!cams.includes(t.caminho))cams.push(t.caminho);}
- const corpo=her&&!S.herege?"":cams.map(k=>`${k&&k!=="§"?`<h4 class="cam-t">${esc(/^Caminho|^Soltos/.test(k)?k:"Caminho: "+k)}</h4>`:""}<div class="habs">${c.lista.filter(t=>t.caminho===k).map(t=>habHTML(t,tenho(temTal(c.cat,t.n),`toggleTal('${jsq(c.cat)}','${jsq(t.n)}')`,"tenho "+t.n))).join("")}</div>`).join("");
+ const corpo=her&&!S.herege?"":cams.map(k=>`${k&&k!=="§"?`<h4 class="cam-t">${esc(/^Caminho|^Soltos/.test(k)?k:"Caminho: "+k)}</h4>`:""}<div class="habs">${c.lista.filter(t=>t.caminho===k).map(t=>habHTML(t,tenho(temTal(c.cat,t.n),`toggleTal('${jsq(c.cat)}','${jsq(t.n)}')`,"tenho "+t.n),temTal(c.cat,t.n),"t|"+c.cat+"|"+t.n)).join("")}</div>`).join("");
  return `<details class="talc" ${n||_talAberta===c.cat?"open":""} ontoggle="if(this.open)_talAberta='${jsq(c.cat)}'"><summary><b>${esc(c.cat)}</b> <span>${esc(C.praque)} · ${esc(C.quem)}</span>${n?`<i class="talc-n">${n}</i>`:""}</summary>
  <p class="hint">${md(c.intro)} <a class="lk" href="${LIVRO}${CAT_LK[c.cat]||"#capitulo-10"}" target="_blank" rel="noopener" title="no livro">↗</a></p>
  ${her?`<div class="herege"><label class="chip ${S.herege?"on":""}"><input type="checkbox" ${S.herege?"checked":""} onchange="setHerege(this.checked)"> ${NOMES.herege}</label>
@@ -554,10 +563,10 @@ function parteHTML(p){return `<p><b>${T(p.k)}:</b> ${md(p.tx)}</p>${p.sub&&p.sub
 function rTal(){
  const calos=`<details class="talc" ${S.calos.length||_talAberta==="Calos"?"open":""} ontoggle="if(this.open)_talAberta='Calos'"><summary><b>Calos</b> <span>o que te quebrou e te ensinou · chegam sozinhos, no máximo quatro</span>${S.calos.length?`<i class="talc-n">${S.calos.length}</i>`:""}</summary>
   <p class="hint"><a class="lk" href="${LIVRO}${LK.calos}" target="_blank" rel="noopener" title="no livro">os Calos no livro ↗</a></p>
-  <div class="habs">${CALOS.map(c=>`<div class="hab">${tenho(S.calos.includes(c.n),`toggleCalo('${jsq(c.n)}')`,"tenho "+c.n)}<div class="hab-c"><b class="hab-n">${T(c.n)}</b> <span class="hab-cab">· ${T(c.quando)}</span><p class="hab-fr">“${T(c.frase)}”</p>${c.partes.map(parteHTML).join("")}</div></div>`).join("")}</div></details>`;
+  <div class="habs">${CALOS.map(c=>carta("c|"+c.n,{n:c.n,cab:c.quando,corpo:`<p class="hab-fr">“${T(c.frase)}”</p>${c.partes.map(parteHTML).join("")}`,extra:tenho(S.calos.includes(c.n),`toggleCalo('${jsq(c.n)}')`,"tenho "+c.n),seu:S.calos.includes(c.n)})).join("")}</div></details>`;
  const auge=`<details class="talc" ${S.auge||_talAberta==="Auge"?"open":""} ontoggle="if(this.open)_talAberta='Auge'"><summary><b>Auge</b> <span>o melhor de um atributo · um só, a partir do nível 8</span>${S.auge?`<i class="talc-n">1</i>`:""}</summary>
   <p class="hint"><a class="lk" href="${LIVRO}${LK.auge}" target="_blank" rel="noopener" title="no livro">o Auge no livro ↗</a></p>
-  <div class="habs">${AUGES.map(c=>`<div class="hab">${tenho(S.auge===c.n,`setAuge('${jsq(c.n)}')`,"o meu Auge: "+c.n)}<div class="hab-c"><b class="hab-n">${T(c.n)}</b> <span class="hab-cab">· ${T(c.quando)}</span><p class="hab-fr">“${T(c.frase)}”</p>${c.partes.map(parteHTML).join("")}</div></div>`).join("")}</div></details>`;
+  <div class="habs">${AUGES.map(c=>carta("a|"+c.n,{n:c.n,cab:c.quando,corpo:`<p class="hab-fr">“${T(c.frase)}”</p>${c.partes.map(parteHTML).join("")}`,extra:tenho(S.auge===c.n,`setAuge('${jsq(c.n)}')`,"o meu Auge: "+c.n),seu:S.auge===c.n})).join("")}</div></details>`;
  $("mainview").innerHTML=`<div class="grade"><section class="panel c12"><h2>Talentos <small>${S.tal.length} na ficha</small> ${lk("talentos")}</h2>
  <p class="hint">O nível, os requisitos e a frequência estão no cabeçalho de cada talento. Marque os que você tem.</p>
  ${TALENTOS.map(talCat).join("")}${calos}${auge}</section></div>`;}
