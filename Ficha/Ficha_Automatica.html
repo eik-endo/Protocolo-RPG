@@ -3,38 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Protocolo · Ficha 4ª Edição</title>
+<title>Protocolo · Ficha de personagem 2.0</title>
+<link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-el="" data-band="0">
-<canvas id="fx-canvas"></canvas><canvas id="fx-vines"></canvas><canvas id="fx-pact"></canvas><canvas id="fx-void"></canvas><canvas id="fx-echo"></canvas><canvas id="fx-eye"></canvas><canvas id="fx-asc"></canvas>
+<canvas id="fx-canvas"></canvas><canvas id="fx-vines"></canvas><canvas id="fx-void"></canvas><canvas id="fx-echo"></canvas><canvas id="fx-eye"></canvas><canvas id="fx-asc"></canvas><canvas id="fx-tinta"></canvas>
 <div id="fx-vign"></div><div id="fx-blood"></div><div id="fx-borda"></div>
 <div id="fx-tunnel"></div>
-<div id="whisper"></div><div id="transOv"></div>
+<div id="whisper" aria-hidden="true"></div><div id="transOv"></div>
 <div class="wrap">
 <header>
-  <h1>PROTOCOLO<b id="h1g"></b></h1>
-  <span class="sub">ficha de personagem · 4ª edição · brasil, 2002</span>
+  <h1>PROTOCOLO<b id="h1g" aria-hidden="true"></b></h1>
+  <span class="sub">Ficha de personagem · 2.0 · Porto Alegre, 2002</span>
   <div class="hbtns">
-    <button class="btn" id="btnChars">Personagens</button>
-    <button class="btn" id="btnExp">Exportar</button>
-    <button class="btn" id="btnImp">Importar</button>
-    <button class="btn" id="btnMute" title="silenciar sussurros">🔇</button>
-    <button class="btn" id="btnCalm" title="reduzir efeitos visuais">🌫</button>
-    <button class="btn gold" id="btnSess">▶ Sessão</button>
+    <button type="button" class="btn" id="btnChars">Personagens</button>
+    <button type="button" class="btn" id="btnExp">Exportar</button>
+    <button type="button" class="btn" id="btnImp">Importar</button>
+    <button type="button" class="btn" id="btnMute" aria-pressed="true">Som</button>
+    <button type="button" class="btn" id="btnCalm" aria-pressed="false">Menos movimento</button>
+    <button type="button" class="btn gold" id="btnSess">▶ Sessão</button>
   </div>
 </header>
 <div id="divDock"></div>
-<div class="tabs" id="tabsrow"></div>
-<div id="mainview"></div>
-<div id="sessview"></div>
+<nav class="tabs" id="tabsrow" aria-label="abas"></nav>
+<main class="dossie" id="papel">
+  <div class="papel-marcas" aria-hidden="true"></div>
+  <div class="borda" aria-hidden="true"></div>
+  <div id="mainview"></div>
+  <div id="sessview"></div>
+</main>
 <div class="foot" id="foot"></div>
 </div>
-<div id="rollcard"><div class="rl" id="rc_l"></div><div class="rt" id="rc_t"></div><div class="rg" id="rc_g"></div></div>
-<div id="modal"><div id="modalbox"></div></div>
-<div class="toast" id="toast"></div>
-<input type="file" id="impFile" accept="application/json" style="display:none">
-<input type="file" id="bibFile" accept="application/pdf,image/*" multiple style="display:none" onchange="bibAdd(this.files);this.value=''">
+<div id="rollcard" role="status" aria-live="polite"><div class="rl" id="rc_l"></div><div class="rg" id="rc_g"></div><div class="rt" id="rc_t"></div></div>
+<div id="modal"><div id="modalbox" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="impFile" accept="application/json" hidden>
+<input type="file" id="bibFile" accept="application/pdf,image/*" multiple hidden onchange="bibAdd(this.files);this.value=''">
 <script src="data.js"></script>
 <script src="core.js"></script>
 <script src="climate.js"></script>

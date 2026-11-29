@@ -1,11 +1,476 @@
-/* ===== Protocolo 4a ed - folha de estilo (extraida do Ficha_Automatica.html) ===== */
-/* ===== PROTOCOLO 4ª ED — ESTILO ===== */
+/* ===== Protocolo 2.0 · a ficha: o dossiê no papel do livro, o clima na mesa =====
+   as letras e as cores vêm de ../css/base.css (do livro, não mexer). aqui fica só o que é da ficha.
+   a ordem do arquivo: a base do dossiê; depois o clima (as camadas, a transição e os seis Riscos);
+   no fim, a reafinação do clima para o papel. */
 :root{--bg:#0f0d0b;--panel:#18140f;--panel2:#1f1a13;--line:#332a1e;--line2:#443826;--ink:#d9d2c2;--dim:#a29679;--faint:#6d6350;--gold:#b8932f;--goldim:#7c6524;--red:#8e2020;
---ec:#b8932f;--ecd:#7c6524;--eglow:rgba(184,147,47,.14);--band:0;}
+--ec:#b8932f;--ecd:#7c6524;--eglow:rgba(184,147,47,.14);--band:0;
+/* o papel: tinta mais clara que ainda passa de 4,5:1 sobre ele (placeholder, pé de conta) */
+--tinta-3:#5f584d;
+/* o grão já vem no fundo do papel (sem camada de mistura por cima) */
+--grao-papel:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .2  0 0 0 0 .17  0 0 0 0 .12  0 0 0 .2 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 50% -10%,var(--eglow),transparent 55%)}
+html{background:var(--mesa)}
+body{min-height:100vh;overflow-x:hidden;color:var(--tinta);font:15px/1.5 var(--f-texto);
+ background:radial-gradient(ellipse 70% 55% at 50% 0%,#2a241c 0,rgba(21,18,15,0) 70%) no-repeat,var(--mesa)}
+button{cursor:pointer;font:inherit;color:inherit}
+a{color:inherit}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--fita);outline-offset:2px}
+.dossie :focus-visible{outline-color:var(--tinta)}
+
+/* ---------- a mesa ---------- */
+.wrap{position:relative;z-index:5;max-width:1180px;margin:0 auto;padding:18px 16px 70px}
+
+/* ---------- o cabeçalho: tarja preta, filete amarelo ---------- */
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;background:var(--preto);color:var(--branco);padding:10px 18px;border-bottom:3px solid var(--fita);margin:0 0 26px}
+h1{font:400 26px/1 var(--f-titulo);letter-spacing:.06em;color:var(--branco);margin:0;display:flex;align-items:center}
+h1 b{color:var(--fita);font:400 24px/1 var(--f-texto);margin-left:10px}
+h1 b:empty{display:none}
+header .sub{white-space:nowrap;font:12px var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;color:#bdb6a6}
+.hbtns{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.btn{font:700 12px var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;background:var(--papel-claro);color:var(--tinta);border:1.5px solid var(--tinta);border-radius:0;padding:6px 10px;white-space:nowrap;text-decoration:none;display:inline-block}
+.btn:hover{background:var(--fita)}
+.btn.mini{padding:3px 8px;font-size:12px}
+.btn.gold{background:var(--fita);border-color:var(--tinta)}
+.btn.del{color:var(--carimbo);border-color:var(--carimbo)}
+.btn.del:hover{background:var(--carimbo);color:var(--branco)}
+header .btn{background:transparent;color:var(--branco);border:1px solid #4a453d;padding:7px 10px}
+header .btn:hover{border-color:var(--fita);color:var(--fita);background:transparent}
+header .btn.gold{background:var(--fita);color:var(--tinta);border-color:var(--fita)}
+header .btn.gold:hover{color:var(--tinta);background:#ffd51f}
+/* Som e Menos movimento: ligados, com fundo claro */
+header #btnMute.on,header #btnCalm.on{background:var(--branco);color:var(--tinta);border-color:var(--branco)}
+
+/* ---------- as abas de pasta ---------- */
+.tabs{display:flex;gap:4px;margin:0 0 -1px 22px;position:relative;z-index:2;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;color:var(--tinta);background:#c9c2b2;border:0;border-radius:6px 6px 0 0;padding:9px 16px 8px;margin-top:3px}
+.tabs button:hover{background:#d8d1c1}
+.tabs button.active{background:var(--fita);padding-top:12px;margin-top:0}
+.tabs button .g{font-family:var(--f-texto);margin-right:6px;letter-spacing:0}
+body.sess .tabs{display:none}
+
+/* ---------- o papel ---------- */
+.dossie{position:relative;background:var(--grao-papel),var(--papel);padding:30px 34px 36px;box-shadow:0 22px 40px rgba(0,0,0,.55);color:var(--tinta);min-height:60vh}
+.dossie .borda{position:absolute;inset:0;pointer-events:none;z-index:0;opacity:0}
+#mainview,#sessview{position:relative;z-index:1}
+#sessview{display:none}
+body.sess #mainview{display:none}
+body.sess #sessview{display:block}
+
+/* ---------- o topo: o nome em manchete ---------- */
+.topo{display:grid;grid-template-columns:1fr auto;gap:10px 28px;align-items:end;border-bottom:4px double var(--tinta);padding-bottom:14px;margin-bottom:22px}
+.topo-nome{min-width:0}
+.topo input.nome{all:unset;display:block;width:100%;font:400 76px/.95 var(--f-titulo);text-transform:uppercase;letter-spacing:.01em;color:var(--tinta);caret-color:var(--carimbo)}
+.topo input.nome::placeholder{color:#b9b1a2}
+.linha{display:flex;flex-wrap:wrap;gap:4px 26px;font:700 13px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta-2);margin-top:8px}
+.linha b{color:var(--tinta)}
+.linha .vazio{font:italic 14px var(--f-texto);letter-spacing:0;text-transform:none}
+.carimbo{font:22px var(--f-carimbo);color:var(--carimbo);border:3px solid var(--carimbo);padding:4px 12px;transform:rotate(-4deg);display:inline-flex;align-items:baseline;gap:6px;letter-spacing:.08em}
+.carimbo label{all:unset;font:inherit;color:inherit;cursor:text}
+.carimbo input[type=number]{all:unset;font:inherit;color:inherit;width:2.1ch;text-align:left}
+.ferida{grid-column:1/-1}
+.ferida>b{display:block;font:700 12px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta);margin-bottom:4px}
+/* a tabela da Ferida, como no livro */
+.fer-tab{display:grid;font:15px/1.4 var(--f-texto);color:var(--tinta-2)}
+.fer-r{display:grid;grid-template-columns:minmax(120px,.8fr) 1.3fr 1.1fr 1.1fr 1fr;gap:0 14px;padding:5px 0;border-bottom:1px dotted var(--filete)}
+.fer-h{font:700 12px/1.3 var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;color:var(--tinta);border-bottom:1.5px solid var(--tinta);padding:2px 0 4px}
+.fer-n{font-style:italic;color:var(--tinta)}
+.fer-nota{font:italic 14px/1.4 var(--f-texto);color:var(--tinta-2);margin:6px 0 0}
+@media(max-width:760px){.fer-h{display:none}.fer-r{grid-template-columns:1fr;gap:2px}
+ .fer-r>span[data-c]::before{content:attr(data-c)" · ";font:700 12px var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;color:var(--tinta)}
+}
+
+/* ---------- os blocos ---------- */
+.grade{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px 26px}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
+.panel{position:relative;background:transparent;border:0;border-top:3px solid var(--tinta);padding:10px 0 0;margin:0;min-width:0}
+.panel h2{font:700 12px var(--f-rotulo);letter-spacing:.2em;text-transform:uppercase;color:var(--tinta);margin:0 0 12px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.panel h2 small{font:italic 13px var(--f-texto);letter-spacing:0;text-transform:none;color:var(--tinta-2)}
+.panel h2 .lk{margin-left:auto}
+.lk{font:12px var(--f-rotulo);letter-spacing:0;text-transform:none;color:var(--tinta);text-decoration:none;border-bottom:1px dotted var(--tinta-2)}
+.lk:hover{color:var(--tinta);border-bottom-color:var(--tinta)}
+.lk.rem{font:inherit;letter-spacing:inherit;text-transform:none}
+label{font:700 12px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta-2);display:block}
+.hint{font:italic 13px/1.45 var(--f-texto);color:var(--tinta-2);margin:6px 0 0}
+input[type=text],input[type=number],select,textarea{width:100%;background:var(--papel-claro);border:1.5px solid var(--tinta);border-radius:0;color:var(--tinta);padding:6px 8px;font:15px/1.35 var(--f-texto);outline:none}
+input::placeholder,textarea::placeholder{color:var(--tinta-3);font-style:italic}
+input:focus,select:focus,textarea:focus{border-color:var(--tinta);box-shadow:0 0 0 2px var(--fita)}
+/* sem a alça de redimensionar: na primeira vez, o navegador para uns 70 ms para desenhá-la. a caixa cresce com o texto */
+textarea{resize:none;field-sizing:content;min-height:60px}
+select{font:700 12px var(--f-rotulo);letter-spacing:.08em}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input.num{font:400 44px/1 var(--f-titulo)!important;background:transparent!important;border:0!important;padding:0!important;color:var(--tinta);field-sizing:content;min-width:1ch;width:auto;box-shadow:none}
+span.num{font:400 44px/1 var(--f-titulo)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.row>div{flex:1;min-width:150px}
+.row .row-btn{flex:0;min-width:0;align-self:flex-end}
+.row-b{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+
+/* ---------- atributos ---------- */
+.attrs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.attr{border:1.5px solid var(--tinta);background:var(--papel-claro);text-align:center;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center}
+.attr .an{margin-bottom:6px}
+.attr .av{display:flex;justify-content:center;align-items:baseline;max-width:100%}
+.attr .sinal{font:400 44px/1 var(--f-titulo)}
+.attr .num{font-size:44px!important;text-align:center}
+
+/* ---------- recursos ---------- */
+.recs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.rec{border:1.5px solid var(--tinta);background:var(--papel-claro);padding:8px 36px 10px 10px;position:relative;min-width:0}
+.rec .rv{display:flex;align-items:baseline;gap:4px;margin-top:4px;flex-wrap:nowrap;white-space:nowrap}
+.rec .rv .num{font-size:46px!important}
+.rec .mx{font:400 22px var(--f-titulo);color:var(--tinta-2);display:inline-flex;align-items:baseline;gap:4px}
+.rec .mx .num{font-size:22px!important;color:var(--tinta-2)}
+.rec .pm{position:absolute;right:8px;top:28px;display:flex;flex-direction:column;gap:4px}
+.stp{width:24px;height:24px;border:1.5px solid var(--tinta);display:grid;place-items:center;font:700 14px/1 var(--f-rotulo);background:var(--papel);padding:0;color:var(--tinta)}
+.stp:hover{background:var(--fita)}
+.trilho{display:flex;gap:3px;margin-top:8px}
+.trilho i{flex:1;height:7px;border:1px solid var(--tinta);background:transparent}
+.trilho i.ch{background:var(--tinta)}
+.conta{font:italic 12px/1.35 var(--f-texto);color:var(--tinta-2);margin-top:5px}
+
+/* ---------- a barra do teste ---------- */
+.rollbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-4px 0 10px;font:12px var(--f-rotulo)}
+.rollbar label{margin:0}
+.rollbar input{width:46px;padding:2px 4px;font:700 14px var(--f-rotulo);text-align:center}
+.rollbar .vd{display:inline-flex;border:1.5px solid var(--tinta)}
+.rollbar .vd button{border:0;background:var(--papel-claro);font:700 12px var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;color:var(--tinta)}
+.rollbar .vd button+button{border-left:1.5px solid var(--tinta)}
+.rollbar .vd button.on{background:var(--tinta);color:var(--branco)}
+
+/* ---------- perícias ---------- */
+.pers{columns:3;column-gap:22px;font-size:15px}
+.per{display:grid;grid-template-columns:20px minmax(0,1fr) auto 34px;align-items:baseline;gap:4px;border-bottom:1px dotted var(--filete);padding:3px 0;break-inside:avoid}
+.per .tr,.def .tr{border:0;background:none;padding:0;font:12px/1 var(--f-rotulo);color:var(--tinta-3);text-align:left;letter-spacing:-.05em;opacity:0;transition:opacity .15s}
+.per:hover .tr,.def:hover .tr,.per .tr:focus-visible,.def .tr:focus-visible,.per.t .tr,.def.t .tr{opacity:1}
+.per.t .tr,.def.t .tr{color:var(--tinta)}
+.per .pn{border:0;background:none;padding:0;text-align:left;font:15px var(--f-texto);color:var(--tinta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.per .pn:hover{text-decoration:underline}
+.per.t .pn{font-weight:600}
+.per .pa{font:12px var(--f-rotulo);color:var(--tinta)}
+.per .pb{font:400 18px/1 var(--f-titulo);text-align:right;padding:2px 4px}
+.per.t .pb{background:var(--fita)}
+/* ---------- defesas ---------- */
+.defs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+.def{border:1.5px solid var(--tinta);background:var(--papel-claro);position:relative}
+.def.t{background:var(--fita)}
+.def .tr{position:absolute;right:6px;top:6px}
+.def .dn{display:block;width:100%;border:0;background:none;padding:6px 8px;text-align:left;color:var(--tinta)}
+.def .dn label{cursor:pointer;color:var(--tinta-2)}
+.def.t .dn label{color:var(--tinta)}
+.def .dn b{font:400 30px/1 var(--f-titulo);display:block;margin-top:4px}
+/* o Relógio: uma fileira de glifos que cresce. sem número, sem rótulo, sem casas vazias */
+.relogio{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:26px;min-height:30px}
+.relogio i{font:24px/1 var(--f-texto);font-style:normal;color:var(--tinta)}
+.relogio i[onclick]{cursor:pointer}
+.rel-mais{border:0;background:none;width:22px;height:22px;padding:0;font:18px/1 var(--f-rotulo);color:var(--tinta-2)}
+.rel-mais:hover,.rel-mais:focus-visible{color:var(--tinta)}
+
+/* ---------- Âncoras: fichas presas com fita ---------- */
+.ancs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 16px;margin-top:10px}
+.anc{position:relative;background:#fbf9f2;padding:16px 14px 12px;box-shadow:0 3px 8px rgba(0,0,0,.22);background-image:repeating-linear-gradient(transparent 0 23px,#c9d6e2 23px 24px);background-position:0 30px;line-height:24px;min-width:0}
+.anc:nth-child(3n+1){transform:rotate(-1.2deg)}.anc:nth-child(3n+2){transform:rotate(.8deg)}.anc:nth-child(3n){transform:rotate(-.5deg)}
+.anc::before{content:"";position:absolute;top:-9px;left:50%;width:84px;height:22px;margin-left:-42px;background:rgba(236,226,190,.75);box-shadow:0 1px 2px rgba(0,0,0,.2);transform:rotate(-2deg)}
+.anc .tipo{all:unset;font:700 12px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta-2);cursor:pointer}
+.anc .q{all:unset;display:block;width:100%;font:600 19px/1.25 var(--f-texto);margin:4px 0 10px;color:var(--tinta)}
+.anc .q::placeholder{color:var(--tinta-3);font-weight:400;font-style:italic}
+.anc-pe{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.est{font:15px var(--f-carimbo);color:var(--tinta);border:2px solid var(--tinta);padding:1px 8px;display:inline-block;transform:rotate(-3deg);background:none;line-height:1.3}
+.est-emperigo,.est-tomada{color:var(--carimbo);border-color:var(--carimbo)}
+.est-perdida{color:var(--tinta-2);border-color:var(--tinta-2);text-decoration:line-through}
+.est-pronta{border-style:double;border-width:3px}
+.peso{border:0;background:none;padding:0;font:italic 13px var(--f-texto);color:var(--tinta-3)}
+.peso.on{color:var(--carimbo)}
+.uso{display:inline-flex;align-items:center;gap:4px;font:italic 13px var(--f-texto);letter-spacing:0;text-transform:none;color:var(--tinta-2);cursor:pointer}
+.uso input{accent-color:var(--tinta);margin:0}
+.anc-x{margin-left:auto;border:0;background:none;font:16px var(--f-rotulo);color:var(--tinta-3);padding:0 2px}
+.anc-x:hover{color:var(--carimbo)}
+.prazo{display:flex;gap:8px;align-items:baseline;margin-top:6px}
+.prazo label{flex:none;color:var(--carimbo)}
+.prazo input{padding:2px 6px;font-size:14px}
+.anc-mais{border:2px dashed var(--tinta-3);background:transparent;box-shadow:none;font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;color:var(--tinta-2);transform:none!important;min-height:0;align-self:start;padding:10px;line-height:1.2}
+.anc-mais::before{display:none}
+.desejo{margin-top:18px;border-left:3px solid var(--tinta);padding-left:12px}
+.desejo textarea{all:unset;display:block;width:100%;font:italic 15px/1.4 var(--f-texto);color:var(--tinta);min-height:1.4em;field-sizing:content;white-space:pre-wrap}
+
+/* ---------- Ruído ---------- */
+.ruido{display:grid;grid-template-columns:auto 1fr auto;gap:14px 22px;align-items:center}
+.ruido .rw{font:22px var(--f-texto);letter-spacing:.1em;color:var(--tinta)}
+.caixas{display:flex;gap:4px;flex-wrap:wrap}
+.rseg{width:26px;height:26px;border:1.5px solid var(--tinta);display:grid;place-items:center;font:700 14px var(--f-rotulo);background:var(--papel-claro);padding:0;color:var(--tinta)}
+.rseg.sep{margin-left:10px}
+.rseg:hover{background:var(--fita)}
+.num-ruido{font:400 52px/1 var(--f-titulo);text-align:right}
+.num-ruido small{display:block;font:700 12px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta-2);margin-top:2px}
+.marca{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.marca>div{border:1.5px solid var(--tinta);padding:6px 10px;background:var(--papel-claro)}
+.marca>div.on{background:#fff7cf}
+.marca textarea{all:unset;display:block;width:100%;margin-top:4px;font:italic 14px/1.35 var(--f-texto);color:var(--tinta);min-height:2.7em;white-space:pre-wrap}
+.marca .acima{grid-column:1/-1;font:italic 14px var(--f-texto);color:var(--tinta-2);margin:0}
+
+/* ---------- condições ---------- */
+.conds{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:700 12px var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;border:1.5px solid var(--tinta);padding:4px 8px;background:var(--papel-claro);color:var(--tinta)}
+.chip:hover{background:var(--fita)}
+.chip.on{background:var(--tinta);color:var(--branco)}
+.chip.risco{border-style:dashed}
+.chip.risco.on{background:var(--carimbo);border-color:var(--carimbo);border-style:solid;color:var(--branco)}
+.conds-tx{margin-top:12px;display:grid;gap:6px}
+.cond-tx{font:14px/1.45 var(--f-texto);border-left:3px solid var(--tinta);padding-left:10px}
+.cond-tx.risco{border-left-style:dashed;border-left-color:var(--carimbo)}
+.cond-tx b{font:700 12px var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;margin-right:6px}
+.efr-in{display:inline-block;width:9em!important;padding:1px 6px!important;font-size:13px!important;margin-right:6px}
+
+/* ---------- a rolagem: o cartão do dossiê ---------- */
+#rollcard{position:fixed;right:22px;bottom:22px;z-index:70;background:var(--grao-papel),var(--papel);color:var(--tinta);border:1.5px solid var(--tinta);padding:14px 20px 12px;min-width:230px;max-width:min(360px,calc(100vw - 28px));opacity:0;transform:translateY(14px);transition:opacity .3s,transform .3s;pointer-events:none;box-shadow:0 14px 30px rgba(0,0,0,.5)}
+#rollcard.on{opacity:1;transform:none}
+#rollcard .rl{font:16px var(--f-carimbo);color:var(--carimbo);border:2px solid var(--carimbo);display:inline-block;padding:0 8px;transform:rotate(-3deg);letter-spacing:.06em}
+#rollcard .rg{font:400 48px/1 var(--f-titulo);text-transform:uppercase;letter-spacing:.02em;margin:10px 0 6px}
+#rollcard .rt{font:14px var(--f-rotulo);color:var(--tinta-2)}
+#rollcard .rt b{font:400 22px var(--f-titulo);color:var(--tinta)}
+#rollcard .rt small{display:block;font:italic 13px var(--f-texto);margin-top:2px}
+.rc-ds i{font-style:normal;display:inline-block;border:1.5px solid var(--tinta);width:22px;text-align:center;margin-right:3px;color:var(--tinta)}
+.rc-ds i.fora{opacity:.55;text-decoration:line-through}
+.g-desastre,.g-falha{color:var(--carimbo)}
+.g-limite{background:var(--fita);display:inline-block;padding:0 6px}
+
+/* ---------- modal, aviso, rodapé ---------- */
+#modal{position:fixed;inset:0;z-index:80;background:rgba(10,8,6,.72);display:none;align-items:flex-start;justify-content:center;padding:6vh 14px;overflow:auto}
+#modal.on{display:flex}
+#modalbox{background:var(--grao-papel),var(--papel);color:var(--tinta);border-top:3px solid var(--tinta);max-width:640px;width:100%;padding:18px 22px 20px;box-shadow:0 22px 40px rgba(0,0,0,.55)}
+#modalbox h3{font:700 13px var(--f-rotulo);letter-spacing:.2em;text-transform:uppercase;margin:0 0 12px}
+#modalbox p{margin:0 0 10px}
+.modal-pe{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.slot{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;border-bottom:1px dotted var(--filete);padding:8px 0}
+.slot span{font:12px var(--f-rotulo);color:var(--tinta-2)}
+.slot-b{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.bib-img{max-width:100%;max-height:70vh;display:block;margin:0 auto;border:1.5px solid var(--tinta)}
+.bib-pdf{width:100%;height:70vh;border:1.5px solid var(--tinta);background:#fff}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--preto);color:var(--branco);border-bottom:3px solid var(--fita);padding:9px 16px;font:13px var(--f-rotulo);opacity:0;transition:opacity .25s;pointer-events:none;z-index:90;max-width:calc(100vw - 28px)}
+.toast.show{opacity:1}
+.foot{color:#8d877a;font:12px var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;text-align:center;margin-top:18px}
+#divDock{display:none;margin:0 0 12px;padding:7px 14px;border:1px solid #4a2020;background:rgba(142,32,32,.18);color:#e8c9c9;font:12px var(--f-rotulo);letter-spacing:.06em}
+#divDock.on{display:block}
+body[data-el="pac"] #divDock.on{animation:dockpulse 3s ease-in-out infinite;border-color:var(--ec)}
+@keyframes dockpulse{50%{background:rgba(163,38,56,.3)}}
+.rw{cursor:help}
+
+/* ---------- inventário e biblioteca, no papel ---------- */
+.inv-top{display:flex;gap:18px;flex-wrap:wrap}
+.inv-left{flex:1 1 300px;min-width:0}.inv-right{flex:0 1 300px}
+.inv-novo h3{font:700 12px var(--f-rotulo);letter-spacing:.2em;text-transform:uppercase;margin:0 0 8px}
+.inv-novo label{margin-top:8px}
+#invGrid{position:relative;display:grid;gap:2px;background:var(--tinta);border:1.5px solid var(--tinta);padding:2px;width:max-content;max-width:100%;overflow:auto}
+#invGrid .cell{width:38px;height:38px;background:var(--papel-claro)}
+.piece{position:absolute;cursor:grab;z-index:5}
+.piece.dragging{opacity:.85;cursor:grabbing}
+.piece-n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#0d0b0a;font:700 12px var(--f-rotulo);pointer-events:none;padding:2px;text-align:center}
+.bagw{margin-top:12px}
+.bag{display:flex;gap:10px;flex-wrap:wrap;min-height:56px;border:1.5px dashed var(--tinta-3);padding:8px}
+.bagw1{display:flex;flex-direction:column;align-items:center;gap:2px}
+.bagpiece{color:#0d0b0a;font:700 12px var(--f-rotulo);display:flex;align-items:center;justify-content:center;padding:3px;border:1px solid rgba(0,0,0,.45);text-align:center;line-height:1.05;cursor:grab;min-width:34px}
+.shape-editor{display:grid;grid-template-columns:repeat(5,22px);gap:2px;margin:6px 0}
+.sc{width:22px;height:22px;background:var(--papel-claro);border:1.5px solid var(--tinta);cursor:pointer}
+.sc.on{background:var(--tinta)}
+.swatches{display:flex;gap:5px;margin:4px 0 8px;flex-wrap:wrap}
+.sw{width:22px;height:22px;cursor:pointer;border:2px solid transparent;padding:0}
+.sw.sel{border-color:var(--tinta);box-shadow:0 0 0 2px var(--papel)}
+.docgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:14px}
+.doc{background:var(--papel-claro);border:1.5px solid var(--tinta);padding:10px;display:flex;flex-direction:column;gap:6px}
+.doc .dth{height:100px;display:flex;align-items:center;justify-content:center;background:var(--papel);border:1px solid var(--filete);overflow:hidden;font-size:34px;color:var(--tinta-2);cursor:pointer;padding:0}
+.doc .dth img{width:100%;height:100%;object-fit:cover}
+.doc input{font-size:13px;padding:3px 6px}
+.doc .dbtns{display:flex;gap:4px;justify-content:space-between}
+.dropzone{border:1.5px dashed var(--tinta-2);padding:26px;text-align:center;color:var(--tinta-2);font:13px var(--f-rotulo);letter-spacing:.06em;margin-bottom:6px;cursor:pointer}
+.dropzone.over{border-color:var(--tinta);color:var(--tinta);background:#fff7cf}
+
+/* ---------- a sessão ---------- */
+.snote{display:flex;gap:6px;margin-bottom:8px}
+.snlist{max-height:300px;overflow:auto}
+.sn{border-left:3px solid var(--tinta);padding:4px 10px;margin-bottom:6px;font:14px var(--f-texto)}
+.sn b{font:12px var(--f-rotulo);color:var(--tinta-2);margin-right:8px;font-weight:400}
+.sn-x{float:right;border:0;background:none;color:var(--tinta-3);padding:0 2px}
+.sub-h{margin-top:18px!important}
+.slog{max-height:240px;overflow:auto;font:13px var(--f-texto)}
+.slog div{border-bottom:1px dotted var(--filete);padding:4px 0}
+.slog b{font:12px var(--f-rotulo);color:var(--tinta-2);font-weight:400}
+
+/* ---------- as abas da etapa 3: Fardo, Risco, Talentos, Notas ---------- */
+.panel h3{font:700 12px var(--f-rotulo);letter-spacing:.18em;text-transform:uppercase;color:var(--tinta);margin:14px 0 8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.panel h3 small,.panel h4 small{font:italic 13px var(--f-texto);letter-spacing:0;text-transform:none;color:var(--tinta-2)}
+.panel h4{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;color:var(--tinta);margin:0 0 6px}
+.panel select+label{margin-top:10px}
+/* uma habilidade: nome em negrito, o cabeçalho em rótulo, o texto do livro */
+.habs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 26px}
+.hab{display:flex;gap:8px;align-items:flex-start;border-bottom:1px dotted var(--filete);padding:7px 0;min-width:0;break-inside:avoid}
+.hab-c{min-width:0;flex:1;font:15px/1.45 var(--f-texto)}
+.hab-c p{margin:3px 0 0}
+.hab-c ul{margin:4px 0 0;padding-left:18px}
+.hab-c li{margin:2px 0}
+.hab-n{font:600 15.5px var(--f-texto);color:var(--tinta)}
+.hab-cab{font:12px var(--f-rotulo);color:var(--tinta-2)}
+.hab-fr{font-style:italic;color:var(--tinta-2)}
+.tenho{flex:none;width:20px;height:20px;border:0;background:none;padding:0;margin-top:2px;font:13px/1 var(--f-rotulo);color:var(--tinta-2)}
+.tenho.on{color:var(--tinta)}
+/* a progressão: só contagem */
+.prog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.prog>div{border:1.5px solid var(--tinta);background:var(--papel-claro);padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.prog b{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;order:-1}
+.prog-n{font:400 34px/1 var(--f-titulo)}
+.prog-n small{font:400 18px var(--f-titulo);color:var(--tinta-2)}
+.prog-tx{font:italic 12.5px/1.35 var(--f-texto);color:var(--tinta-2)}
+/* a Raiz e o Fardo */
+.raiz p,.fardo-f>div{margin:6px 0 0;font:15px/1.45 var(--f-texto)}
+.raiz b,.fardo-f b{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;margin-right:6px}
+.raiz .hab-n{font:600 15.5px var(--f-texto);letter-spacing:0;text-transform:none}
+.fardo-f{display:flex;flex-wrap:wrap;gap:4px 28px}
+.dom{font:15px/1.45 var(--f-texto);border-left:3px solid var(--tinta);padding-left:10px;margin:12px 0}
+.fer-esc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.fer-op{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--tinta);padding:4px 10px;background:var(--papel-claro);font:italic 14px var(--f-texto);letter-spacing:0;text-transform:none;color:var(--tinta);cursor:pointer}
+.fer-op.on{background:var(--fita)}
+.fer-op input{accent-color:var(--tinta);margin:0}
+.fer-livre{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.fer-livre input{margin-top:3px}
+/* as maestrias: quatro estágios lado a lado */
+.mae{border:1.5px solid var(--tinta);background:var(--papel-claro);padding:10px 12px 12px;margin-top:12px}
+.mae.on{border-width:2.5px}
+.mae header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;background:none;padding:0;border:0;margin:0}
+.mae h3{margin:0;font-size:13px}
+.mae-lema{margin:0;font:italic 14px var(--f-texto);color:var(--tinta-2);flex:1}
+.mae-st{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--tinta);margin:4px 0}
+.mae-st button{border:0;background:var(--papel);font:700 12px var(--f-rotulo);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;color:var(--tinta)}
+.mae-st button+button{border-left:1.5px solid var(--tinta)}
+.mae-st button.on{background:var(--tinta);color:var(--branco)}
+.mae-rg{margin:8px 0 0;font:15px/1.45 var(--f-texto)}
+.mae-rg b{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase}
+.mae-intro{margin:6px 0 0;padding-left:18px;font:15px/1.5 var(--f-texto);color:var(--tinta-2)}
+.mae-rgs{margin:4px 0 0;padding-left:18px;font:15px/1.45 var(--f-texto)}
+.embalo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}
+.embalo b{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase}
+.embalo .hint{margin:0}
+.emb-cx{display:inline-flex;gap:3px}
+.emb-cx i{width:14px;height:14px;border:1.5px solid var(--tinta)}
+.emb-cx i.on{background:var(--tinta)}
+.mae-ests{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:10px}
+.mae-e{border-top:2px solid var(--filete);padding-top:6px;min-width:0}
+.mae-e.alc{border-top-color:var(--tinta)}
+.mae-e .hab{display:block}
+/* o Risco */
+.senha{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;max-width:520px;margin-top:12px}
+.senha label{width:100%}
+.senha input{flex:1;min-width:200px;font:16px var(--f-rotulo)}
+.senha-in{-webkit-text-security:disc;text-security:disc}
+.senha-msg{font:italic 15px var(--f-texto);color:var(--carimbo);margin:10px 0 0}
+.rg-g{font:22px/1 var(--f-texto);letter-spacing:0;color:var(--tinta);border-bottom:3px solid var(--ect,var(--tinta));padding:0 2px 2px}
+.conj{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:0 0 10px;font:15px var(--f-texto)}
+.conj b{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;margin-right:4px}
+.conj .rollbar{margin:0}
+.cab-r p,.lei p{margin:0 0 8px;font:15px/1.5 var(--f-texto)}
+.meter{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 10px}
+.meter b{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase;min-width:7em}
+.meter-n{font:400 30px/1 var(--f-titulo)}
+.cx-linha{display:inline-flex;gap:3px;flex-wrap:wrap}
+.cx{width:22px;height:22px;border:1.5px solid var(--tinta);background:var(--papel-claro);padding:0}
+.cx.on{background:var(--tinta)}
+.cx:hover{background:var(--fita)}
+.recs.um{grid-template-columns:minmax(0,260px)}
+.recusas{display:flex;flex-wrap:wrap;gap:6px}
+.recusas .chip{display:inline-flex;align-items:center;gap:6px;cursor:pointer;letter-spacing:.06em}
+.recusas input,.herege input{accent-color:var(--tinta);margin:0}
+.arv{display:grid;gap:10px}
+.cam{border:1.5px solid var(--filete);padding:8px 10px;background:var(--papel)}
+.cam.ab{border-color:var(--tinta)}
+.cam-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:6px}
+.cam-h b{font:700 12px var(--f-rotulo);letter-spacing:.16em;text-transform:uppercase}
+.cam-h span{font:italic 13px var(--f-texto);color:var(--tinta-2)}
+.cam-ok{font:14px var(--f-carimbo);font-style:normal;color:var(--tinta);border:2px solid var(--tinta);padding:0 6px;transform:rotate(-3deg)}
+.cam-r{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:10px;align-items:start}
+.no{display:flex;gap:8px;align-items:flex-start;border:1.5px solid var(--tinta);background:var(--papel-claro);padding:7px 9px;min-width:0;font:14.5px/1.45 var(--f-texto)}
+.no p{margin:2px 0 0}
+.no.on{box-shadow:inset 4px 0 0 var(--tinta)}
+.no.vazio{border-style:dashed;border-color:var(--filete);background:none;min-height:40px}
+.no-p{font:28px/1 var(--f-texto);text-align:center;color:var(--tinta);padding-top:10px}
+.cam-raiz .no{max-width:640px}
+.grau.fech .sub-h{color:var(--tinta-2)}
+.dists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.dist{border:1.5px solid var(--tinta);background:var(--papel-claro);padding:10px 12px;font:14.5px/1.45 var(--f-texto);min-width:0}
+.dist.assin{border-width:3px;border-style:double}
+.dist.on{box-shadow:inset 4px 0 0 var(--tinta)}
+.dist header{display:flex;gap:8px;align-items:flex-start;background:none;padding:0;border:0;margin:0}
+.dist h4{font:600 17px var(--f-texto);letter-spacing:0;text-transform:none;margin:0}
+.dist-l{font:12px/1.4 var(--f-rotulo);color:var(--tinta-2);margin:4px 0 8px}
+.dist p{margin:0 0 6px}
+.dist-li{padding-left:12px;border-left:2px solid var(--filete)}
+.dist-conj{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dist-conj small{font-weight:400;letter-spacing:0;text-transform:none}
+/* os talentos */
+.talc{border-top:1.5px solid var(--tinta);padding:6px 0}
+.talc summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:4px 0;list-style:none}
+.talc summary::-webkit-details-marker{display:none}
+.talc summary::before{content:"▸";font:12px var(--f-rotulo);width:12px}
+.talc[open] summary::before{content:"▾"}
+.talc summary b{font:700 12px var(--f-rotulo);letter-spacing:.18em;text-transform:uppercase}
+.talc summary span{font:italic 13.5px var(--f-texto);color:var(--tinta-2)}
+.talc-n{font:400 15px/1 var(--f-titulo);font-style:normal;background:var(--fita);padding:2px 7px;margin-left:auto}
+.cam-t{margin:12px 0 4px!important}
+.herege{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0}
+.herege .chip{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.herege .hint{margin:0}
+.escada{width:100%;display:flex;flex-wrap:wrap;gap:4px 22px;font:14px var(--f-texto);color:var(--tinta-2)}
+.escada b{font:700 12px var(--f-rotulo);letter-spacing:.12em;text-transform:uppercase;color:var(--tinta)}
+/* as Notas e o contrato */
+textarea.notas{min-height:320px;font:15px/1.6 var(--f-texto)}
+.contrato textarea{margin:4px 0 10px}
+.fechadas{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.fechadas>b{font:700 12px var(--f-rotulo);letter-spacing:.14em;text-transform:uppercase}
+.papeis{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.papel-d{width:46px;height:30px;background:#fbf9f2;border:1.5px solid var(--tinta);box-shadow:0 2px 4px rgba(0,0,0,.2);position:relative}
+.papel-d::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--filete)}
+.sess-risco{margin-top:12px;display:flex;flex-wrap:wrap;gap:4px 28px}
+@media(max-width:1000px){.prog{grid-template-columns:repeat(2,minmax(0,1fr))}.mae-ests{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.c6{grid-column:span 12}.habs,.dists{grid-template-columns:1fr}.fer-livre{grid-template-columns:1fr}
+ .cam-r{grid-template-columns:1fr}.no-p{padding:0;text-align:left;font-size:20px}.mae-ests{grid-template-columns:1fr}
+ .cx{width:19px;height:19px}.meter b{min-width:0;width:100%}}
+
+/* ---------- telas menores ---------- */
+@media(max-width:1000px){
+ .c8,.c7,.c5,.c4{grid-column:span 12}
+ .pers{columns:2}
+ .ancs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+ .wrap{padding:10px 8px 50px}
+ header{padding:10px 12px;margin-bottom:18px}
+ header .sub{white-space:normal}
+ .hbtns{margin-left:0;width:100%}
+ header .btn{padding:6px 8px;font-size:12px}
+ .tabs{margin-left:0}
+ .tabs button{padding:8px 11px 7px;font-size:12px;letter-spacing:.1em}
+ .dossie{padding:18px 14px 26px}
+ .nome{font-size:48px}
+ .topo{grid-template-columns:1fr}
+ .topo-nivel{justify-self:start}
+ .grade{gap:20px}
+ .attrs{gap:5px}
+ .attr .num,.attr .sinal{font-size:32px!important}
+ .attr .an{font-size:12px;letter-spacing:.06em}
+ .recs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rec .rv .num{font-size:38px!important}
+ .pers{columns:1}
+ .ancs{grid-template-columns:1fr}
+ .ruido{grid-template-columns:1fr auto}
+ .ruido .rw{grid-column:1/-1}
+ .rseg{width:24px;height:24px}
+ .rseg.sep{margin-left:6px}
+ .marca{grid-template-columns:1fr}
+ #rollcard{right:14px;bottom:14px;left:14px;min-width:0}
+}
+
+/* ======================= O CLIMA =======================
+   as camadas e os efeitos de hoje (da 4ª edição), inteiros. a reafinação para o papel vem no fim. */
 #fx-canvas{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:.5}
 #fx-vign{position:fixed;inset:0;pointer-events:none;z-index:7;box-shadow:inset 0 0 calc(40px + var(--band)*34px) calc(var(--band)*7px) rgba(0,0,0,calc(.12 + var(--band)*.09));transition:box-shadow 1.2s}
 #fx-blood{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;box-shadow:inset 0 0 120px 30px rgba(142,32,32,.55);transition:opacity .6s}
@@ -48,177 +513,10 @@ body.lowluc .wrap{animation:lucshake 7s ease-in-out infinite}
 @keyframes lucshake{0%,92%,100%{transform:none}94%{transform:translateX(1px) skewX(.12deg)}97%{transform:translateX(-1px)}}
 #whisper{position:fixed;z-index:8;pointer-events:none;font-family:ui-monospace,Consolas,monospace;font-size:12px;letter-spacing:2px;color:var(--ec);opacity:0;transition:opacity 2.4s;max-width:240px;text-shadow:0 0 8px var(--eglow)}
 #whisper.on{opacity:calc(.28 + var(--band)*.1)}
-.wrap{position:relative;z-index:5;max-width:1200px;margin:0 auto;padding:14px 16px 60px}
-/* header */
-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:8px}
-h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:26px;letter-spacing:8px;margin:0;color:var(--ink)}
-h1 b{color:var(--ec);font-weight:400}
-.sub{font-size:10px;letter-spacing:4px;color:var(--faint);text-transform:uppercase}
-.hbtns{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
-button{cursor:pointer;font:inherit}
-.btn{background:var(--panel2);border:1px solid var(--line2);color:var(--dim);padding:6px 12px;border-radius:3px;font-size:12px;letter-spacing:.5px;transition:.18s}
-.btn:hover{color:var(--ink);border-color:var(--ec)}
-.btn.gold{border-color:var(--goldim);color:var(--gold)}
-.btn.gold:hover{border-color:var(--ec);color:var(--ec)}
-.btn.del{border-color:#4a2020;color:#b06a6a}.btn.del:hover{border-color:var(--red);color:#e08a8a}
-.btn.mini{padding:2px 8px;font-size:11px}
-.btn.on{border-color:var(--ec);color:var(--ec);background:rgba(0,0,0,.25)}
-/* tabs */
-.tabs{display:flex;gap:2px;flex-wrap:wrap;margin:10px 0 16px;border-bottom:1px solid var(--line)}
-.tabs button{background:none;border:none;border-bottom:2px solid transparent;color:var(--faint);padding:8px 13px;font-size:12px;letter-spacing:2.5px;text-transform:uppercase;transition:.2s}
-.tabs button:hover{color:var(--dim)}
-.tabs button.active{color:var(--ec);border-bottom-color:var(--ec)}
-.tabs .tglifo{font-size:14px;letter-spacing:0}
-/* dívida dock */
-#divDock{display:none;margin:0 0 12px;padding:7px 14px;border:1px solid #4a2020;background:rgba(142,32,32,.08);color:#c88;font-size:12px;letter-spacing:1px;border-radius:3px}
-#divDock.on{display:block}
-body[data-el="pac"] #divDock.on{animation:dockpulse 3s ease-in-out infinite;border-color:var(--ec)}
-@keyframes dockpulse{50%{background:rgba(163,38,56,.18)}}
-/* panels */
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-@media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
-.panel{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin-bottom:14px;overflow:hidden}
-.panel h2{font-family:Georgia,serif;font-weight:400;font-size:13px;letter-spacing:4px;text-transform:uppercase;color:var(--ec);margin:0 0 12px;display:flex;align-items:baseline;gap:8px}
-.panel h2 small{font-size:10px;letter-spacing:1px;color:var(--faint);text-transform:none;font-family:system-ui}
-label{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--faint);margin:0 0 3px}
-input[type=text],input[type=number],select,textarea{width:100%;background:#0c0a08;border:1px solid var(--line);color:var(--ink);padding:7px 9px;border-radius:3px;font:inherit;outline:none;transition:border .2s}
-input:focus,select:focus,textarea:focus{border-color:var(--ecd)}
-textarea{resize:vertical;min-height:70px}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.row>div{flex:1;min-width:130px}
-.hint{font-size:11px;color:var(--faint);line-height:1.5;margin-top:6px}
-.rw{font-family:ui-monospace,Consolas,monospace;letter-spacing:3px;color:var(--ec);cursor:help;text-shadow:0 0 calc(var(--band)*2px) var(--eglow);filter:none}
 body[data-band="3"] .rw,body[data-band="4"] .rw,body[data-band="5"] .rw{animation:rwjit 5s steps(2) infinite}
 @keyframes rwjit{0%,96%{text-shadow:0 0 6px var(--eglow)}98%{text-shadow:-1px 0 var(--red),1px 0 var(--ec)}}
-/* atributos */
-.attrs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-@media(max-width:700px){.attrs{grid-template-columns:repeat(2,1fr)}}
-.attr{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:8px;text-align:center}
-.attr .an{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--dim)}
-.attr input{text-align:center;font-size:20px;font-family:Georgia,serif;border:none;background:none;color:var(--ink);margin:2px 0}
-.attr .ad{font-size:9px;color:var(--faint);letter-spacing:.5px}
-/* recursos */
-.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.rec{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:9px 11px}
-.rec .rn{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between}
-.rec .rn b{color:var(--faint);font-weight:400}
-.rec .rv{display:flex;align-items:center;gap:6px;margin-top:5px}
-.rec .rv input{width:56px;text-align:center;font-size:17px;font-family:Georgia,serif;padding:3px}
-.rec .rv .mx{color:var(--faint);font-size:13px}
-.rec .rv .mx input{width:46px;text-align:center;font-size:13px;font-family:Georgia,serif;padding:2px 3px;color:var(--dim)}
-.rec .rv .mx input::placeholder{color:var(--faint);opacity:1}
-/* a referência do cálculo automático: sempre à vista, e discreta o bastante para não competir
-   com o número que o jogo usa (o "máx" lá em cima, que já é base + bônus) */
-.rec .mxref{font-size:10px;letter-spacing:.6px;color:var(--faint);margin-top:5px}
-/* o caminho de volta ao valor do nível/estágio, dentro da própria linha de referência: link
-   discreto, não botão — a ação é "desfazer meu override", não um comando de jogo */
-.rev{background:none;border:0;padding:0;font:inherit;letter-spacing:inherit;color:var(--dim);text-decoration:underline dotted;cursor:pointer}
-.rev:hover{color:var(--ec)}
-.rec .stp{background:none;border:1px solid var(--line2);color:var(--dim);width:24px;height:24px;border-radius:3px;line-height:1}
-.rec .stp:hover{border-color:var(--ec);color:var(--ec)}
-.bar{height:4px;background:#0c0a08;border-radius:2px;margin-top:7px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--ec);transition:width .4s}
-body[data-el="ger"] .bar i{animation:breathe 4s ease-in-out infinite}
+body[data-el="ger"] .trilho i{animation:breathe 4s ease-in-out infinite}
 @keyframes breathe{50%{filter:brightness(1.25)}}
-/* ruído tracker */
-.rtrack{display:flex;gap:3px;flex-wrap:wrap;margin-top:8px}
-.rseg{width:22px;height:26px;border:1px solid var(--line2);border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:12px;color:transparent;cursor:pointer;transition:.15s;background:#0c0a08}
-.rseg:nth-child(4n){margin-right:7px}
-.rseg.on{border-color:var(--ec);color:var(--ec);background:var(--eglow);text-shadow:0 0 6px var(--eglow)}
-.rseg:hover{border-color:var(--dim)}
-/* perícias */
-.skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:4px 14px}
-.skill{display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:3px;font-size:12.5px;cursor:pointer;border:1px solid transparent;transition:.15s}
-.skill:hover{background:var(--panel2);border-color:var(--line)}
-.skill input[type=checkbox]{width:13px;height:13px;accent-color:var(--ec);cursor:pointer}
-.skill .nm{flex:1;color:var(--dim)}
-.skill.tr .nm{color:var(--ink)}
-.skill .at{font-size:9px;color:var(--faint);letter-spacing:1px;text-transform:uppercase}
-.skill .bn{font-family:Georgia,serif;color:var(--ec);min-width:26px;text-align:right}
-.sgroup{grid-column:1/-1;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--faint);border-bottom:1px solid var(--line);padding:8px 0 3px;margin-top:2px}
-/* chips condições */
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1px solid var(--line2);border-radius:12px;padding:3px 11px;font-size:11px;color:var(--faint);cursor:pointer;transition:.15s;letter-spacing:.5px}
-.chip:hover{color:var(--dim);border-color:var(--dim)}
-.chip.on{border-color:var(--red);color:#d88;background:rgba(142,32,32,.12)}
-/* cards de habilidade / magia / talento */
-.hcard{background:var(--panel2);border:1px solid var(--line);border-left:2px solid var(--ecd);border-radius:3px;padding:9px 12px;margin-bottom:8px}
-.hcard .ht{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-.hcard .ht b{font-family:Georgia,serif;font-weight:400;font-size:14px;color:var(--ink);letter-spacing:.5px}
-.tag{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ec);border:1px solid var(--ecd);border-radius:2px;padding:1px 6px}
-.tag.dark{color:var(--faint);border-color:var(--line2)}
-.tag.warn{color:#c66;border-color:#5a2a2a}
-.tag.ok{color:#8fae6a;border-color:#42552e}
-.hcard .hx{font-size:12.5px;color:var(--dim);margin-top:5px;line-height:1.55}
-.hcard .hx em{color:var(--ink);font-style:normal;font-weight:600}
-.hcard .hsab{font-style:italic;opacity:.8;font-size:12px;color:var(--dim);margin-top:5px;line-height:1.5}
-.hcard .src{margin-left:auto;font-size:9px;letter-spacing:1px;color:var(--faint);text-transform:uppercase}
-.hcard.locked{opacity:.55}
-.hcard.regra{border-left-color:var(--red)}
-.secband{font-size:10px;letter-spacing:4px;text-transform:uppercase;color:var(--faint);border-bottom:1px solid var(--line);padding:14px 0 5px;margin-bottom:10px}
-.secband b{color:var(--ec);font-weight:400}
-/* wallet */
-.wallet{display:flex;gap:14px;flex-wrap:wrap;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:8px 14px;margin-bottom:12px;font-size:12px;color:var(--dim)}
-.wallet b{font-family:Georgia,serif;font-size:16px;color:var(--ec);font-weight:400}
-.wallet .neg b{color:#c66}
-/* maestrias */
-.mcard{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:11px 13px;margin-bottom:10px}
-.mrail{display:flex;gap:5px;margin:8px 0}
-.mst{flex:1;text-align:center;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--faint);border:1px solid var(--line2);border-radius:2px;padding:4px 2px}
-.mst.on{color:var(--ec);border-color:var(--ec);background:var(--eglow)}
-.mst.next{border-style:dashed}
-/* fardo chips */
-.fchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--ecd);border-radius:3px;padding:5px 11px;font-size:12px;color:var(--ink);background:var(--panel2);margin:0 6px 6px 0}
-.fchip small{color:var(--faint);font-size:10px}
-.fchip .x{color:var(--faint);cursor:pointer;padding:0 2px}.fchip .x:hover{color:var(--red)}
-/* ===== SINTONIZAR ===== */
-#sintwrap{position:relative;min-height:70vh;padding:20px 0 30px}
-#sintwrap .fala{ text-align:center;font-size:11px;letter-spacing:3px;color:var(--faint);margin:6px 0 26px;animation:falabr 6s ease-in-out infinite}
-@keyframes falabr{50%{opacity:.55}}
-.elring{display:flex;flex-wrap:wrap;justify-content:center;gap:20px;max-width:960px;margin:0 auto}
-.elc{--c:#888;position:relative;width:255px;min-height:190px;background:linear-gradient(180deg,#16120d,#100d09);border:1px solid var(--line2);border-radius:5px;padding:20px 18px 16px;cursor:pointer;text-align:center;transition:transform .3s,border-color .3s,box-shadow .3s;overflow:hidden}
-.elc:hover{transform:translateY(-6px) scale(1.02);border-color:var(--c);box-shadow:0 8px 40px -8px var(--c)}
-.elc .eg{font-size:44px;color:var(--c);display:block;text-shadow:0 0 22px var(--c);transition:.3s}
-.elc:hover .eg{transform:scale(1.12)}
-.elc .en{font-family:Georgia,serif;font-size:17px;letter-spacing:5px;text-transform:uppercase;margin:10px 0 2px;color:var(--ink)}
-.elc .ev{font-size:10px;letter-spacing:4px;text-transform:uppercase;color:var(--c)}
-.elc .ef{font-size:11px;color:var(--faint);margin-top:10px;line-height:1.5;font-style:italic}
-.elc.dim{opacity:.32;filter:grayscale(.7)}
-.elc.dim:hover{opacity:.75;filter:none}
-.elc.sel{border-color:var(--c);box-shadow:0 0 55px -10px var(--c);transform:scale(1.04)}
-.elc.sel::after{content:"⟑⋏⊙⌖◊ sintonizado";position:absolute;top:8px;right:10px;font-size:8px;letter-spacing:2px;color:var(--c);font-family:ui-monospace,monospace}
-@media(min-width:960px){.elring .elc:nth-child(1){transform:translateY(18px)}.elring .elc:nth-child(2){transform:translateY(-12px)}.elring .elc:nth-child(3){transform:translateY(10px)}.elring .elc:nth-child(4){transform:translateY(-6px)}.elring .elc:nth-child(5){transform:translateY(16px)}.elring .elc:nth-child(6){transform:translateY(-10px)}
-.elring .elc:hover{transform:translateY(-8px) scale(1.03)}}
-/* micro-temas nos cards */
-.elc[data-el=obs]::before{content:"⊙";position:absolute;left:10px;top:10px;font-size:11px;color:var(--c);opacity:.35;animation:blinkeye 5s infinite}
-@keyframes blinkeye{0%,90%,100%{opacity:.35}95%{opacity:0}}
-.elc[data-el=eco] .en{text-shadow:2px 2px 0 rgba(127,184,168,.25)}
-.elc[data-el=vaz]{box-shadow:inset 0 0 34px 6px #000}
-.elc[data-el=asc]::after{content:"";position:absolute;inset:auto 0 0 0;height:4px;background:repeating-linear-gradient(45deg,#b04a3a 0 6px,transparent 6px 12px);opacity:.5}
-.elc[data-el=pac]::before{content:"§";position:absolute;right:12px;bottom:8px;color:var(--c);opacity:.3;font-family:Georgia,serif}
-.elc[data-el=ger]::before{content:"";position:absolute;left:-20px;bottom:-20px;width:80px;height:80px;background:radial-gradient(circle,rgba(111,154,78,.4),transparent 70%);}
-/* perfeição — o medidor do Sintonizador. herda .rec inteiro (fundo, borda, stepper, .bar) e só
-   ajusta o que a escala de 0-100 pede: largura de altar, trilho grosso o bastante para receber
-   clique, e o campo maior porque aqui cabem três dígitos */
-.rec.perf{max-width:760px;margin:30px auto 0;padding:12px 16px}
-.rec.perf .rn{align-items:baseline}
-/* a auréola precisa de corpo: no tamanho do rótulo (10px, com 2.5px de espaçamento) ela vira
-   um pontinho e some no meio das letras */
-.rec.perf .rn .pg{font-size:15px;letter-spacing:0;color:var(--ec);margin-right:3px;line-height:1}
-.rec.perf .rn b{font-family:Georgia,serif;font-size:15px;color:var(--ec);letter-spacing:1px}
-.rec.perf .rv input{width:64px}
-.rec.perf .bar.perfbar{height:10px;border-radius:3px;margin-top:9px;cursor:pointer;border:1px solid var(--line)}
-.rec.perf .bar.perfbar:hover{border-color:var(--ecd)}
-/* altar */
-#altar{max-width:760px;margin:34px auto 0;border:1px solid var(--ecd);border-radius:5px;background:var(--panel);padding:20px 24px}
-#altar h3{font-family:Georgia,serif;font-weight:400;letter-spacing:5px;text-transform:uppercase;color:var(--ec);margin:0 0 4px;display:flex;gap:12px;align-items:center}
-#altar .mtier{border-left:2px solid var(--line2);padding:8px 0 8px 14px;margin:10px 0}
-#altar .mtier.on{border-left-color:var(--ec)}
-#altar .mtier .mt{font-size:10px;letter-spacing:2px;color:var(--ec);text-transform:uppercase}
-#altar .mtier.off .mt{color:var(--faint)}
-#altar .mtier .mx{font-size:12.5px;color:var(--dim);margin-top:3px}
-#altar .mtier.off .mx{color:var(--faint);font-family:ui-monospace,monospace;letter-spacing:2px}
 /* transição */
 #transOv{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0}
 #transOv.go{pointer-events:all;opacity:1}
@@ -236,79 +534,7 @@ body[data-el="ger"] .bar i{animation:breathe 4s ease-in-out infinite}
 @keyframes fade{0%{opacity:1}80%{opacity:1}100%{opacity:0}}
 #transOv.t-ger{background:radial-gradient(circle at 20% 100%,#3d5a2a 0 8%,transparent 8%),radial-gradient(circle at 80% 90%,#3d5a2a 0 6%,transparent 6%),radial-gradient(circle at 50% 110%,#2c421f 0 10%,transparent 10%);background-color:transparent;animation:crescer 1.7s ease-in forwards}
 @keyframes crescer{0%{background-size:0 0,0 0,0 0;opacity:1}55%{background-size:600% 600%,500% 500%,700% 700%;opacity:1}100%{background-size:700% 700%,600% 600%,800% 800%;opacity:0}}
-/* ===== ROLETA ===== */
-#roleta{border:1px solid var(--ecd);border-radius:5px;background:linear-gradient(180deg,var(--panel2),#0d0a08);padding:18px;text-align:center;margin-top:18px}
-#roleta .rq{font-style:italic;color:var(--faint);font-size:12px;margin-bottom:12px}
-.slotbox{width:230px;height:56px;margin:0 auto 14px;border:1px solid var(--line2);border-radius:4px;overflow:hidden;position:relative;background:#0a0806}
-.slotbox::before,.slotbox::after{content:"";position:absolute;left:0;right:0;height:14px;z-index:2;pointer-events:none}
-.slotbox::before{top:0;background:linear-gradient(#0a0806,transparent)}
-.slotbox::after{bottom:0;background:linear-gradient(transparent,#0a0806)}
-#slotreel{transition:none}
-#slotreel div{height:56px;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-size:22px;letter-spacing:6px;text-transform:uppercase;color:var(--ink)}
-#slotreel div span{font-size:13px;color:var(--ec);margin-right:10px}
-.slotwin{animation:winflash .8s ease-out}
-@keyframes winflash{0%{box-shadow:0 0 0 0 var(--ec)}40%{box-shadow:0 0 60px 6px var(--ec)}100%{box-shadow:0 0 0 0 transparent}}
-/* toolbar talentos */
-.tbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:8;border-bottom:1px solid var(--line);margin-bottom:12px}
-.tbar input[type=text]{max-width:220px}
-.tbar select{max-width:170px;width:auto}
-/* ===== INVENTÁRIO ===== */
-.inv-top{display:flex;gap:18px;flex-wrap:wrap}
-.inv-left{flex:1 1 340px}.inv-right{flex:0 1 300px}
-#invGrid{position:relative;display:grid;gap:2px;background:#0a0806;border:1px solid var(--line);padding:2px;width:max-content;border-radius:3px}
-#invGrid .cell{width:38px;height:38px;background:#14100c;border-radius:2px}
-.piece{position:absolute;cursor:grab;z-index:5}
-.piece.dragging{opacity:.85;cursor:grabbing}
-.bag{display:flex;gap:10px;flex-wrap:wrap;min-height:56px;border:1px dashed var(--line2);border-radius:3px;padding:8px}
-.bagpiece{border-radius:3px;color:#0d0b0a;font-weight:700;font-size:9px;display:flex;align-items:center;justify-content:center;padding:3px;border:1px solid rgba(0,0,0,.35);text-align:center;line-height:1.05;cursor:grab;min-width:34px}
-.shape-editor{display:grid;grid-template-columns:repeat(5,22px);gap:2px;margin:6px 0}
-.sc{width:22px;height:22px;background:#0c0a08;border:1px solid var(--line);border-radius:2px;cursor:pointer}
-.sc.on{background:var(--ec);border-color:var(--ec)}
-.swatches{display:flex;gap:5px;margin:4px 0 8px;flex-wrap:wrap}
-.sw{width:20px;height:20px;border-radius:3px;cursor:pointer;border:2px solid transparent}
-.sw.sel{border-color:var(--ink)}
-/* ===== BIBLIOTECA ===== */
-.docgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
-.doc{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:6px}
-.doc .dth{height:100px;display:flex;align-items:center;justify-content:center;background:#0c0a08;border-radius:3px;overflow:hidden;font-size:34px;color:var(--faint);cursor:pointer}
-.doc .dth img{width:100%;height:100%;object-fit:cover}
-.doc input{font-size:11px;padding:4px 6px}
-.doc .dbtns{display:flex;gap:4px;justify-content:space-between}
-.dropzone{border:1px dashed var(--line2);border-radius:4px;padding:26px;text-align:center;color:var(--faint);font-size:12px;letter-spacing:1px;margin-bottom:14px;transition:.2s;cursor:pointer}
-.dropzone.over{border-color:var(--ec);color:var(--ec);background:var(--eglow)}
-/* ===== MODO SESSÃO ===== */
-#sessview{display:none}
-body.sess #mainview,body.sess .tabs{display:none}
-body.sess #sessview{display:block}
-.sessgrid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
-@media(max-width:900px){.sessgrid{grid-template-columns:1fr}}
-.bigrec{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.bigrec .rec .rv input{font-size:24px;width:70px}
-.bigrec .rec .rv .mx input{font-size:15px;width:54px}
-.bigrec .rec .stp{width:34px;height:34px;font-size:16px}
-.slog{max-height:220px;overflow:auto;font-size:12px;color:var(--dim)}
-.slog div{border-bottom:1px solid var(--line);padding:4px 0}
-.snote{display:flex;gap:6px;margin-bottom:8px}
-.snlist{max-height:300px;overflow:auto}
-.snlist .sn{border-left:2px solid var(--ecd);padding:4px 10px;margin-bottom:6px;font-size:12.5px;color:var(--dim)}
-.snlist .sn b{color:var(--faint);font-weight:400;font-size:10px;margin-right:8px;font-family:ui-monospace,monospace}
-/* rolagem flutuante */
-#rollcard{position:fixed;right:22px;bottom:22px;z-index:70;background:var(--panel);border:1px solid var(--ec);border-radius:5px;padding:12px 18px;min-width:190px;opacity:0;transform:translateY(14px);transition:.3s;pointer-events:none;box-shadow:0 8px 40px -8px rgba(0,0,0,.8)}
-#rollcard.on{opacity:1;transform:none}
-#rollcard .rl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--faint)}
-#rollcard .rt{font-family:Georgia,serif;font-size:26px;color:var(--ink)}
-#rollcard .rt small{font-size:12px;color:var(--faint)}
-#rollcard .rg{font-size:11px;letter-spacing:2px;text-transform:uppercase;margin-top:2px}
-.g-crit{color:#e0c25a}.g-total{color:#8fae6a}.g-parcial{color:#c9a227}.g-falha{color:#c66}
-/* modal */
-#modal{position:fixed;inset:0;z-index:80;background:rgba(6,5,3,.78);display:none;align-items:flex-start;justify-content:center;padding:6vh 14px;overflow:auto}
-#modal.on{display:flex}
-#modalbox{background:var(--panel);border:1px solid var(--line2);border-radius:5px;max-width:640px;width:100%;padding:18px 20px}
-#modalbox h3{font-family:Georgia,serif;font-weight:400;letter-spacing:3px;text-transform:uppercase;color:var(--ec);margin:0 0 12px;font-size:14px}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--goldim);color:var(--ink);padding:9px 16px;border-radius:4px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:90}
-.toast.show{opacity:1}
-.foot{text-align:center;font-size:10px;color:var(--faint);letter-spacing:3px;margin-top:34px;font-family:ui-monospace,monospace}
-/* ===== TEMAS DE ELEMENTO ===== */
+/* ===== AS CORES DE CADA RISCO ===== */
 body[data-el=obs]{--ec:#c9a227;--ecd:#8a6f1c;--eglow:rgba(201,162,39,.16)}
 body[data-el=eco]{--ec:#7fb8a8;--ecd:#4f7a6d;--eglow:rgba(127,184,168,.13)}
 body[data-el=vaz]{--ec:#7c8fb5;--ecd:#48566f;--eglow:rgba(90,107,140,.14);--bg:#0a0b10;--panel:#10121a;--panel2:#141724;--line:#232838;--line2:#2f374d}
@@ -316,15 +542,15 @@ body[data-el=asc]{--ec:#c15a45;--ecd:#7d3527;--eglow:rgba(176,74,58,.15)}
 body[data-el=pac]{--ec:#c13a52;--ecd:#77202f;--eglow:rgba(163,38,56,.15)}
 body[data-el=ger]{--ec:#8dbb62;--ecd:#4f6d34;--eglow:rgba(111,154,78,.14)}
 /* eco: ghosting nos títulos, crescente com a banda */
-body[data-el=eco] h1,body[data-el=eco] .panel h2{text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(127,184,168,.35)}
+body[data-el=eco] h1,body[data-el=eco] .panel h2{text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(var(--efr),.35)}
 /* eco: o rastro vira temporal — segunda camada mais atrasada, e a cada re-render ele "custa a chegar" */
 body[data-el=eco][data-band="3"] h1,body[data-el=eco][data-band="3"] .panel h2,body[data-el=eco][data-band="4"] h1,body[data-el=eco][data-band="4"] .panel h2,body[data-el=eco][data-band="5"] h1,body[data-el=eco][data-band="5"] .panel h2{
- text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(127,184,168,.35),calc(var(--band)*2.7px) calc(var(--band)*2.2px) 0 rgba(127,184,168,.15);
+ text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(var(--efr),.35),calc(var(--band)*2.7px) calc(var(--band)*2.2px) 0 rgba(var(--efr),.15);
  transition:text-shadow 1.1s ease-out;animation:ecoghost 1.1s ease-out}
-@keyframes ecoghost{from{text-shadow:calc(var(--band)*3.6px) calc(var(--band)*3px) 0 rgba(127,184,168,.42),calc(var(--band)*7px) calc(var(--band)*5.5px) 0 rgba(127,184,168,.22)}}
-body[data-el=eco][data-band="5"] .hx,body[data-el=eco][data-band="5"] .hint,body[data-el=eco][data-band="5"] label{text-shadow:1.5px 1.4px 0 rgba(127,184,168,.14);transition:text-shadow 1.3s ease-out}
+@keyframes ecoghost{from{text-shadow:calc(var(--band)*3.6px) calc(var(--band)*3px) 0 rgba(var(--efr),.42),calc(var(--band)*7px) calc(var(--band)*5.5px) 0 rgba(var(--efr),.22)}}
+body[data-el=eco][data-band="5"] .hx,body[data-el=eco][data-band="5"] .hint,body[data-el=eco][data-band="5"] label{text-shadow:1.5px 1.4px 0 rgba(var(--efr),.14);transition:text-shadow 1.3s ease-out}
 /* obs: olho que pisca nos títulos */
-body[data-el=obs][data-band="2"] .panel h2::after,body[data-el=obs][data-band="3"] .panel h2::after,body[data-el=obs][data-band="4"] .panel h2::after,body[data-el=obs][data-band="5"] .panel h2::after{content:"⊙";font-size:10px;color:var(--ec);animation:blinkeye 6s infinite}
+body[data-el=obs][data-band="2"] .panel h2::after,body[data-el=obs][data-band="3"] .panel h2::after,body[data-el=obs][data-band="4"] .panel h2::after,body[data-el=obs][data-band="5"] .panel h2::after{content:"⊙";font-size:12px;color:var(--ec);animation:blinkeye 6s infinite}
 /* obs: escopofobia — a nuca (banda 2+) e o olho na periferia (banda 3+) */
 body[data-el=obs][data-band="2"] #fx-tunnel,body[data-el=obs][data-band="3"] #fx-tunnel,body[data-el=obs][data-band="4"] #fx-tunnel,body[data-el=obs][data-band="5"] #fx-tunnel{opacity:1;visibility:visible}
 body[data-el=obs][data-band="5"] #fx-tunnel{animation:scopobreath 11s ease-in-out infinite;will-change:opacity}
@@ -415,12 +641,12 @@ body[data-el=asc] .panel::after{content:"";position:absolute;inset:0;pointer-eve
   linear-gradient(90deg,transparent 0 calc(50% - 26px),var(--ecj) calc(50% - 26px) calc(50% + 26px),transparent calc(50% + 26px)) 0 100%/100% 1px no-repeat}
 /* o título vai junto com a cobertura: deixar o rótulo cor de ferrugem em cima de uma moldura
    dourada seria a coexistência que a lore nega. é `color` no seletor, não --ec/--ecd trocados —
-   o cálculo de tema (_ecCache, partículas, barras) continua lendo a cor do elemento intacta.
+   o cálculo de tema (_ecCache, partículas, barras) continua lendo a cor do Risco intacta.
    e no ouro ele para de borrar: o resto da ficha se perde na banda 5, o Ascensão é o oposto */
 body[data-el=asc] .panel h2{color:color-mix(in srgb,var(--ecj) calc(var(--ouro)*100%),var(--ec))}
 /* e as barras de recurso vão junto: são a última coisa cor de ferrugem DENTRO do painel, e
    deixá-las vermelhas no ouro total entregaria que a substituição foi só de moldura. o resto
-   do cromo (aba ativa, número do Ruído) fica com a cor do elemento — aquilo é identidade da
+   do cromo (aba ativa, número do Ruído) fica com a cor do Risco — aquilo é identidade da
    ficha, não superfície da carne */
 body[data-el=asc] .bar i{background:color-mix(in srgb,var(--ecj) calc(var(--ouro)*100%),var(--ec))}
 body[data-el=asc] .panel h2:not(:hover){filter:blur(calc((1 - var(--ouro))*var(--band)*.08px))}
@@ -550,18 +776,7 @@ body[data-el=pac][data-band="5"] #fx-vign::after{--pk:.82;animation:pacresp 8s e
 .pac-sug{position:fixed;pointer-events:none;z-index:9;color:var(--ec);opacity:0;white-space:nowrap;line-height:1.25;
  overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 8px var(--eglow);animation:pacsug 1.5s ease-in-out}
 @keyframes pacsug{0%{opacity:0}20%{opacity:.55}68%{opacity:.5}100%{opacity:0}}
-/* o número que hesita: 150ms de sobreposição opaca — o input embaixo nunca é tocado */
-.pac-hes{position:fixed;pointer-events:none;z-index:9;overflow:hidden;white-space:nowrap;
- display:flex;align-items:center;justify-content:center}
-/* O CORPO: canvas próprio da mão, da tinta e da mancha (geometria toda em JS — ver PACX).
-   ao contrário do jardim do Germe (z2, POR TRÁS dos painéis), este fica ACIMA da ficha (z7,
-   contra z5 do .wrap): a mão precisa pairar sobre o painel que ela quase toca, e a assinatura
-   que sobra é tinta SOBRE a folha, não algo enterrado atrás dela. o que torna isso seguro é
-   pointer-events:none + opacidade baixa + a regra sagrada (nada entra na zona em uso).
-   canvas separado do #fx-canvas de propósito: mão parada é geometria PARADA, e este canvas só
-   é repintado quando alguma coisa muda (PACX.dirty), não a cada frame. */
-#fx-pact{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;visibility:hidden;transition:opacity 2s,visibility 2s}
-body[data-el=pac] #fx-pact{visibility:visible;opacity:calc(.24 + var(--band)*.075)}
+
 /* ===== ger — nojo e body-horror: a superfície fica ÚMIDA e ORGÂNICA =====
    o asc trava em passos de servo; aqui é o contrário: tudo é mole, morno e escorrido.
    o que custa por frame (respiração, inchaço) é só transform — composita na GPU.
@@ -570,7 +785,7 @@ body[data-el=pac] #fx-pact{visibility:visible;opacity:calc(.24 + var(--band)*.07
 body[data-el=ger] .panel::before{content:"";position:absolute;left:-30px;bottom:-30px;width:calc(40px + var(--band)*30px);height:calc(40px + var(--band)*30px);pointer-events:none;
  background:radial-gradient(circle at 30% 70%,rgba(111,154,78,calc(.26 + var(--band)*.05)),transparent 70%),
   radial-gradient(circle at 62% 44%,rgba(79,109,52,calc(.1 + var(--band)*.045)),transparent 62%)}
-body[data-el=ger][data-band="4"] .panel::after,body[data-el=ger][data-band="5"] .panel::after{content:"❋";position:absolute;right:8px;bottom:4px;color:var(--ecd);font-size:11px;opacity:.6}
+body[data-el=ger][data-band="4"] .panel::after,body[data-el=ger][data-band="5"] .panel::after{content:"❋";position:absolute;right:8px;bottom:4px;color:var(--ecd);font-size:12px;opacity:.6}
 /* a membrana: borda que amolece e um brilho de coisa molhada por dentro. tudo estático */
 body[data-el=ger][data-band="3"] .panel,body[data-el=ger][data-band="4"] .panel,body[data-el=ger][data-band="5"] .panel{
  border-radius:calc(4px + var(--band)*2.5px);border-color:rgba(111,154,78,calc(.16 + var(--band)*.08));
@@ -624,7 +839,7 @@ body[data-el=vaz][data-band="5"] .tabs button:not(.active):not(:hover){opacity:.
 body[data-el=vaz] #fx-void{visibility:visible;opacity:calc(.4 + var(--band)*.11)}
 /* camada 4 — a subtração: um pedaço da interface pisca para fora e volta INTEIRO. só
    opacidade/recorte por menos de um segundo: nada sai do DOM e nenhum valor é tocado.
-   o recorte nunca vai para elemento clicável (clip-path também recorta o clique) */
+   o recorte nunca vai para controle clicável (clip-path também recorta o clique) */
 .vaz-sub{animation:vazsub var(--vzd,.4s) ease-in-out}
 @keyframes vazsub{0%{opacity:1}20%{opacity:0}72%{opacity:0}100%{opacity:1}}
 .vaz-cut{animation:vazcut var(--vzd,.4s) steps(1,end)}
@@ -640,11 +855,11 @@ body[data-band="5"] .panel h2:hover,body[data-band="5"] h1:hover{animation:none;
 /* calmar / reduced motion */
 body.calm *,body.calm *::before,body.calm *::after{animation:none!important;transition:none!important}
 body.calm #fx-canvas,body.calm #whisper,body.calm #fx-eye,body.calm #fx-tunnel,body.calm .fx-flash,body.calm #fx-void,body.calm .fx-ghost,body.calm .fx-peel,body.calm .fx-judge,body.calm .fx-crack,
-body.calm .pac-caret,body.calm .pac-sug,body.calm .pac-hes,body.calm #fx-vign::after,body.calm .ger-scar,body.calm #fx-vines,body.calm #fx-pact,body.calm #fx-echo{display:none}
+body.calm .pac-caret,body.calm .pac-sug,body.calm #fx-vign::after,body.calm .ger-scar,body.calm #fx-vines,body.calm #fx-echo{display:none}
 body.calm[data-el=vaz] .panel,body.calm[data-el=vaz] .tabs button{opacity:1!important;filter:none!important}
 /* calmar no meio de uma subtração ou de uma distorção: a interface volta INTEIRA na hora */
 body.calm .vaz-sub,body.calm .vaz-cut,body.calm .vaz-str{opacity:1!important;transform:none!important;clip-path:none!important}
-body.calm[data-el=eco] h1,body.calm[data-el=eco] .panel h2{text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(127,184,168,.35)!important}
+body.calm[data-el=eco] h1,body.calm[data-el=eco] .panel h2{text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(var(--efr),.35)!important}
 body.calm[data-el=eco] .hx,body.calm[data-el=eco] .hint,body.calm[data-el=eco] label{text-shadow:none!important}
 /* asc: o servo destrava — movimento fluido de volta, sem resíduo de transform. e OS DOIS EIXOS
    caem juntos: --carne:0 apaga o inferno inteiro (toda mancha de carne, óleo e ferrugem tem o
@@ -656,18 +871,17 @@ body.calm #fx-asc{display:none}
 body.calm[data-el=asc] .wrap,body.calm[data-el=asc] .panel,body.calm[data-el=asc] .attr,body.calm[data-el=asc] .rec,
 body.calm[data-el=asc] .panel h2,body.calm[data-el=asc] label,body.calm[data-el=asc] .hint{transform:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}
- #fx-canvas,#fx-eye,#fx-tunnel,.fx-flash,#fx-void,.fx-ghost,.fx-peel,.fx-judge,.fx-crack,.pac-caret,.pac-sug,.pac-hes,#fx-vign::after,.ger-scar,#fx-vines,#fx-pact,#fx-echo{display:none}
+ #fx-canvas,#fx-eye,#fx-tunnel,.fx-flash,#fx-void,.fx-ghost,.fx-peel,.fx-judge,.fx-crack,.pac-caret,.pac-sug,#fx-vign::after,.ger-scar,#fx-vines,#fx-echo{display:none}
  body[data-el=ger] .wrap .panel,body[data-el=eco] .wrap .panel{background:var(--panel)!important}
  body[data-el=vaz] .panel,body[data-el=vaz] .tabs button{opacity:1!important;filter:none!important}
  .vaz-sub,.vaz-cut,.vaz-str{opacity:1!important;transform:none!important;clip-path:none!important}
- body[data-el=eco] h1,body[data-el=eco] .panel h2{text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(127,184,168,.35)!important}
+ body[data-el=eco] h1,body[data-el=eco] .panel h2{text-shadow:calc(var(--band)*1.2px) calc(var(--band)*1.2px) 0 rgba(var(--efr),.35)!important}
  body[data-el=eco] .hx,body[data-el=eco] .hint,body[data-el=eco] label{text-shadow:none!important}
  body[data-el=asc]{--carne:0!important;--ouro:0!important}
  #fx-asc{display:none}
  body[data-el=asc] .wrap,body[data-el=asc] .panel,body[data-el=asc] .attr,body[data-el=asc] .rec,
  body[data-el=asc] .panel h2,body[data-el=asc] label,body[data-el=asc] .hint{transform:none!important}}
-@media(max-width:640px){h1{font-size:20px;letter-spacing:5px}.wrap{padding:10px 10px 50px}.elc{width:100%}}
-/* ══ A MOLDURA DE CADA ELEMENTO ═══════════════════════════════════════════════
+/* ══ A MOLDURA DE CADA RISCO ═══════════════════════════════════════════════
    porte da borda de mofo do Sistema/distorcoes.html, agora para os seis.
 
    é UMA camada fixa e só de MARGEM: z4 — acima dos canvas de clima (z2) e ABAIXO
@@ -830,3 +1044,365 @@ body[data-el=eco] #fx-borda::after{inset:var(--fr);
 /* a moldura é efeito, e efeito se desliga */
 body.calm #fx-borda{display:none}
 @media (prefers-reduced-motion:reduce){#fx-borda{display:none}}
+
+/* ======================= O CLIMA E O PAPEL (2.0) =======================
+   o papel é opaco e a mesa é a casa do clima. as regras daqui reafinam o clima de cima para o
+   papel claro, sem tirar efeito nenhum:
+   - nenhum bloco fica transparente nem lavado: o que aparecia por baixo dos blocos aparece na
+     mesa, em volta do papel; e, a partir do Ruído 13, a borda do papel escurece na cor do Risco,
+     sem chegar aos números;
+   - os títulos ficam em tinta preta: a cor do Risco entra só em detalhe (o glifo ao lado do
+     título, um filete, a tinta);
+   - o que passa por cima de tudo continua por cima (a vinheta, o sangue, a mão e a tinta do
+     Pacto, o olho na hora dele), e onde acendia luz, no papel escurece com tinta. */
+
+/* a tinta de cada Risco: a cor dele escurecida até passar de 4,5:1 sobre o papel */
+body{--ect:#161513;--efr:127,184,168}
+body[data-el=obs]{--ect:#6b5208}body[data-el=eco]{--ect:#25594c}body[data-el=vaz]{--ect:#3a4a72}
+body[data-el=asc]{--ect:#8a2c1c}body[data-el=pac]{--ect:#8a1c31}body[data-el=ger]{--ect:#3b6420}
+.dossie{--efr:37,89,76}
+
+/* as camadas que não estão entre as que passam por cima descem para baixo do papel: as
+   partículas e a névoa da nuca ficam na mesa */
+#fx-canvas,#fx-tunnel{z-index:3}
+/* a tinta por cima do papel (os registros da Observação, os vincos do Eco) */
+#fx-tinta{position:fixed;inset:0;pointer-events:none;z-index:6}
+body.calm #fx-tinta{display:none}
+
+/* ---------- os blocos no papel: nunca transparentes, nunca lavados ---------- */
+.dossie .panel,.dossie .panel:not(:hover),.dossie .panel:not(:hover):not(:focus-within){background:transparent!important;opacity:1!important;filter:none!important}
+body[data-el] .dossie .panel{box-shadow:none!important;border-radius:0!important}
+.dossie .panel h2{color:var(--tinta)!important}
+
+/* ---------- a borda do papel: a partir do Ruído 13 (faixas 4 e 5), na cor do Risco ----------
+   uma sombra por dentro que morre antes da margem do papel acabar: ela nunca chega aos números */
+.dossie .borda{transition:opacity 2s;
+ box-shadow:inset 0 0 22px 4px color-mix(in srgb,var(--ec) 42%,#1d140b 58%),inset 0 0 3px 1px color-mix(in srgb,var(--ec) 30%,#1d140b 70%)}
+body[data-band="4"]:not(.calm) .dossie .borda{opacity:.62}
+body[data-band="5"]:not(.calm) .dossie .borda{opacity:1}
+body[data-band="4"].calm .dossie .borda,body[data-band="5"].calm .dossie .borda{opacity:.5;transition:none}
+/* no celular a beira do papel é a beira da tela: a borda, a vinheta e a respiração do Pacto
+   ficam mais rasas, e a margem um pouco mais larga, para o texto da beira continuar em 4,5:1 */
+@media(max-width:640px){
+ .dossie{padding:18px 18px 26px}
+ .dossie .borda{box-shadow:inset 0 0 7px 1px color-mix(in srgb,var(--ec) 42%,#1d140b 58%)}
+ #fx-vign{box-shadow:inset 0 0 calc(12px + var(--band)*4px) calc(var(--band)*.6px) rgba(0,0,0,calc(.08 + var(--band)*.045))}
+ body[data-el=pac] #fx-vign::after{background:radial-gradient(ellipse at 50% 52%,transparent 64%,rgba(52,2,12,.18) 86%,rgba(28,0,6,.42) 100%)}}
+
+/* ---------- Observação ---------- */
+body[data-el=obs] .dossie .panel h2::after{color:var(--ect)}
+
+/* ---------- Eco: a dupla visão dos títulos, em tinta (a cor vem de --efr) ---------- */
+body[data-el=eco] .dossie .hint,body[data-el=eco] .dossie label{text-shadow:none}
+body[data-el=eco][data-band="5"] .dossie .hint,body[data-el=eco][data-band="5"] .dossie label{text-shadow:1.5px 1.4px 0 rgba(var(--efr),.14)}
+
+/* ---------- Vazio: os blocos não somem no papel; o que se apaga são as abas, na mesa ---------- */
+
+/* ---------- Ascensão ----------
+   a superfície do inferno sai de cima dos blocos: ela é a lavagem, e a lavagem mora na mesa
+   (o canvas das engrenagens). a moldura vira o filete do topo de cada bloco. o ouro fica nos
+   cantos, por fora do texto. a batida pulsa na borda do papel */
+body[data-el=asc] .dossie .panel::before{content:none}
+body[data-el=asc] .dossie .panel::after{inset:-8px -10px -6px}
+body[data-el=asc] .dossie .panel{border-top-width:3px}
+.dossie{transition:box-shadow .18s steps(2,end)}
+body[data-el=asc].asc-beat:not(.calm) .dossie{box-shadow:0 22px 40px rgba(0,0,0,.55),0 0 0 2px color-mix(in srgb,var(--ect) calc((1 - var(--ouro))*100%),#b9963f),0 0 26px 4px rgba(84,20,14,calc(var(--infer,0)*.8))}
+
+/* ---------- Pacto: o filete sob os títulos, em tinta ---------- */
+body[data-el=pac] .dossie .panel h2{border-bottom-color:var(--ect)!important}
+
+/* ---------- Germe: o musgo cresce por baixo do texto; o glifo e a sombra viram tinta ---------- */
+body[data-el=ger] .dossie .panel::before{z-index:-1;opacity:.42}
+/* a respiração mole continua, mas na camada de baixo (o musgo), e não no bloco inteiro: escalar o
+   bloco reamostrava as letras e o texto miúdo caía abaixo de 4,5:1. o inchaço (a reação) fica */
+body[data-el=ger] .dossie .panel:not(.ger-swell){animation:none!important}
+body[data-el=ger][data-band="4"] .dossie .panel::before{animation:gerresp 7.4s ease-in-out infinite;transform-origin:left bottom}
+body[data-el=ger][data-band="5"] .dossie .panel::before{animation:gerresp 5.6s ease-in-out infinite;transform-origin:left bottom}
+body[data-el=ger] .dossie .panel::after{color:var(--ect);opacity:1}
+body[data-el=ger][data-band="5"] .dossie .panel h2{text-shadow:0 1px 4px rgba(59,100,32,.35)}
+#mainview,#sessview{isolation:isolate}
+
+/* ---------- o que passa por cima, reafinado para o papel claro ---------- */
+/* a respiração do Pacto continua por cima de tudo, mais rasa na margem do papel */
+body[data-el=pac] #fx-vign::after{background:radial-gradient(ellipse at 50% 52%,transparent 48%,rgba(52,2,12,.28) 80%,rgba(28,0,6,.66) 100%)}
+/* os sussurros: na mesa, na cor do Risco; num vão do papel, em tinta e sem brilho */
+#whisper{white-space:normal;font-family:var(--f-rotulo);line-height:1.35}
+#whisper.papel{color:var(--ect);text-shadow:none;font-size:13px;letter-spacing:.06em}
+#whisper.papel.on{opacity:calc(.6 + var(--band)*.08)}
+/* o fantasma do que foi apagado, o cursor e a sugestão do Pacto, no papel: tinta */
+.fx-ghost.papel,.dossie~.fx-ghost.papel{color:var(--ect);text-shadow:none}
+.pac-caret,.pac-sug{color:var(--ect);text-shadow:none}
+/* o número que hesita: treme, borra, some e volta. é o próprio campo: nada por cima dele, e o
+   valor que aparece é sempre o certo */
+.pac-hes-n{animation:pachesn .15s steps(3,end)}
+@keyframes pachesn{0%{opacity:1;transform:none;filter:none}
+ 33%{opacity:.4;transform:translateX(1px);filter:blur(.7px)}
+ 66%{opacity:.15;transform:translateX(-1px);filter:blur(1.2px)}
+ 100%{opacity:1;transform:none;filter:none}}
+/* o botão que pede clique, no papel: contorno de tinta */
+.dossie .pac-beg,.tabs .pac-beg{animation-name:pacpede2}
+@keyframes pacpede2{0%,100%{box-shadow:none}28%{box-shadow:0 0 0 1px var(--ect)}55%{box-shadow:0 0 0 2px var(--ect),0 0 10px 1px rgba(0,0,0,.18)}82%{box-shadow:0 0 0 1px var(--ect)}}
+/* a cicatriz do Germe, no papel: um vinco úmido escuro, não uma luz */
+.ger-scar{background:linear-gradient(90deg,transparent,rgba(59,100,32,.62) 18%,rgba(79,109,52,.55) 42%,rgba(41,64,26,.6) 74%,transparent),
+  radial-gradient(ellipse at 38% 50%,rgba(59,100,32,.35),transparent 65%);box-shadow:0 0 6px rgba(41,64,26,.35),inset 0 0 4px rgba(20,34,12,.5)}
+/* a junta e o corte do julgamento, no papel: tinta quente no lugar da luz */
+.fx-crack,.fx-crack.v{--ecj:rgba(138,44,28,.75)}
+body[data-perfband="4"] .fx-crack{--ecj:rgba(150,112,34,.85)}
+.fx-judge i{background:linear-gradient(90deg,transparent 0 calc(50% - 7px),rgba(138,44,28,.4) calc(50% - 7px) calc(50% - 6px),transparent calc(50% - 6px) calc(50% - 1px),rgba(22,21,19,.85) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px) calc(50% + 4px),rgba(138,44,28,.3) calc(50% + 4px) calc(50% + 5px),transparent calc(50% + 5px))}
+
+/* ---------- o cabeçalho com o glifo do Risco cabe numa linha na tela larga ---------- */
+@media(min-width:1101px){header{flex-wrap:nowrap}header .sub{min-width:0;overflow:hidden;text-overflow:ellipsis}.hbtns{flex-wrap:nowrap;flex:none}}
+
+/* a vinheta, reafinada para o papel. a força de sempre continua na mesa: a mesma sombra e a mesma
+   respiração do Pacto descem para body::before e body::after, por cima do clima da mesa (z 2 e 3) e
+   por baixo do papel (z 5). por cima de tudo, o #fx-vign fica com uma vinheta rasa: no papel, ela
+   escurece no máximo cerca de um quarto, e o texto continua acima de 4,5:1 na borda da janela */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;
+ box-shadow:inset 0 0 calc(40px + var(--band)*34px) calc(var(--band)*7px) rgba(0,0,0,calc(.12 + var(--band)*.09));transition:box-shadow 1.2s}
+#fx-vign{box-shadow:inset 0 0 calc(40px + var(--band)*34px) calc(var(--band)*4px) rgba(0,0,0,calc(.03 + var(--band)*.025))}
+body[data-el=pac]::after{content:"";position:fixed;inset:-14%;pointer-events:none;z-index:4;
+ background:radial-gradient(ellipse at 50% 52%,transparent 40%,rgba(52,2,12,.42) 76%,rgba(28,0,6,.8) 100%);opacity:0;will-change:opacity,transform}
+body[data-el=pac][data-band="3"]::after{--pk:.3;animation:pacresp 14s ease-in-out infinite}
+body[data-el=pac][data-band="4"]::after{--pk:.52;animation:pacresp 11s ease-in-out infinite}
+body[data-el=pac][data-band="5"]::after{--pk:.82;animation:pacresp 8s ease-in-out infinite}
+body[data-el=pac] #fx-vign::after{background:radial-gradient(ellipse at 50% 52%,transparent 56%,rgba(52,2,12,.06) 80%,rgba(28,0,6,.16) 100%)}
+body.calm[data-el=pac]::after{display:none}
+@media (prefers-reduced-motion:reduce){body[data-el=pac]::after{display:none}}
+@media(max-width:640px){
+ body::before{box-shadow:inset 0 0 calc(12px + var(--band)*4px) calc(var(--band)*.6px) rgba(0,0,0,calc(.08 + var(--band)*.045))}
+ #fx-vign{box-shadow:inset 0 0 calc(12px + var(--band)*4px) calc(var(--band)*.6px) rgba(0,0,0,calc(.04 + var(--band)*.03))}
+ body[data-el=pac]::after{background:radial-gradient(ellipse at 50% 52%,transparent 64%,rgba(52,2,12,.18) 86%,rgba(28,0,6,.42) 100%)}
+ body[data-el=pac] #fx-vign::after{background:radial-gradient(ellipse at 50% 52%,transparent 70%,rgba(52,2,12,.08) 88%,rgba(28,0,6,.2) 100%)}}
+
+/* ======================= A LEITURA E AS CORES (parte 2) =======================
+   mais ar: nenhuma letra abaixo de 12px, o texto corrido em 16px com entrelinha de 1,6 e linhas de
+   no máximo uns 68 caracteres, mais espaço entre os blocos e dentro deles. */
+#mainview,#sessview{font-size:16px;line-height:1.6}
+small{font-size:max(12px,.83em)}
+#mainview label,#sessview label{letter-spacing:.12em}
+.panel h2{font-size:13px;margin-bottom:18px}
+.panel h2 small,.panel h3 small,.panel h4 small{font-size:14px}
+.grade{row-gap:44px;column-gap:40px}
+.panel{padding-top:16px}
+.pers .per{padding:7px 0}
+.conds{gap:10px}
+.chip{padding:6px 10px}
+.hint{font-size:14px;line-height:1.5}
+.ferida{max-width:none}
+.fer-tab{font-size:16px;line-height:1.55}
+.cond-tx{font-size:16px;line-height:1.6;max-width:68ch}
+.desejo textarea{font-size:16px}
+.marca textarea{font-size:15px}
+.conta{font-size:13px}
+
+/* ---------- a carta de cada habilidade: um bloco separado, com espaço entre um e outro ----------
+   primeiro o nome, depois o cabeçalho em máquina de escrever, depois o texto */
+.habs{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px}
+.hab{display:flex;gap:10px;align-items:flex-start;border:0;border-top:1.5px solid var(--tinta);padding:12px 0 4px;break-inside:avoid}
+.hab.fech{border-top:1px dotted var(--filete);padding:10px 0 2px}
+.hab-c{font:16px/1.6 var(--f-texto);min-width:0;flex:1}
+.hab-c p,.hab-c ul{max-width:68ch}
+.hab-c p{margin:8px 0 0}
+.hab-c ul{margin:8px 0 0;padding-left:20px}
+.hab-c li{margin:4px 0}
+.hab-n{display:block;font:600 17px/1.35 var(--f-texto);color:var(--tinta)}
+.hab-n small{font:italic 400 14px var(--f-texto);color:var(--tinta-2)}
+.hab-cab{display:block;font:13px/1.45 var(--f-rotulo);color:var(--tinta-2);margin-top:2px;letter-spacing:.02em}
+.hab-cab b{font-weight:700}
+.hab-fr{font-style:italic;color:var(--tinta-2)}
+.hab.seu .hab-n{box-shadow:inset 0 -.5em 0 var(--fita);display:inline}
+.hab.seu .hab-n+.hab-cab{margin-top:4px}
+.tenho{width:22px;height:22px;font-size:15px;margin-top:3px}
+/* fechada: o nome e o cabeçalho, e abre com um toque */
+.hab-c>summary{list-style:none;cursor:pointer;position:relative;padding-right:26px}
+.hab-c>summary::-webkit-details-marker{display:none}
+.hab-c>summary::after{content:"+";position:absolute;right:2px;top:0;font:700 16px var(--f-rotulo);color:var(--tinta-2)}
+.hab-c[open]>summary::after{content:"−"}
+.hab-c>summary:hover .hab-n{text-decoration:underline}
+.hab.fech .hab-n{font-weight:500}
+/* as maestrias: os estágios um embaixo do outro, cada um com as suas duas cartas lado a lado */
+.mae{padding:16px 18px 18px;margin-top:18px}
+.mae header{gap:8px 18px}
+.mae-lema{font-size:15px}
+.mae-rg,.mae-rgs,.mae-intro{font-size:16px;line-height:1.6;max-width:68ch}
+.mae-ests{grid-template-columns:1fr;gap:18px;margin-top:16px}
+.mae-e{border-top:0;padding-top:0}
+.mae-e h4{margin-bottom:4px;color:var(--tinta-2)}
+.mae-e.alc h4{color:var(--tinta)}
+.embalo{gap:8px 12px}
+/* a Raiz, o Fardo, o Risco */
+.raiz p,.fardo-f>div,.dom,.cab-r p,.lei p{font-size:16px;line-height:1.6;max-width:68ch}
+.fardo-f{gap:8px 32px}
+.dom{margin:16px 0}
+.no{font:16px/1.6 var(--f-texto);padding:10px 12px}
+.no p{max-width:68ch}
+.cam{padding:12px 14px}
+.cam-r{gap:14px}
+.arv{gap:14px}
+.dists{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px}
+.hab.dist .hab-cab{font-size:13px}
+.hab.dist.assin{border-top:3px double var(--tinta)}
+.dist-li{padding-left:14px;border-left:2px solid var(--filete);margin-top:8px!important}
+.dist-conj{margin-top:12px}
+.prog{gap:14px}
+.prog>div{padding:12px 14px}
+.prog-tx{font-size:13.5px}
+.talc{padding:10px 0}
+.talc summary{padding:6px 0}
+.talc>.habs,.talc>.hint,.talc>.herege{margin-top:12px}
+.cam-t{margin:20px 0 6px!important}
+@media(max-width:760px){.habs,.dists{grid-template-columns:1fr;gap:14px}.mae{padding:12px}
+ #mainview label,#sessview label{letter-spacing:.06em}}
+@media(max-width:1000px){.grade{column-gap:24px}}
+@media(max-width:640px){.grade{row-gap:34px;column-gap:8px}.attr .an{letter-spacing:0}}
+
+/* ---------- as cores andam com o Ruído (valores da amostra 2) ----------
+   com Risco, faixa a faixa: o amarelo dos grifos, das abas e da defesa treinada vira a cor do
+   Risco clareada (62% dela e 38% de branco); o papel puxa um pouco para a cor do Risco a partir
+   da faixa 3; a tinta do texto nunca muda. medido: a tinta sobre o grifo fica entre 6,7 e 11,3:1 */
+body{--ecc:color-mix(in srgb,var(--ec,#f2c300) 62%,#fff)}
+/* a tinta não anda com o Ruído; ela só fica um pouco mais escura no papel, de uma vez, para o texto
+   miúdo e o carimbo passarem de 4,5:1 também no papel mais velho da faixa 5 */
+.dossie{--tinta-2:#3b372f}
+.carimbo{color:#9a1d16;border-color:#9a1d16}
+body[data-el]:not([data-el=""])[data-band="1"]{--fita:color-mix(in srgb,#f2c300 75%,var(--ecc))}
+body[data-el]:not([data-el=""])[data-band="2"]{--fita:color-mix(in srgb,#f2c300 55%,var(--ecc))}
+body[data-el]:not([data-el=""])[data-band="3"]{--fita:color-mix(in srgb,#f2c300 35%,var(--ecc));--papel:color-mix(in srgb,#ebe6da 96%,var(--ec))}
+body[data-el]:not([data-el=""])[data-band="4"]{--fita:color-mix(in srgb,#f2c300 15%,var(--ecc));--papel:color-mix(in srgb,#ebe6da 93%,var(--ec))}
+body[data-el]:not([data-el=""])[data-band="5"]{--fita:var(--ecc);--papel:color-mix(in srgb,#ebe6da 91%,var(--ec))}
+
+/* ---------- o papel de cada Risco ----------
+   o papel envelhece do jeito de cada Risco: leve a partir da faixa 3 (Ruído 8), mais forte nas
+   faixas 4 e 5. as marcas são imagens paradas (papel/*.webp), numa camada por baixo do texto, e
+   só trocam quando a faixa muda: nada de filter, de mistura animada nem de textura feita na hora.
+   as marcas fortes ficam nas bordas e nos vãos; para elas caberem, a margem do papel cresce um
+   pouco a partir da faixa 3. --k encolhe tudo no celular */
+.rel-g{display:inline-flex;flex-wrap:wrap;gap:6px 12px;position:relative}
+.papel-marcas{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;display:none;--k:1}
+.papel-marcas::before{content:"";position:absolute;inset:0;display:none}
+body[data-el]:not([data-el=""]):is([data-band="3"],[data-band="4"],[data-band="5"]) .papel-marcas{display:block}
+body[data-el]:not([data-el=""]):is([data-band="4"],[data-band="5"]) .papel-marcas::before{display:block}
+body[data-band="3"] .papel-marcas{opacity:.55}
+body[data-band="4"] .papel-marcas{opacity:.85}
+body[data-band="5"] .papel-marcas{opacity:1}
+body[data-el]:not([data-el=""]):is([data-band="3"],[data-band="4"],[data-band="5"]) .dossie{padding:56px 46px 64px}
+
+/* Germe: sujo. manchas de umidade nas bordas, bolor num canto, o papel puxado para o verde */
+body[data-el=ger] .papel-marcas{background:
+ url("papel/ger_esq.webp") left top/calc(150px*var(--k)) auto repeat-y,
+ url("papel/ger_dir.webp") right top/calc(150px*var(--k)) auto repeat-y}
+body[data-el=ger] .papel-marcas::before{background:
+ url("papel/ger_bolor.webp") left bottom/calc(300px*var(--k)) auto no-repeat,
+ url("papel/ger_canto.webp") right top/calc(230px*var(--k)) auto no-repeat}
+body[data-el=ger]:is([data-band="4"],[data-band="5"]){--papel:color-mix(in srgb,#ebe6da 90%,#8a9a4e)}
+
+/* Eco: velho. amarelado, dobrado em três e ao meio, toner de cópia de cópia nas bordas */
+body[data-el=eco] .papel-marcas{background:
+ url("papel/eco_dobra_v.webp") 33.33% 0/calc(12px*var(--k)) auto repeat-y,
+ url("papel/eco_dobra_v.webp") 66.66% 0/calc(12px*var(--k)) auto repeat-y,
+ url("papel/eco_dobra_h.webp") 0 50%/auto calc(12px*var(--k)) repeat-x,
+ rgba(196,160,80,.06)}
+body[data-el=eco] .papel-marcas::before{background:
+ url("papel/eco_toner_esq.webp") left top/calc(80px*var(--k)) auto repeat-y,
+ url("papel/eco_toner_dir.webp") right top/calc(80px*var(--k)) auto repeat-y,
+ url("papel/eco_amarelo.webp") center/100% 100% no-repeat,
+ rgba(196,160,80,.03)}
+
+/* Vazio: faltando. corretivo na margem; nas faixas 4 e 5, os furos de pasta e um canto arrancado
+   (o recorte fica na margem: não corta botão nem texto) */
+body[data-el=vaz] .papel-marcas{background:
+ url("papel/vaz_corretivo_a.webp") calc(6px*var(--k)) calc(420px*var(--k))/calc(38px*var(--k)) auto no-repeat,
+ url("papel/vaz_corretivo_b.webp") right calc(4px*var(--k)) top calc(980px*var(--k))/calc(42px*var(--k)) auto no-repeat,
+ url("papel/vaz_corretivo_a.webp") calc(4px*var(--k)) calc(1720px*var(--k))/calc(34px*var(--k)) auto no-repeat,
+ url("papel/vaz_corretivo_b.webp") right calc(6px*var(--k)) top calc(2600px*var(--k))/calc(38px*var(--k)) auto no-repeat}
+body[data-el=vaz] .papel-marcas::before{background:
+ url("papel/vaz_furo.webp") calc(10px*var(--k)) calc(200px*var(--k))/calc(26px*var(--k)) auto no-repeat,
+ url("papel/vaz_furo.webp") calc(10px*var(--k)) calc(520px*var(--k))/calc(26px*var(--k)) auto no-repeat,
+ url("papel/vaz_furo.webp") calc(10px*var(--k)) calc(840px*var(--k))/calc(26px*var(--k)) auto no-repeat}
+body[data-el=vaz]:is([data-band="4"],[data-band="5"]) .dossie{clip-path:polygon(0 0,calc(100% - 98px) 0,calc(100% - 90px) 6px,calc(100% - 84px) 4px,calc(100% - 74px) 14px,calc(100% - 66px) 12px,calc(100% - 58px) 24px,calc(100% - 50px) 25px,calc(100% - 42px) 37px,calc(100% - 34px) 39px,calc(100% - 26px) 52px,calc(100% - 18px) 56px,calc(100% - 10px) 70px,calc(100% - 4px) 76px,100% 90px,100% 100%,0 100%)}
+
+/* Observação: examinado. um clipe no alto, o carimbo "ARQUIVO", a marca de uma lupa e, nas faixas
+   4 e 5, um círculo de caneta vermelha em volta dos glifos do Relógio */
+body[data-el=obs] .papel-marcas{background:
+ url("papel/obs_clipe.webp") 66% calc(-8px*var(--k))/calc(34px*var(--k)) auto no-repeat,
+ url("papel/obs_arquivo.webp") right 18% top calc(3px*var(--k))/calc(124px*var(--k)) auto no-repeat}
+body[data-el=obs] .papel-marcas::before{background:
+ url("papel/obs_lupa.webp") calc(24px*var(--k)) bottom calc(12px*var(--k))/calc(150px*var(--k)) auto no-repeat}
+body[data-el=obs]:is([data-band="4"],[data-band="5"]) .rel-g::before{content:"";position:absolute;inset:-14px -24px;pointer-events:none;
+ background:url("papel/obs_caneta.webp") center/100% 100% no-repeat;opacity:.9}
+
+/* Ascensão: oficina. digitais de graxa e manchas de óleo nas bordas */
+body[data-el=asc] .papel-marcas{background:
+ url("papel/asc_digital_a.webp") calc(4px*var(--k)) calc(300px*var(--k))/calc(40px*var(--k)) auto no-repeat,
+ url("papel/asc_digital_b.webp") right calc(2px*var(--k)) top calc(820px*var(--k))/calc(44px*var(--k)) auto no-repeat}
+body[data-el=asc] .papel-marcas::before{background:
+ url("papel/asc_oleo.webp") right calc(-60px*var(--k)) bottom calc(-50px*var(--k))/calc(240px*var(--k)) auto no-repeat,
+ url("papel/asc_oleo_p.webp") calc(-70px*var(--k)) calc(1180px*var(--k))/calc(140px*var(--k)) auto no-repeat,
+ url("papel/asc_digital_a.webp") 44% calc(2px*var(--k))/calc(42px*var(--k)) auto no-repeat,
+ url("papel/asc_digital_b.webp") calc(2px*var(--k)) calc(1560px*var(--k))/calc(40px*var(--k)) auto no-repeat}
+
+/* Pacto: contrato. timbre no alto, linhas pontilhadas de assinatura no pé e, nas faixas 4 e 5,
+   a marca d'água redonda no meio */
+body[data-el=pac] .papel-marcas{background:
+ url("papel/pac_timbre.webp") left top calc(16px*var(--k))/auto calc(22px*var(--k)) repeat-x,
+ url("papel/pac_assin.webp") calc(46px*var(--k)) bottom calc(14px*var(--k))/calc(300px*var(--k)) auto no-repeat,
+ url("papel/pac_assin.webp") right calc(46px*var(--k)) bottom calc(14px*var(--k))/calc(300px*var(--k)) auto no-repeat}
+body[data-el=pac] .papel-marcas::before{background:
+ url("papel/pac_agua.webp") 50% 46%/calc(460px*var(--k)) auto no-repeat}
+
+@media(max-width:640px){
+ .papel-marcas{--k:.5}
+ body[data-el]:not([data-el=""]):is([data-band="3"],[data-band="4"],[data-band="5"]) .dossie{padding:32px 22px 42px}
+ body[data-el=vaz]:is([data-band="4"],[data-band="5"]) .dossie{clip-path:polygon(0 0,calc(100% - 44px) 0,calc(100% - 38px) 4px,calc(100% - 30px) 8px,calc(100% - 22px) 14px,calc(100% - 14px) 22px,calc(100% - 6px) 30px,100% 40px,100% 100%,0 100%)}
+ body[data-el=obs]:is([data-band="4"],[data-band="5"]) .rel-g::before{inset:-10px -14px}}
+
+/* ---------- o Eco: o outro cursor ---------- */
+#eco-cursor{position:fixed;left:0;top:0;z-index:9;width:18px;height:26px;pointer-events:none;opacity:0;will-change:transform,opacity}
+#eco-cursor svg{display:block}
+body.calm #eco-cursor{display:none}
+@media (prefers-reduced-motion:reduce){#eco-cursor{display:none}}
+
+/* ---------- o Pacto novo: a janelinha do contato e a secretária, na mesa ----------
+   a janelinha é um bate-papo de 2002 inventado, sem imitar nenhum programa de verdade. ela fica
+   na mesa, embaixo à esquerda; com a mesa estreita, vira uma lingueta na borda, que abre com um
+   toque. a secretária fica na mesa, à esquerda, e só aparece se couber nela */
+.pac-chat[hidden],.pac-tab[hidden],.pac-sec[hidden],.pac-chat .pc-dig[hidden]{display:none!important}
+.pac-chat{position:fixed;left:10px;bottom:16px;z-index:8;background:#cfcabd;border:2px solid;border-color:#efeadf #6f6a60 #6f6a60 #efeadf;
+ color:#111;font:12px/1.35 Tahoma,Verdana,Geneva,sans-serif;box-shadow:0 8px 18px rgba(0,0,0,.55)}
+.pac-chat .pc-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;background:linear-gradient(90deg,#3c2a52,#6e5a86);color:#fff;font-weight:bold;padding:2px 4px 2px 6px;font-size:12px}
+.pac-chat .pc-x{border:1px solid;border-color:#efeadf #6f6a60 #6f6a60 #efeadf;background:#cfcabd;color:#111;font:bold 12px/1 Tahoma,sans-serif;width:18px;height:16px;padding:0}
+.pac-chat .pc-msgs{background:#fff;margin:4px;padding:5px 6px;height:96px;overflow:auto;border:1px solid;border-color:#6f6a60 #efeadf #efeadf #6f6a60}
+.pac-chat .pc-msgs p{margin:0 0 4px}
+.pac-chat .pc-msgs p.eu{color:#3a3a8a;text-align:right}
+.pac-chat .pc-dig{padding:0 6px 3px;font-style:italic;color:#333}
+.pac-chat .pc-f{margin:0 4px 4px}
+.pac-chat input{width:100%;font:12px Tahoma,Verdana,sans-serif;padding:2px 4px;border:1px solid;border-color:#6f6a60 #efeadf #efeadf #6f6a60;background:#fff;color:#111;box-shadow:none}
+.pac-chat input:focus{box-shadow:0 0 0 1px #3c2a52}
+.pac-chat.min .pc-msgs,.pac-chat.min .pc-dig,.pac-chat.min .pc-f{display:none!important}
+/* mesa estreita: a janelinha sai da lingueta, por cima de tudo, só quando você a abre */
+.pac-chat.solta{left:6px;right:auto;width:min(260px,calc(100vw - 12px));bottom:12px;z-index:60}
+.pac-tab{position:fixed;left:0;bottom:84px;z-index:8;width:22px;height:40px;padding:0;border:0;border-radius:0 6px 6px 0;
+ background:#3c2a52;color:#fff;font:14px/40px Tahoma,sans-serif;text-align:center;box-shadow:0 4px 10px rgba(0,0,0,.5)}
+.pac-sec{position:fixed;left:11px;top:150px;height:68px;z-index:8;pointer-events:none;background:linear-gradient(#2d2b28,#151413);border-radius:6px 6px 10px 10px;
+ box-shadow:0 8px 16px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+.pac-sec .led{position:absolute;left:11px;top:11px;width:9px;height:9px;border-radius:50%;background:#ff2a1a;box-shadow:0 0 8px 2px rgba(255,40,20,.6);animation:pacled 1.6s steps(1,end) infinite}
+@keyframes pacled{50%{background:#5a120c;box-shadow:none}}
+.pac-sec.tocando .led{animation-duration:.5s}
+.pac-sec.atendendo .led{animation:none}
+.pac-sec.apagada .led{animation:none;background:#3a0d09;box-shadow:none}
+.pac-sec .rot{position:absolute;left:26px;top:8px;font:12px 'Courier Prime',monospace;color:#9a958c;letter-spacing:.06em}
+.pac-sec .num{position:absolute;right:10px;top:4px;font:700 18px 'Courier Prime',monospace;color:#ff5a3a}
+.pac-sec .fita{position:absolute;left:12px;right:12px;bottom:11px;height:18px;border-radius:3px;background:#0b0a09;box-shadow:inset 0 0 0 2px #333}
+.pac-sec .fita::before,.pac-sec .fita::after{content:"";position:absolute;top:3px;width:12px;height:12px;border-radius:50%;border:2px solid #555}
+.pac-sec .fita::before{left:10px}.pac-sec .fita::after{right:10px}
+/* a cláusula que muda: um complemento no rótulo, em tinta; e o EM GARANTIA no carimbo */
+.clausula{font:italic 400 14px var(--f-texto);letter-spacing:0;text-transform:none;color:#7a1626;margin-left:2px}
+.est.garantia{color:#7a1626;border-color:#7a1626;font-size:12px;letter-spacing:0;padding:1px 4px}
+/* o minuto do silêncio: a respiração da vinheta para junto */
+body.pac-mudo::after,body.pac-mudo #fx-vign::after{display:none}
+body.calm .pac-chat,body.calm .pac-tab,body.calm .pac-sec{display:none!important}
+@media (prefers-reduced-motion:reduce){.pac-chat,.pac-tab,.pac-sec{display:none!important}}
+.rec .rn{white-space:nowrap}
+/* os blocos fora da tela só ganham layout quando chegam perto dela: a aba Risco tem muito texto,
+   e dar forma às letras de tudo de uma vez custava um quadro longo na primeira vez da aba */
+#mainview .grade>.panel{content-visibility:auto;contain-intrinsic-size:auto 700px}
