@@ -18,7 +18,9 @@ function applyTheme(){const b=bandOf(S.ruido||0);
     hora se o vão deixou de existir. ele nunca fica por cima do que acabou de chegar */
  const w=$("whisper");if(w&&w.classList.contains("on")&&w.classList.contains("papel")){const q=w.getBoundingClientRect();
   if(!vaoLivre(q.left,q.top,q.width,q.height)){w.style.transition="none";w.classList.remove("on");void w.offsetWidth;w.style.transition="";}}
- _ecCache=(getComputedStyle(document.body).getPropertyValue("--ec")||"").trim()||"#b8932f";
+ /* a cor do Risco vem da tabela do data.js (as mesmas cores do CSS): ler o --ec com
+    getComputedStyle aqui forçava o recálculo do estilo da aba nova no meio do quadro */
+ _ecCache=(S.risco&&EC[S.risco])||"#b8932f";
  syncFX();}
 
 /* partículas */

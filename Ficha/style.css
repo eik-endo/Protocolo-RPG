@@ -315,7 +315,6 @@ body[data-el="pac"] #divDock.on{animation:dockpulse 3s ease-in-out infinite;bord
 .hab-fr{font-style:italic;color:var(--tinta-2)}
 .tenho{flex:none;width:20px;height:20px;border:0;background:none;padding:0;margin-top:2px;font:13px/1 var(--f-rotulo);color:var(--tinta-2)}
 .tenho.on{color:var(--tinta)}
-.hab:has(.tenho.on) .hab-n{background:var(--fita);padding:0 3px}
 /* a progressão: só contagem */
 .prog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .prog>div{border:1.5px solid var(--tinta);background:var(--papel-claro);padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -1179,6 +1178,7 @@ body.calm[data-el=pac]::after{display:none}
    mais ar: nenhuma letra abaixo de 12px, o texto corrido em 16px com entrelinha de 1,6 e linhas de
    no máximo uns 68 caracteres, mais espaço entre os blocos e dentro deles. */
 #mainview,#sessview{font-size:16px;line-height:1.6}
+small{font-size:max(12px,.83em)}
 #mainview label,#sessview label{letter-spacing:.12em}
 .panel h2{font-size:13px;margin-bottom:18px}
 .panel h2 small,.panel h3 small,.panel h4 small{font-size:14px}
@@ -1210,7 +1210,6 @@ body.calm[data-el=pac]::after{display:none}
 .hab-cab{display:block;font:13px/1.45 var(--f-rotulo);color:var(--tinta-2);margin-top:2px;letter-spacing:.02em}
 .hab-cab b{font-weight:700}
 .hab-fr{font-style:italic;color:var(--tinta-2)}
-.hab:has(.tenho.on) .hab-n{background:none;padding:0}
 .hab.seu .hab-n{box-shadow:inset 0 -.5em 0 var(--fita);display:inline}
 .hab.seu .hab-n+.hab-cab{margin-top:4px}
 .tenho{width:22px;height:22px;font-size:15px;margin-top:3px}
@@ -1404,3 +1403,6 @@ body.pac-mudo::after,body.pac-mudo #fx-vign::after{display:none}
 body.calm .pac-chat,body.calm .pac-tab,body.calm .pac-sec{display:none!important}
 @media (prefers-reduced-motion:reduce){.pac-chat,.pac-tab,.pac-sec{display:none!important}}
 .rec .rn{white-space:nowrap}
+/* os blocos fora da tela só ganham layout quando chegam perto dela: a aba Risco tem muito texto,
+   e dar forma às letras de tudo de uma vez custava um quadro longo na primeira vez da aba */
+#mainview .grade>.panel{content-visibility:auto;contain-intrinsic-size:auto 700px}

@@ -346,12 +346,17 @@ const md=s=>T(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[\s(“"])\*(
    o que é seu aparece aberto, em carta inteira; o que você ainda não tem aparece fechado, só com
    o nome e o cabeçalho, e abre com um toque. o que você abriu continua aberto quando a ficha se
    redesenha (até recarregar a página) */
-const _aberto=new Set();
-function abreCarta(el,k){if(el.open)_aberto.add(k);else _aberto.delete(k);}
+const _aberto=new Set(),_corpo=new Map();
+/* o miolo de uma carta fechada só entra na página quando ela abre: as abas de texto têm centenas
+   de cartas, e montar todas de uma vez custava um quadro longo na primeira vez de cada aba */
+function abreCarta(el,k){if(el.open){_aberto.add(k);
+  if(!el.querySelector(".hab-corpo"))el.insertAdjacentHTML("beforeend",`<div class="hab-corpo">${_corpo.get(k)||""}</div>`);}
+ else _aberto.delete(k);}
 function carta(k,o){const cab=`<b class="hab-n">${T(o.n)}${o.nota?` <small>(${T(o.nota)})</small>`:""}</b>${o.cab?`<span class="hab-cab">${md(o.cab)}</span>`:""}`;
  const cls="hab"+(o.cls?" "+o.cls:"");
  if(o.seu)return `<div class="${cls} seu">${o.extra||""}<div class="hab-c">${cab}${o.corpo}</div></div>`;
- return `<div class="${cls} fech">${o.extra||""}<details class="hab-c"${_aberto.has(k)?" open":""} ontoggle="abreCarta(this,'${jsq(k)}')"><summary>${cab}</summary>${o.corpo}</details></div>`;}
+ const ab=_aberto.has(k);if(!ab)_corpo.set(k,o.corpo);
+ return `<div class="${cls} fech">${o.extra||""}<details class="hab-c"${ab?" open":""} ontoggle="abreCarta(this,'${jsq(k)}')"><summary>${cab}</summary>${ab?`<div class="hab-corpo">${o.corpo}</div>`:""}</details></div>`;}
 function habCorpo(h){return `${h.frase?`<p class="hab-fr">“${T(h.frase)}”</p>`:""}${h.tx?`<p>${md(h.tx)}</p>`:""}${h.sub&&h.sub.length?`<ul>${h.sub.map(x=>`<li>${md(x)}</li>`).join("")}</ul>`:""}${partesHTML(h.partes)}`;}
 function habHTML(h,extra,seu,k){return carta(k||"h|"+h.n,{n:h.n,cab:h.cab,corpo:habCorpo(h),extra,seu:seu!==false});}
 /* as partes de uma habilidade (parágrafos e itens, na ordem do texto): os itens seguidos viram uma lista */
